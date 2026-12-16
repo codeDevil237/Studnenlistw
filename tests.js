@@ -72,7 +72,8 @@ assert.strictEqual(L.colorFor("Mario",{mario:"#ff00aa"}),"#ff00aa");
 console.log("Farb-Tests bestanden ✔");
 assert.strictEqual(L.breakDeduction(360),0);
 assert.strictEqual(L.breakDeduction(361),30);
-assert.strictEqual(L.breakDeduction(599),30);
-assert.strictEqual(L.breakDeduction(600),60);
+assert.strictEqual(L.breakDeduction(540),30);
+assert.strictEqual(L.breakDeduction(541),45);
+assert.strictEqual(L.breakDeduction(600),45);
 assert.strictEqual(L.netMinutes(510),480); // 8,5 Std. brutto = 8 Std. netto
 console.log("Pausen-Tests bestanden ✔");

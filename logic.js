@@ -127,9 +127,10 @@
     const iv=interval(planEntry), base=parseDate(planEntry.date)/60000;
     return uncovered(istEntries, planEntry.date, iv.start-base, iv.end-base);
   }
-  // Pausenabzug nach Teamregel: über 6 Std. 30 Min., ab 10 Std. 60 Min.
+  // Pausenabzug nach § 4 Arbeitszeitgesetz:
+  // mehr als 6 bis 9 Std. 30 Min., mehr als 9 Std. 45 Min.
   function breakDeduction(durationMin){
-    if (durationMin >= 600) return 60;
+    if (durationMin > 540) return 45;
     if (durationMin > 360) return 30;
     return 0;
   }
