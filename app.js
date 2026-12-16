@@ -156,7 +156,7 @@ function resetForm(){
   editingId = null; pendingConfirm = "";
   $("entryForm").reset(); $("fDate").value = today();
   $("fName").value = localStorage.getItem("stundenliste_name") || "";
-  $("formTitle").textContent = "Schicht eintragen"; $("submitBtn").textContent = "Eintragen";
+  $("formTitle").textContent = "Oder Schicht einzeln eintragen"; $("submitBtn").textContent = "Eintragen";
   $("cancelEdit").hidden = true; $("formWarn").hidden = true;
 }
 $("entryForm").addEventListener("submit", async ev => {

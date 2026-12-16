@@ -28,28 +28,8 @@
 
 <main id="app" hidden>
   <section class="card">
-    <h2 id="formTitle">Schicht eintragen</h2>
-    <form id="entryForm">
-      <label>Name <input id="fName" list="nameList" required maxlength="40" placeholder="Dein Name"></label>
-      <datalist id="nameList"></datalist>
-      <label>Datum <input id="fDate" type="date" required></label>
-      <div class="row">
-        <label>Beginn <input id="fStart" type="time" required></label>
-        <label>Ende <input id="fEnd" type="time" required></label>
-      </div>
-      <div class="presets" id="presets"></div>
-      <label>Notiz / Bereich (optional) <input id="fNote" maxlength="80" placeholder="z. B. LH, Vertretung …"></label>
-      <p id="formWarn" class="warn" hidden></p>
-      <div class="row">
-        <button class="primary" type="submit" id="submitBtn">Eintragen</button>
-        <button type="button" id="cancelEdit" hidden>Abbrechen</button>
-      </div>
-    </form>
-  </section>
-
-  <section class="card">
-    <h2>Stunden importieren</h2>
-    <p class="hint">Text aus WhatsApp hier einfügen oder Screenshot hochladen. Erkannte Einträge erst prüfen, dann übernehmen. Das Bild bleibt auf deinem Gerät.</p>
+    <h2>⚡ Schnell: Stunden reinkopieren</h2>
+    <p class="hint">Der einfachste Weg: Text aus WhatsApp hier einfügen oder Screenshot hochladen, Vorschau prüfen, übernehmen – fertig. Das Bild bleibt auf deinem Gerät.</p>
     <label>Was importierst du?
       <select id="impKind">
         <option value="ist">Ist-Stunden (gearbeitet)</option>
@@ -68,6 +48,26 @@
     <p id="impStatus" class="hint"></p>
     <div id="impPreview"></div>
     <button id="impDoBtn" class="primary" type="button" hidden>Ausgewählte Einträge übernehmen</button>
+  </section>
+
+  <section class="card">
+    <h2 id="formTitle">Oder Schicht einzeln eintragen</h2>
+    <form id="entryForm">
+      <label>Name <input id="fName" list="nameList" required maxlength="40" placeholder="Dein Name"></label>
+      <datalist id="nameList"></datalist>
+      <label>Datum <input id="fDate" type="date" required></label>
+      <div class="row">
+        <label>Beginn <input id="fStart" type="time" required></label>
+        <label>Ende <input id="fEnd" type="time" required></label>
+      </div>
+      <div class="presets" id="presets"></div>
+      <label>Notiz / Bereich (optional) <input id="fNote" maxlength="80" placeholder="z. B. LH, Vertretung …"></label>
+      <p id="formWarn" class="warn" hidden></p>
+      <div class="row">
+        <button class="primary" type="submit" id="submitBtn">Eintragen</button>
+        <button type="button" id="cancelEdit" hidden>Abbrechen</button>
+      </div>
+    </form>
   </section>
 
   <section class="card">
