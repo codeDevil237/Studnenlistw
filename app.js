@@ -88,14 +88,22 @@ function render(){
   $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
   const pf = $("personFilter"), cur = pf.value;
   pf.innerHTML = `<option value="">Alle Personen</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
-  $("legend").innerHTML = persons.map(p=>`<label class="chip" title="Farbe ändern"><input type="color" data-color-person="${esc(p)}" value="${L.colorFor(p,customColors)}">${esc(p)}</label>`).join("");
-  $("legend").querySelectorAll("[data-color-person]").forEach(inp=>inp.onchange=async()=>{
-    const name=inp.dataset.colorPerson;
-    customColors[name.trim().toLowerCase()]=inp.value;
-    localStorage.setItem("stundenliste_colors",JSON.stringify(customColors));
-    render();
-    if (shared){ try{ await rpc("set_color",{p_code:groupCode(),p_name:name,p_color:inp.value}); }
-      catch{ alert("Farbe nur auf diesem Gerät gespeichert. Für alle Geräte: colors.sql in Supabase ausführen."); } }
+  $("legend").innerHTML = persons.map(p=>`<span class="chip"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span>${esc(p)} <button type="button" data-color-btn="${esc(p)}">🎨 Farbe</button></span>`).join("");
+  $("legend").querySelectorAll("[data-color-btn]").forEach(btn=>btn.onclick=()=>{
+    const name=btn.dataset.colorBtn;
+    $("colorPalette").innerHTML = `<div class="card" style="margin:8px 0"><strong>Farbe für ${esc(name)}:</strong><div class="row wrap" style="margin-top:8px">` +
+      L.PALETTE.map(c=>`<button type="button" data-swatch="${c}" style="background:${c};width:44px;height:44px;border-radius:50%;border:3px solid ${L.colorFor(name,customColors)===c?"#111":"#fff"};box-shadow:0 1px 4px rgba(0,0,0,.3)" aria-label="${c}"></button>`).join("") +
+      `</div><label style="margin-top:10px">Eigene Farbe: <input type="color" id="customColorPick" value="${L.colorFor(name,customColors)}"></label></div>`;
+    const save=async color=>{
+      customColors[name.trim().toLowerCase()]=color;
+      localStorage.setItem("stundenliste_colors",JSON.stringify(customColors));
+      $("colorPalette").innerHTML="";
+      render();
+      if (shared){ try{ await rpc("set_color",{p_code:groupCode(),p_name:name,p_color:color}); }
+        catch{ alert("Farbe nur auf diesem Gerät gespeichert."); } }
+    };
+    $("colorPalette").querySelectorAll("[data-swatch]").forEach(sw=>sw.onclick=()=>save(sw.dataset.swatch));
+    $("customColorPick").onchange=e=>save(e.target.value);
   });
 
   const monthBad = monthAll.filter(e=>bad.has(e.id));
