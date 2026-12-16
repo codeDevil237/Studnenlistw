@@ -99,6 +99,27 @@
     if(cur<we) gaps.push([cur-base,we-base]);
     return gaps; // [startMin,endMin] relativ zum Tag
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered};
+  // Zeiten, in denen weniger als minPersons gleichzeitig eingetragen sind
+  function understaffed(entries, date, winStart, winEnd, minPersons){
+    const base=parseDate(date)/60000, ws=base+winStart, we=base+winEnd;
+    const events=[];
+    for(const e of entries){ const iv=interval(e);
+      const a=Math.max(iv.start,ws), b=Math.min(iv.end,we);
+      if(b>a){ events.push([a,1]); events.push([b,-1]); } }
+    events.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);
+    const gaps=[]; let count=0, cur=ws, i=0;
+    const pts=[...new Set([ws,we,...events.map(e=>e[0])])].sort((a,b)=>a-b);
+    for(let k=0;k<pts.length-1;k++){
+      const t=pts[k];
+      while(i<events.length && events[i][0]===t){ count+=events[i][1]; i++; }
+      if(count<minPersons) gaps.push([t-base,pts[k+1]-base,count]);
+    }
+    // benachbarte Lücken mit gleicher Besetzung zusammenfassen
+    const merged=[];
+    for(const g of gaps){ const last=merged[merged.length-1];
+      if(last && last[1]===g[0] && last[2]===g[2]) last[1]=g[1]; else merged.push([...g]); }
+    return merged; // [startMin,endMin,personen]
+  }
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

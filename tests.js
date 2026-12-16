@@ -54,3 +54,11 @@ const gaps = L.uncovered([
 assert.deepStrictEqual(gaps, [[360,870],[1320,1440]]);
 assert.strictEqual(L.PALETTE.length, 20);
 console.log("Analyse-Tests bestanden ✔");
+
+// Soll-Plan: 2 Personen nötig, nur 1 da -> unterbesetzt
+const under = L.understaffed([
+  e(1,"A","2026-12-03","07:00","15:00"),
+  e(2,"B","2026-12-03","10:00","18:00")
+], "2026-12-03", 420, 1080, 2);
+assert.deepStrictEqual(under, [[420,600,1],[900,1080,1]]);
+console.log("Soll-Plan-Tests bestanden ✔");

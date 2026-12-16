@@ -90,6 +90,11 @@
         <label>Fenster von <input id="anaFrom" type="time" value="00:00"></label>
         <label>bis <input id="anaTo" type="time" value="23:59"></label>
       </div>
+      <h3>Soll-Schichtplan</h3>
+      <p class="hint">Pro Wochentag: In welchem Fenster müssen wie viele Personen da sein? Leer lassen = kein Soll an dem Tag. Die Analyse nutzt den Soll-Plan automatisch.</p>
+      <div id="planEditor"></div>
+      <button id="planSaveBtn" type="button">Soll-Plan speichern</button>
+      <p id="planStatus" class="hint"></p>
       <button id="anaBtn" class="primary" type="button">Analyse anzeigen</button>
       <div id="anaResult"></div>
       <h3>Gruppen-Code ändern</h3>

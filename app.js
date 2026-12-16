@@ -286,10 +286,38 @@ $("impImage").addEventListener("change", async ev => {
 
 // ---------- Admin / Analyse ----------
 let adminCode = sessionStorage.getItem("stundenliste_admin") || "";
+const WEEKDAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+function renderPlanEditor(plan){
+  $("planEditor").innerHTML = WEEKDAYS.map((name,i)=>{
+    const w = (plan||[]).find(x=>x.weekday===i);
+    return `<div class="row" style="align-items:center;margin:6px 0">
+      <span style="flex:1.2"><strong>${name}</strong></span>
+      <input type="time" id="planStart${i}" value="${w?String(w.start_time).slice(0,5):""}">
+      <input type="time" id="planEnd${i}" value="${w?String(w.end_time).slice(0,5):""}">
+      <input type="number" id="planMin${i}" min="1" max="20" value="${w?w.min_persons:1}" title="Personen">
+    </div>`;
+  }).join("");
+}
+async function loadPlan(){
+  if (!adminCode || !shared) return [];
+  try{ const plan = await rpc("admin_list_plan",{p_admin:adminCode}) || []; renderPlanEditor(plan); return plan; }
+  catch{ renderPlanEditor([]); $("planStatus").textContent = "Soll-Plan noch nicht eingerichtet: plan.sql in Supabase ausführen."; return []; }
+}
 function showAdmin(){
   $("adminArea").hidden = !adminCode;
   $("adminBtn").textContent = adminCode ? "Master aktiv – sperren" : "Master-Code eingeben";
+  if (adminCode) loadPlan();
 }
+$("planSaveBtn").onclick = async () => {
+  try{
+    for (let i=0;i<7;i++){
+      const st=$("planStart"+i).value, en=$("planEnd"+i).value, mn=+$("planMin"+i).value||1;
+      if (st && en) await rpc("admin_set_plan",{p_admin:adminCode,p_weekday:i,p_start:st,p_end:en,p_min:mn});
+      else await rpc("admin_delete_plan",{p_admin:adminCode,p_weekday:i});
+    }
+    $("planStatus").textContent = "Soll-Plan gespeichert ✔";
+  }catch(err){ alert("Speichern fehlgeschlagen. plan.sql ausgeführt? " + err.message); }
+};
 $("adminBtn").onclick = async () => {
   if (adminCode){ adminCode=""; sessionStorage.removeItem("stundenliste_admin"); showAdmin(); return; }
   const code = prompt("Master-Code eingeben:"); if (!code) return;
@@ -301,21 +329,29 @@ $("adminBtn").onclick = async () => {
   }catch(err){ alert("Master-Code noch nicht eingerichtet? admin.sql in Supabase ausführen. (" + err.message + ")"); }
 };
 const fmtMin = m => String(Math.floor(m/60)%24).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
-$("anaBtn").onclick = () => {
+$("anaBtn").onclick = async () => {
   const from = L.minutes($("anaFrom").value || "00:00");
   let to = L.minutes($("anaTo").value || "23:59"); if (to <= from) to += 1440;
+  const plan = await loadPlan();
   const [y,m] = month.split("-").map(Number);
   const days = new Date(y,m,0).getDate();
   const bad = L.conflictIds(entries);
   let totalGap = 0, html = "";
   for (let d=1; d<=days; d++){
     const date = month + "-" + String(d).padStart(2,"0");
-    const gaps = L.uncovered(entries, date, from, to);
+    const wd = (new Date(date+"T12:00:00").getDay()+6)%7;
+    const pw = plan.find(x=>x.weekday===wd);
+    let gaps, sollNote = "";
+    if (pw){
+      const ps=L.minutes(String(pw.start_time).slice(0,5)); let pe=L.minutes(String(pw.end_time).slice(0,5)); if(pe<=ps) pe+=1440;
+      gaps = L.understaffed(entries, date, ps, pe, pw.min_persons);
+      sollNote = ` · Soll: ${pw.min_persons} Pers. ${String(pw.start_time).slice(0,5)}–${String(pw.end_time).slice(0,5)}`;
+    } else gaps = L.uncovered(entries, date, from, to);
     const gapMin = gaps.reduce((s,g)=>s+g[1]-g[0],0); totalGap += gapMin;
     const dayEntries = entries.filter(e=>e.date===date);
     html += `<div class="impRow ${gaps.length?"conflict":""}"><span><strong>${esc(fmtDay(date))}</strong><br>` +
-      (gaps.length ? "Offen: " + gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])).join(", ") + ` (${L.hours(gapMin)} Std.)`
-                   : "✅ komplett abgedeckt") +
+      (gaps.length ? "Offen/unterbesetzt: " + gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])+(g[2]!==undefined?` (${g[2]} Pers.)`:"")).join(", ") + ` (${L.hours(gapMin)} Std.)`
+                   : "✅ Soll erfüllt / komplett abgedeckt") + esc(sollNote) +
       (dayEntries.some(e=>bad.has(e.id)) ? ` <span class="badge red">Kollision</span>` : "") +
       `</span></div>`;
   }
