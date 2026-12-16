@@ -145,9 +145,22 @@ function render(){
     byDay[e.date] = (byDay[e.date]||0) + L.netMinutes(min);
   }
   $("summary").innerHTML = persons.length ?
-    `<table><tr><th>Person</th><th>Schichten</th><th>Brutto</th><th>Pause</th><th>Netto</th></tr>` +
-    persons.filter(p=>byPerson[p]).map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td>${L.hours(byPerson[p].min)}</td><td>−${L.hours(byPerson[p].pause)}</td><td><strong>${L.hours(byPerson[p].net)} Std.</strong></td></tr>`).join("") + `</table>`
+    `<p class="hint">ℹ️ Auf das Info-Symbol bei einer Person tippen für die Tages-Nachkontrolle: jeder gearbeitete Tag mit Brutto- und Netto-Stunden.</p>
+     <table><tr><th>Person</th><th>Schichten</th><th>Brutto</th><th>Pause</th><th>Netto</th><th></th></tr>` +
+    persons.filter(p=>byPerson[p]).map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td>${L.hours(byPerson[p].min)}</td><td>−${L.hours(byPerson[p].pause)}</td><td><strong>${L.hours(byPerson[p].net)} Std.</strong></td><td><button type="button" data-info-person="${esc(p)}" title="Tage anzeigen" aria-label="Info zu ${esc(p)}">ℹ️</button></td></tr>`).join("") + `</table>
+     <div id="personInfo"></div>`
     : `<p class="empty">Keine Daten.</p>`;
+  $("summary").querySelectorAll("[data-info-person]").forEach(btn=>btn.onclick=()=>{
+    const name=btn.dataset.infoPerson, box=$("personInfo");
+    if (box.dataset.open===name){ box.innerHTML=""; box.dataset.open=""; return; }
+    box.dataset.open=name;
+    const rows=all.filter(e=>e.name===name).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
+      .map(e=>{const d=L.interval(e).durationMin;
+        return `<tr><td>${esc(fmtDay(e.date))}</td><td>${e.start}–${e.end}</td><td>${L.hours(d)} Std.</td><td>${L.breakDeduction(d)?"−"+L.breakDeduction(d)+" Min.":"–"}</td><td><strong>${L.hours(L.netMinutes(d))} Std.</strong></td></tr>`;}).join("");
+    box.innerHTML=`<div class="card" style="margin:8px 0"><strong>Nachkontrolle: ${esc(name)}</strong>
+      <table><tr><th>Tag</th><th>Zeit</th><th>Brutto</th><th>Pause</th><th>Netto</th></tr>${rows}
+      <tr><td colspan="2"><strong>Summe</strong></td><td><strong>${L.hours(byPerson[name].min)} Std.</strong></td><td>−${L.hours(byPerson[name].pause)}</td><td><strong>${L.hours(byPerson[name].net)} Std.</strong></td></tr></table></div>`;
+  });
   $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>`${esc(fmtDay(d))}: <strong>${L.hours(byDay[d])} Std. netto</strong>`).join("<br>") || `<p class="empty">Keine Daten.</p>`;
 }
 
