@@ -1,5 +1,5 @@
 // App-Hülle cachen, Daten kommen immer frisch aus der Datenbank.
-const CACHE = "stundenliste-v3";
+const CACHE = "stundenliste-v4";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "logic.js", "config.js", "manifest.json", "icon.svg"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

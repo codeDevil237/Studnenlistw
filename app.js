@@ -7,7 +7,8 @@ const uid = () => crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() +
 const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 
 let month = today().slice(0,7);
-let entries = [];       // geladener Bereich inkl. Puffer für Kollisionen
+let entries = [];
+let customColors = JSON.parse(localStorage.getItem("stundenliste_colors")||"{}");       // geladener Bereich inkl. Puffer für Kollisionen
 let editingId = null;
 let pendingConfirm = "";
 
@@ -32,6 +33,9 @@ async function load(){
   if (shared){
     const rows = await rpc("list_entries",{p_code:groupCode(),p_from:r.loadStart,p_to:r.loadEnd});
     entries = (rows||[]).map(fromDb);
+    try{ const cols = await rpc("list_colors",{p_code:groupCode()})||[];
+      for (const c of cols) customColors[c.name.trim().toLowerCase()]=c.color;
+    }catch{}
   } else {
     entries = localAll().filter(e => e.date >= r.loadStart && e.date < r.loadEnd);
   }
@@ -84,7 +88,15 @@ function render(){
   $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
   const pf = $("personFilter"), cur = pf.value;
   pf.innerHTML = `<option value="">Alle Personen</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
-  $("legend").innerHTML = persons.map(p=>`<span class="chip"><span class="dot" style="background:${L.colorFor(p)}"></span>${esc(p)}</span>`).join("");
+  $("legend").innerHTML = persons.map(p=>`<label class="chip" title="Farbe ändern"><input type="color" data-color-person="${esc(p)}" value="${L.colorFor(p,customColors)}">${esc(p)}</label>`).join("");
+  $("legend").querySelectorAll("[data-color-person]").forEach(inp=>inp.onchange=async()=>{
+    const name=inp.dataset.colorPerson;
+    customColors[name.trim().toLowerCase()]=inp.value;
+    localStorage.setItem("stundenliste_colors",JSON.stringify(customColors));
+    render();
+    if (shared){ try{ await rpc("set_color",{p_code:groupCode(),p_name:name,p_color:inp.value}); }
+      catch{ alert("Farbe nur auf diesem Gerät gespeichert. Für alle Geräte: colors.sql in Supabase ausführen."); } }
+  });
 
   const monthBad = monthAll.filter(e=>bad.has(e.id));
   $("conflicts").hidden = !monthBad.length;
@@ -105,7 +117,7 @@ function render(){
     ].join(" ");
     const created = e.createdAt ? new Date(e.createdAt).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
     const edited = e.updatedAt && e.createdAt && e.updatedAt !== e.createdAt ? " · bearbeitet" : "";
-    html += `<div class="entry ${bad.has(e.id)?"conflict":""}" style="border-left-color:${L.colorFor(e.name)}">
+    html += `<div class="entry ${bad.has(e.id)?"conflict":""}" style="border-left-color:${L.colorFor(e.name,customColors)}">
       <div><strong>${esc(e.name)}</strong> ${badges}<br>
       ${e.start}–${e.end}${iv.overnight?" (+1 Tag)":""} · ${L.hours(iv.durationMin)} Std.
       ${e.note?`<br>${esc(e.note)}`:""}
@@ -124,7 +136,7 @@ function render(){
   }
   $("summary").innerHTML = persons.length ?
     `<table><tr><th>Person</th><th>Schichten</th><th>Stunden</th></tr>` +
-    persons.filter(p=>byPerson[p]).map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td><strong>${L.hours(byPerson[p].min)}</strong></td></tr>`).join("") + `</table>`
+    persons.filter(p=>byPerson[p]).map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td><strong>${L.hours(byPerson[p].min)}</strong></td></tr>`).join("") + `</table>`
     : `<p class="empty">Keine Daten.</p>`;
   $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>`${esc(fmtDay(d))}: <strong>${L.hours(byDay[d])} Std.</strong>`).join("<br>") || `<p class="empty">Keine Daten.</p>`;
 }
@@ -251,7 +263,7 @@ async function showImportPreview(){
     (importCandidates.length ? importCandidates.map((c,i)=>{
       const conf = L.conflictsFor(c, allForConf).length > 0;
       const dup = isDup(c);
-      return `<label class="impRow ${conf?"conflict":""}" style="border-left-color:${L.colorFor(c.name)}">
+      return `<label class="impRow ${conf?"conflict":""}" style="border-left-color:${L.colorFor(c.name,customColors)}">
         <input type="checkbox" data-imp="${i}" ${dup?"":"checked"}>
         <span><strong>${esc(c.name)}</strong> · ${esc(fmtDay(c.date))}<br>${c.start}–${c.end} · ${L.hours(L.interval(c).durationMin)} Std.${c.note?" · "+esc(c.note):""}
         ${conf?` <span class="badge red">Kollision</span>`:""}${dup?` <span class="badge yellow">schon vorhanden</span>`:""}</span></label>`;
@@ -297,7 +309,7 @@ function renderPlanAdmin(){
   const plan = entries.filter(e=>e.kind==="plan" && e.date.startsWith(month))
                       .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   el.innerHTML = plan.length ? plan.map(e=>
-    `<div class="impRow" style="border-left-color:${L.colorFor(e.name)}"><span style="flex:1"><strong>${esc(e.name)}</strong> · ${esc(fmtDay(e.date))}<br>${e.start}–${e.end}${e.note?" · "+esc(e.note):""}</span><button data-plandel="${e.id}">Löschen</button></div>`
+    `<div class="impRow" style="border-left-color:${L.colorFor(e.name,customColors)}"><span style="flex:1"><strong>${esc(e.name)}</strong> · ${esc(fmtDay(e.date))}<br>${e.start}–${e.end}${e.note?" · "+esc(e.note):""}</span><button data-plandel="${e.id}">Löschen</button></div>`
   ).join("") : `<p class="empty">Keine Plan-Einträge in diesem Monat.</p>`;
   el.querySelectorAll("[data-plandel]").forEach(b=>b.onclick=async()=>{
     if (!confirm("Plan-Eintrag löschen?")) return;

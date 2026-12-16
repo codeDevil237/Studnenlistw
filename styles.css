@@ -32,3 +32,4 @@ textarea{width:100%;padding:12px;margin-top:4px;border:1px solid #d1d5db;border-
 .impRow.conflict{border-color:#ef4444;background:#fff1f2}
 .impRow input{width:auto;margin-top:4px}
 .badge.plan{background:#e0e7ff;color:#3730a3}
+.chip input[type=color]{width:26px;height:26px;padding:0;border:none;border-radius:50%;background:none;cursor:pointer}

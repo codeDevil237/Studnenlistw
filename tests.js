@@ -68,3 +68,5 @@ assert.deepStrictEqual(
   L.planGaps(e(9,"Chef-Plan","2026-12-03","07:00","15:00"), [e(1,"A","2026-12-03","07:00","12:00")]),
   [[720,900]]);
 console.log("Plan-Abgleich-Tests bestanden ✔");
+assert.strictEqual(L.colorFor("Mario",{mario:"#ff00aa"}),"#ff00aa");
+console.log("Farb-Tests bestanden ✔");

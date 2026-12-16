@@ -23,8 +23,10 @@
       if (overlaps(entries[i],entries[j])) { ids.add(entries[i].id); ids.add(entries[j].id); }
     return ids;
   }
-  function colorFor(name){
-    let h=0; const s=name.trim().toLowerCase();
+  function colorFor(name, custom){
+    const key=name.trim().toLowerCase();
+    if (custom && custom[key]) return custom[key];
+    let h=0; const s=key;
     for (let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i)) >>> 0;
     return PALETTE[h % PALETTE.length];
   }
