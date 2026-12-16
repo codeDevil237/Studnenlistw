@@ -62,3 +62,9 @@ const under = L.understaffed([
 ], "2026-12-03", 420, 1080, 2);
 assert.deepStrictEqual(under, [[420,600,1],[900,1080,1]]);
 console.log("Soll-Plan-Tests bestanden ✔");
+
+// Plan-Schicht 07-15, Ist nur 07-12 -> 12-15 offen
+assert.deepStrictEqual(
+  L.planGaps(e(9,"Chef-Plan","2026-12-03","07:00","15:00"), [e(1,"A","2026-12-03","07:00","12:00")]),
+  [[720,900]]);
+console.log("Plan-Abgleich-Tests bestanden ✔");

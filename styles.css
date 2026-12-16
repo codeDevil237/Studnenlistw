@@ -31,3 +31,4 @@ textarea{width:100%;padding:12px;margin-top:4px;border:1px solid #d1d5db;border-
 .impRow{display:flex;gap:10px;align-items:flex-start;border:1px solid #e5e7eb;border-left:6px solid #999;border-radius:10px;padding:10px;margin:8px 0}
 .impRow.conflict{border-color:#ef4444;background:#fff1f2}
 .impRow input{width:auto;margin-top:4px}
+.badge.plan{background:#e0e7ff;color:#3730a3}

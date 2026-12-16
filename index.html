@@ -50,6 +50,12 @@
   <section class="card">
     <h2>Stunden importieren</h2>
     <p class="hint">Text aus WhatsApp hier einfügen oder Screenshot hochladen. Erkannte Einträge erst prüfen, dann übernehmen. Das Bild bleibt auf deinem Gerät.</p>
+    <label>Was importierst du?
+      <select id="impKind">
+        <option value="ist">Ist-Stunden (gearbeitet)</option>
+        <option value="plan">Chef-Wochenplan (Soll)</option>
+      </select>
+    </label>
     <div class="row">
       <label>Name (falls nicht im Text) <input id="impName" maxlength="40" placeholder="z. B. Mario"></label>
       <label>Jahr <input id="impYear" type="number" min="2020" max="2100"></label>
@@ -90,11 +96,8 @@
         <label>Fenster von <input id="anaFrom" type="time" value="00:00"></label>
         <label>bis <input id="anaTo" type="time" value="23:59"></label>
       </div>
-      <h3>Soll-Schichtplan</h3>
-      <p class="hint">Pro Wochentag: In welchem Fenster müssen wie viele Personen da sein? Leer lassen = kein Soll an dem Tag. Die Analyse nutzt den Soll-Plan automatisch.</p>
-      <div id="planEditor"></div>
-      <button id="planSaveBtn" type="button">Soll-Plan speichern</button>
-      <p id="planStatus" class="hint"></p>
+      <h3>Chef-Wochenplan</h3>
+      <p class="hint">Finalen Wochenplan vom Chef oben unter „Stunden importieren“ als <strong>Chef-Wochenplan (Soll)</strong> hochladen (Screenshot oder Text). Die Analyse zeigt dann: Kollisionen im Plan, geplante Zeiten ohne Ist-Eintrag und Ist-Stunden ohne Plan.</p>
       <button id="anaBtn" class="primary" type="button">Analyse anzeigen</button>
       <div id="anaResult"></div>
       <h3>Gruppen-Code ändern</h3>

@@ -23,7 +23,7 @@ async function rpc(fn, body){
   if (!r.ok) throw new Error("Serverfehler " + r.status + ": " + (await r.text()).slice(0,200));
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
-const fromDb = e => ({id:e.id,name:e.name,date:e.work_date,start:String(e.start_time).slice(0,5),end:String(e.end_time).slice(0,5),note:e.note||"",demo:!!e.is_demo,createdAt:e.created_at,updatedAt:e.updated_at});
+const fromDb = e => ({id:e.id,name:e.name,date:e.work_date,start:String(e.start_time).slice(0,5),end:String(e.end_time).slice(0,5),note:e.note||"",demo:!!e.is_demo,kind:e.kind||"ist",createdAt:e.created_at,updatedAt:e.updated_at});
 function localAll(){ try{return JSON.parse(localStorage.getItem("stundenliste_entries")||"[]")}catch{return[]} }
 function localSave(all){ localStorage.setItem("stundenliste_entries", JSON.stringify(all)); }
 
@@ -39,7 +39,9 @@ async function load(){
 }
 async function persist(entry){
   if (shared){
-    await rpc("upsert_entry",{p_code:groupCode(),p_id:entry.id,p_name:entry.name,p_date:entry.date,p_start:entry.start,p_end:entry.end,p_note:entry.note,p_demo:entry.demo});
+    const args={p_code:groupCode(),p_id:entry.id,p_name:entry.name,p_date:entry.date,p_start:entry.start,p_end:entry.end,p_note:entry.note,p_demo:entry.demo};
+    try{ await rpc("upsert_entry",{...args,p_kind:entry.kind||"ist"}); }
+    catch(err){ if ((entry.kind||"ist")==="plan") throw new Error("Plan-Import noch nicht eingerichtet: plan-entries.sql in Supabase ausführen."); await rpc("upsert_entry",args); }
   } else {
     const all = localAll(); const i = all.findIndex(e=>e.id===entry.id);
     if (i>=0) all[i]=entry; else all.push(entry); localSave(all);
@@ -65,7 +67,9 @@ function demoEntries(){
 }
 
 // ---------- Anzeige ----------
-const monthEntries = () => entries.filter(e => e.date.startsWith(month));
+const monthEntries = () => entries.filter(e => e.date.startsWith(month) && (e.kind||"ist")==="ist");
+const badIds = list => new Set([...L.conflictIds(list.filter(e=>(e.kind||"ist")==="ist")),
+                                ...L.conflictIds(list.filter(e=>e.kind==="plan"))]);
 function fmtDay(s){
   return new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
 }
@@ -73,20 +77,21 @@ function render(){
   const [y,m] = month.split("-").map(Number);
   $("monthTitle").textContent = new Date(y,m-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"});
   const all = monthEntries();
-  const bad = L.conflictIds(entries);
-  const persons = [...new Set(all.map(e=>e.name))].sort((a,b)=>a.localeCompare(b,"de"));
+  const bad = badIds(entries);
+  const monthAll = entries.filter(e=>e.date.startsWith(month));
+  const persons = [...new Set(monthAll.map(e=>e.name))].sort((a,b)=>a.localeCompare(b,"de"));
   $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
   const pf = $("personFilter"), cur = pf.value;
   pf.innerHTML = `<option value="">Alle Personen</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
   $("legend").innerHTML = persons.map(p=>`<span class="chip"><span class="dot" style="background:${L.colorFor(p)}"></span>${esc(p)}</span>`).join("");
 
-  const monthBad = all.filter(e=>bad.has(e.id));
+  const monthBad = monthAll.filter(e=>bad.has(e.id));
   $("conflicts").hidden = !monthBad.length;
   if (monthBad.length) $("conflicts").innerHTML = `<strong>⚠️ ${monthBad.length} Einträge mit Kollision</strong> – bitte vor dem Abgeben klären:<br>` +
     monthBad.map(e=>`${esc(fmtDay(e.date))}: ${esc(e.name)} ${e.start}–${e.end}`).join("<br>");
 
   const q = $("search").value.trim().toLowerCase();
-  const shown = all.filter(e => (!pf.value || e.name===pf.value) && (!q || (e.name+" "+e.note).toLowerCase().includes(q)))
+  const shown = monthAll.filter(e => (!pf.value || e.name===pf.value) && (!q || (e.name+" "+e.note).toLowerCase().includes(q)))
                    .sort((a,b)=> (a.date+a.start).localeCompare(b.date+b.start));
   let html = "", lastDay = "";
   for (const e of shown){
@@ -95,7 +100,7 @@ function render(){
     const badges = [
       bad.has(e.id) ? `<span class="badge red">Kollision</span>` : "",
       iv.durationMin > 960 ? `<span class="badge red">über 16 Std.</span>` : iv.durationMin > 720 ? `<span class="badge yellow">über 12 Std.</span>` : "",
-      e.demo ? `<span class="badge demo">Demo</span>` : ""
+      (e.kind==="plan" ? `<span class="badge plan">PLAN</span>` : "") + (e.demo ? `<span class="badge demo">Demo</span>` : "")
     ].join(" ");
     const created = e.createdAt ? new Date(e.createdAt).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
     const edited = e.updatedAt && e.createdAt && e.updatedAt !== e.createdAt ? " · bearbeitet" : "";
@@ -118,7 +123,7 @@ function render(){
   }
   $("summary").innerHTML = persons.length ?
     `<table><tr><th>Person</th><th>Schichten</th><th>Stunden</th></tr>` +
-    persons.map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td><strong>${L.hours(byPerson[p].min)}</strong></td></tr>`).join("") + `</table>`
+    persons.filter(p=>byPerson[p]).map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td><strong>${L.hours(byPerson[p].min)}</strong></td></tr>`).join("") + `</table>`
     : `<p class="empty">Keine Daten.</p>`;
   $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>`${esc(fmtDay(d))}: <strong>${L.hours(byDay[d])} Std.</strong>`).join("<br>") || `<p class="empty">Keine Daten.</p>`;
 }
@@ -137,7 +142,7 @@ $("entryForm").addEventListener("submit", async ev => {
   const old = entries.find(e=>e.id===editingId);
   const entry = {id: editingId || uid(), name:$("fName").value.trim(), date:$("fDate").value,
     start:$("fStart").value, end:$("fEnd").value, note:$("fNote").value.trim(),
-    demo: old ? old.demo : false, createdAt: old ? old.createdAt : now, updatedAt: now};
+    demo: old ? old.demo : false, kind: old ? (old.kind||"ist") : "ist", createdAt: old ? old.createdAt : now, updatedAt: now};
   const conf = L.conflictsFor(entry, entries);
   const dur = L.interval(entry).durationMin;
   const warnings = [];
@@ -184,7 +189,7 @@ $("search").oninput = render; $("personFilter").onchange = render;
   b.onclick=()=>{$("fStart").value=s;$("fEnd").value=e;}; $("presets").appendChild(b);
 });
 function exportGuard(){
-  const bad = L.conflictIds(entries);
+  const bad = badIds(entries);
   const n = monthEntries().filter(e=>bad.has(e.id)).length;
   return !n || confirm(`Achtung: ${n} Einträge mit Kollision in diesem Monat. Trotzdem exportieren?`);
 }
@@ -231,7 +236,7 @@ $("impYear").value = new Date().getFullYear();
 async function showImportPreview(){
   const year = +$("impYear").value || new Date().getFullYear();
   const {entries:found, errors} = L.parseImport($("impText").value, year, $("impName").value);
-  importCandidates = found.map(e => ({...e, id:uid(), demo:false}));
+  importCandidates = found.map(e => ({...e, id:uid(), demo:false, kind:$("impKind").value}));
   let check = entries;
   if (importCandidates.length){
     const ds = importCandidates.map(c=>c.date).sort();
@@ -239,8 +244,8 @@ async function showImportPreview(){
     try{ check = shared ? (await rpc("list_entries",{p_code:groupCode(),p_from:from,p_to:to})||[]).map(fromDb)
                         : localAll().filter(e=>e.date>=from && e.date<to); }catch{}
   }
-  const isDup = c => check.some(e => e.name.toLowerCase()===c.name.toLowerCase() && e.date===c.date && e.start===c.start && e.end===c.end);
-  const allForConf = [...check, ...importCandidates];
+  const isDup = c => check.some(e => (e.kind||"ist")===(c.kind||"ist") && e.name.toLowerCase()===c.name.toLowerCase() && e.date===c.date && e.start===c.start && e.end===c.end);
+  const allForConf = [...check.filter(e=>(e.kind||"ist")===$("impKind").value), ...importCandidates];
   $("impPreview").innerHTML =
     (importCandidates.length ? importCandidates.map((c,i)=>{
       const conf = L.conflictsFor(c, allForConf).length > 0;
@@ -286,38 +291,10 @@ $("impImage").addEventListener("change", async ev => {
 
 // ---------- Admin / Analyse ----------
 let adminCode = sessionStorage.getItem("stundenliste_admin") || "";
-const WEEKDAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
-function renderPlanEditor(plan){
-  $("planEditor").innerHTML = WEEKDAYS.map((name,i)=>{
-    const w = (plan||[]).find(x=>x.weekday===i);
-    return `<div class="row" style="align-items:center;margin:6px 0">
-      <span style="flex:1.2"><strong>${name}</strong></span>
-      <input type="time" id="planStart${i}" value="${w?String(w.start_time).slice(0,5):""}">
-      <input type="time" id="planEnd${i}" value="${w?String(w.end_time).slice(0,5):""}">
-      <input type="number" id="planMin${i}" min="1" max="20" value="${w?w.min_persons:1}" title="Personen">
-    </div>`;
-  }).join("");
-}
-async function loadPlan(){
-  if (!adminCode || !shared) return [];
-  try{ const plan = await rpc("admin_list_plan",{p_admin:adminCode}) || []; renderPlanEditor(plan); return plan; }
-  catch{ renderPlanEditor([]); $("planStatus").textContent = "Soll-Plan noch nicht eingerichtet: plan.sql in Supabase ausführen."; return []; }
-}
 function showAdmin(){
   $("adminArea").hidden = !adminCode;
   $("adminBtn").textContent = adminCode ? "Master aktiv – sperren" : "Master-Code eingeben";
-  if (adminCode) loadPlan();
 }
-$("planSaveBtn").onclick = async () => {
-  try{
-    for (let i=0;i<7;i++){
-      const st=$("planStart"+i).value, en=$("planEnd"+i).value, mn=+$("planMin"+i).value||1;
-      if (st && en) await rpc("admin_set_plan",{p_admin:adminCode,p_weekday:i,p_start:st,p_end:en,p_min:mn});
-      else await rpc("admin_delete_plan",{p_admin:adminCode,p_weekday:i});
-    }
-    $("planStatus").textContent = "Soll-Plan gespeichert ✔";
-  }catch(err){ alert("Speichern fehlgeschlagen. plan.sql ausgeführt? " + err.message); }
-};
 $("adminBtn").onclick = async () => {
   if (adminCode){ adminCode=""; sessionStorage.removeItem("stundenliste_admin"); showAdmin(); return; }
   const code = prompt("Master-Code eingeben:"); if (!code) return;
@@ -329,36 +306,46 @@ $("adminBtn").onclick = async () => {
   }catch(err){ alert("Master-Code noch nicht eingerichtet? admin.sql in Supabase ausführen. (" + err.message + ")"); }
 };
 const fmtMin = m => String(Math.floor(m/60)%24).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
-$("anaBtn").onclick = async () => {
+$("anaBtn").onclick = () => {
   const from = L.minutes($("anaFrom").value || "00:00");
   let to = L.minutes($("anaTo").value || "23:59"); if (to <= from) to += 1440;
-  const plan = await loadPlan();
   const [y,m] = month.split("-").map(Number);
   const days = new Date(y,m,0).getDate();
-  const bad = L.conflictIds(entries);
+  const bad = badIds(entries);
+  const ist = entries.filter(e=>(e.kind||"ist")==="ist");
+  const plan = entries.filter(e=>e.kind==="plan");
   let totalGap = 0, html = "";
   for (let d=1; d<=days; d++){
     const date = month + "-" + String(d).padStart(2,"0");
-    const wd = (new Date(date+"T12:00:00").getDay()+6)%7;
-    const pw = plan.find(x=>x.weekday===wd);
-    let gaps, sollNote = "";
-    if (pw){
-      const ps=L.minutes(String(pw.start_time).slice(0,5)); let pe=L.minutes(String(pw.end_time).slice(0,5)); if(pe<=ps) pe+=1440;
-      gaps = L.understaffed(entries, date, ps, pe, pw.min_persons);
-      sollNote = ` · Soll: ${pw.min_persons} Pers. ${String(pw.start_time).slice(0,5)}–${String(pw.end_time).slice(0,5)}`;
-    } else gaps = L.uncovered(entries, date, from, to);
-    const gapMin = gaps.reduce((s,g)=>s+g[1]-g[0],0); totalGap += gapMin;
-    const dayEntries = entries.filter(e=>e.date===date);
-    html += `<div class="impRow ${gaps.length?"conflict":""}"><span><strong>${esc(fmtDay(date))}</strong><br>` +
-      (gaps.length ? "Offen/unterbesetzt: " + gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])+(g[2]!==undefined?` (${g[2]} Pers.)`:"")).join(", ") + ` (${L.hours(gapMin)} Std.)`
-                   : "✅ Soll erfüllt / komplett abgedeckt") + esc(sollNote) +
-      (dayEntries.some(e=>bad.has(e.id)) ? ` <span class="badge red">Kollision</span>` : "") +
-      `</span></div>`;
+    const dayPlan = plan.filter(e=>e.date===date);
+    const dayIst = ist.filter(e=>e.date===date);
+    if (!dayPlan.length && !dayIst.length) continue;
+    const lines = [];
+    for (const e of [...dayPlan, ...dayIst]) if (bad.has(e.id))
+      lines.push(`⚠️ Kollision: ${esc(e.name)} ${e.start}–${e.end}${e.kind==="plan"?" (Plan)":""}`);
+    if (dayPlan.length){
+      for (const pe of dayPlan){
+        const gaps = L.planGaps(pe, ist);
+        totalGap += gaps.reduce((s,g)=>s+g[1]-g[0],0);
+        if (gaps.length) lines.push(`Offen laut Plan (${esc(pe.name)} ${pe.start}–${pe.end}): ` +
+          gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])).join(", "));
+      }
+      for (const ie of dayIst)
+        if (!dayPlan.some(pe=>L.overlaps(L.interval(ie),L.interval(pe))))
+          lines.push(`Ist ohne Plan: ${esc(ie.name)} ${ie.start}–${ie.end}`);
+    } else {
+      const gaps = L.uncovered(ist, date, from, to);
+      totalGap += gaps.reduce((s,g)=>s+g[1]-g[0],0);
+      if (gaps.length) lines.push("Offen: " + gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])).join(", "));
+    }
+    html += `<div class="impRow ${lines.length?"conflict":""}"><span><strong>${esc(fmtDay(date))}</strong><br>` +
+      (lines.length ? lines.join("<br>") : "✅ Plan erfüllt, keine Kollision") + `</span></div>`;
   }
   const all = monthEntries();
   const totalMin = all.reduce((s,e)=>s+L.interval(e).durationMin,0);
   $("anaResult").innerHTML =
-    `<p><strong>${all.length} Schichten · ${L.hours(totalMin)} Std. gesamt · ${L.hours(totalGap)} Std. offen</strong> im Fenster ${$("anaFrom").value}–${$("anaTo").value}</p>` + html;
+    `<p><strong>${all.length} Ist-Schichten · ${L.hours(totalMin)} Std. · ${plan.filter(e=>e.date.startsWith(month)).length} Plan-Schichten · ${L.hours(totalGap)} Std. offen</strong></p>` +
+    (html || `<p class="empty">Keine Einträge in diesem Monat.</p>`);
 };
 $("setGroupCodeBtn").onclick = async () => {
   const nc = $("newGroupCode").value.trim();

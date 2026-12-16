@@ -120,6 +120,11 @@
       if(last && last[1]===g[0] && last[2]===g[2]) last[1]=g[1]; else merged.push([...g]); }
     return merged; // [startMin,endMin,personen]
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed};
+  // Welche Teile einer geplanten Schicht sind durch Ist-Einträge nicht abgedeckt?
+  function planGaps(planEntry, istEntries){
+    const iv=interval(planEntry), base=parseDate(planEntry.date)/60000;
+    return uncovered(istEntries, planEntry.date, iv.start-base, iv.end-base);
+  }
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);
