@@ -26,3 +26,8 @@ button.primary{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:70
 table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}
 .empty{color:#6b7280;padding:14px 0}
 @media print{body{background:#fff}.noprint,header .hint,#entryForm,.presets,#search,#personFilter,#prevMonth,#nextMonth,.entry .actions{display:none!important}.card{box-shadow:none;border:none}}
+textarea{width:100%;padding:12px;margin-top:4px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;font-family:inherit}
+.fileBtn{display:inline-flex;align-items:center;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;background:#fff;font-size:15px;cursor:pointer;min-height:48px;margin:0}
+.impRow{display:flex;gap:10px;align-items:flex-start;border:1px solid #e5e7eb;border-left:6px solid #999;border-radius:10px;padding:10px;margin:8px 0}
+.impRow.conflict{border-color:#ef4444;background:#fff1f2}
+.impRow input{width:auto;margin-top:4px}

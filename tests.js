@@ -24,3 +24,24 @@ const r = L.monthRange("2026-12");
 assert.strictEqual(r.start,"2026-12-01"); assert.strictEqual(r.end,"2027-01-01");
 assert.strictEqual(r.loadStart,"2026-11-29");
 console.log("Alle Tests bestanden ✔");
+
+// Import-Parser mit Formaten aus der WhatsApp-Gruppe
+const imp = L.parseImport([
+  "Mario",
+  "Montag 02.11/13.30-15.00",
+  "Donnerstag 12.11/13.30-18.00",
+  "Halil",
+  "01.11 22:00 - 06:30",
+  "14.11 1900-0230",
+  "Jamil",
+  "08.11",
+  "Lh 2-7",
+  "22.11 7-14:30"
+].join("\n"), 2026, "");
+assert.strictEqual(imp.entries.length, 6, JSON.stringify(imp));
+assert.deepStrictEqual(imp.entries[0], {name:"Mario",date:"2026-11-02",start:"13:30",end:"15:00",note:""});
+assert.deepStrictEqual(imp.entries[2], {name:"Halil",date:"2026-11-01",start:"22:00",end:"06:30",note:""});
+assert.deepStrictEqual(imp.entries[3], {name:"Halil",date:"2026-11-14",start:"19:00",end:"02:30",note:""});
+assert.deepStrictEqual(imp.entries[4], {name:"Jamil",date:"2026-11-08",start:"02:00",end:"07:00",note:"Lh"});
+assert.deepStrictEqual(imp.entries[5], {name:"Jamil",date:"2026-11-22",start:"07:00",end:"14:30",note:""});
+console.log("Import-Tests bestanden ✔");

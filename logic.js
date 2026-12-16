@@ -34,6 +34,61 @@
     const start=Date.UTC(y,m-1,1), end=Date.UTC(y,m,1);
     return {start:fmtDate(start), end:fmtDate(end), loadStart:fmtDate(start-2*dayMs), loadEnd:fmtDate(end+dayMs)};
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange};
+  // ---- Import aus kopiertem Text / OCR ----
+  function normTime(t){
+    t=t.trim();
+    let h,m;
+    if (/^\d{3,4}$/.test(t)){ const s=t.padStart(4,"0"); h=+s.slice(0,2); m=+s.slice(2); }
+    else if (/[:.]/.test(t)){ const p=t.split(/[:.]/); h=+p[0]; m=+p[1]; }
+    else { h=+t; m=0; }
+    if (h>23||m>59) return null;
+    return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+  }
+  const WEEKDAYS=/\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|mo|di|mi|do|fr|sa|so)\b\.?/gi;
+  function parseImport(text, defaultYear, defaultName){
+    const entries=[], errors=[];
+    let currentName=(defaultName||"").trim(), lastDate=null;
+    const rangeRe=/(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)\s*(?:-|–|—|bis)\s*(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)/g;
+    for (const rawLine of String(text||"").split(/\n+/)){
+      const line=rawLine.trim(); if(!line) continue;
+      const matches=[...line.matchAll(rangeRe)];
+      if(!matches.length){
+        const dm=line.match(/(\d{1,2})\.(\d{1,2})\.?(?:(\d{4}|\d{2}))?(?!\d)/);
+        if(dm && line.replace(WEEKDAYS,"").replace(/[\d.\/\s-]/g,"")===""){
+          const year=dm[3] ? (+dm[3]<100 ? 2000+ +dm[3] : +dm[3]) : defaultYear;
+          lastDate=year+"-"+String(+dm[2]).padStart(2,"0")+"-"+String(+dm[1]).padStart(2,"0");
+          continue;
+        }
+        // Namenszeile: kurz, keine Ziffern (z. B. "Mario", "Halil Neu")
+        const clean=line.replace(/^[-•·~]\s*/,"").trim();
+        if(!/\d/.test(clean) && clean.length<=40) currentName=clean;
+        continue;
+      }
+      let pos=0, lineOk=false;
+      for(const match of matches){
+        const prefix=line.slice(pos, match.index); pos=match.index+match[0].length;
+        const dates=[...prefix.matchAll(/(\d{1,2})\.(\d{1,2})\.?(?:(\d{4}|\d{2}))?(?!\d)/g)];
+        let date=lastDate, note="";
+        if(dates.length){
+          const d=dates[dates.length-1];
+          let year=d[3] ? (+d[3]<100 ? 2000+ +d[3] : +d[3]) : defaultYear;
+          const dd=+d[1], mm=+d[2];
+          if(dd>=1&&dd<=31&&mm>=1&&mm<=12){
+            date=year+"-"+String(mm).padStart(2,"0")+"-"+String(dd).padStart(2,"0");
+            lastDate=date;
+          }
+          note=prefix.slice(d.index+d[0].length);
+        } else note=prefix;
+        note=note.replace(WEEKDAYS,"").replace(/^[\s\/:.,-]+|[\s\/:.,-]+$/g,"").trim();
+        const start=normTime(match[1]), end=normTime(match[2]);
+        if(!date||!start||!end||!currentName){ errors.push(line); continue; }
+        entries.push({name:currentName,date,start,end,note});
+        lineOk=true;
+      }
+      if(!lineOk && !errors.includes(line)) errors.push(line);
+    }
+    return {entries, errors};
+  }
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

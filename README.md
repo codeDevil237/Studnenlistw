@@ -3,6 +3,8 @@
 Gemeinsame Stundenliste ohne Login: Jede Person öffnet den Link, gibt einmal den
 Gruppen-Code ein und trägt ihre Schicht ein. Kollisionen werden rot markiert,
 Nachtschichten korrekt berechnet, Export als CSV / WhatsApp-Text / Druck-PDF.
+Import aus kopiertem WhatsApp-Text oder Screenshot (Texterkennung auf dem Gerät),
+mit Vorschau, Duplikat- und Kollisionsprüfung vor dem Übernehmen.
 
 Ohne Einrichtung läuft die App im Demo-Modus nur auf dem eigenen Gerät.
 

@@ -42,6 +42,23 @@
   </section>
 
   <section class="card">
+    <h2>Stunden importieren</h2>
+    <p class="hint">Text aus WhatsApp hier einfügen oder Screenshot hochladen. Erkannte Einträge erst prüfen, dann übernehmen. Das Bild bleibt auf deinem Gerät.</p>
+    <div class="row">
+      <label>Name (falls nicht im Text) <input id="impName" maxlength="40" placeholder="z. B. Mario"></label>
+      <label>Jahr <input id="impYear" type="number" min="2020" max="2100"></label>
+    </div>
+    <label>Text <textarea id="impText" rows="7" placeholder="Mario&#10;Montag 02.11/13.30-15.00&#10;Donnerstag 12.11/13.30-18.00"></textarea></label>
+    <div class="row wrap">
+      <button id="impPreviewBtn" type="button">Vorschau anzeigen</button>
+      <label class="fileBtn">📷 Screenshot auswählen <input id="impImage" type="file" accept="image/*" hidden></label>
+    </div>
+    <p id="impStatus" class="hint"></p>
+    <div id="impPreview"></div>
+    <button id="impDoBtn" class="primary" type="button" hidden>Ausgewählte Einträge übernehmen</button>
+  </section>
+
+  <section class="card">
     <div class="row spread">
       <button id="prevMonth" aria-label="Voriger Monat">◀</button>
       <h2 id="monthTitle"></h2>
@@ -73,6 +90,7 @@
   </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="config.js"></script>
 <script src="logic.js"></script>
 <script src="app.js"></script>

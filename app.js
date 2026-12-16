@@ -225,6 +225,65 @@ $("saveCode").onclick = () => {
   localStorage.setItem("stundenliste_code", c); start();
 };
 
+// ---------- Import ----------
+let importCandidates = [];
+$("impYear").value = new Date().getFullYear();
+async function showImportPreview(){
+  const year = +$("impYear").value || new Date().getFullYear();
+  const {entries:found, errors} = L.parseImport($("impText").value, year, $("impName").value);
+  importCandidates = found.map(e => ({...e, id:uid(), demo:false}));
+  let check = entries;
+  if (importCandidates.length){
+    const ds = importCandidates.map(c=>c.date).sort();
+    const from = L.fmtDate(L.parseDate(ds[0]) - 2*86400000), to = L.fmtDate(L.parseDate(ds[ds.length-1]) + 2*86400000);
+    try{ check = shared ? (await rpc("list_entries",{p_code:groupCode(),p_from:from,p_to:to})||[]).map(fromDb)
+                        : localAll().filter(e=>e.date>=from && e.date<to); }catch{}
+  }
+  const isDup = c => check.some(e => e.name.toLowerCase()===c.name.toLowerCase() && e.date===c.date && e.start===c.start && e.end===c.end);
+  const allForConf = [...check, ...importCandidates];
+  $("impPreview").innerHTML =
+    (importCandidates.length ? importCandidates.map((c,i)=>{
+      const conf = L.conflictsFor(c, allForConf).length > 0;
+      const dup = isDup(c);
+      return `<label class="impRow ${conf?"conflict":""}" style="border-left-color:${L.colorFor(c.name)}">
+        <input type="checkbox" data-imp="${i}" ${dup?"":"checked"}>
+        <span><strong>${esc(c.name)}</strong> · ${esc(fmtDay(c.date))}<br>${c.start}–${c.end} · ${L.hours(L.interval(c).durationMin)} Std.${c.note?" · "+esc(c.note):""}
+        ${conf?` <span class="badge red">Kollision</span>`:""}${dup?` <span class="badge yellow">schon vorhanden</span>`:""}</span></label>`;
+    }).join("") : `<p class="empty">Keine Einträge erkannt. Prüfe Name, Datum und Zeiten im Text.</p>`) +
+    (errors.length ? `<p class="warn">Nicht erkannt: ${errors.map(esc).join(" | ")}</p>` : "");
+  $("impDoBtn").hidden = !importCandidates.length;
+  $("impStatus").textContent = importCandidates.length ? importCandidates.length + " Einträge erkannt – bitte prüfen." : "";
+}
+$("impPreviewBtn").onclick = showImportPreview;
+$("impDoBtn").onclick = async () => {
+  const chosen = [...document.querySelectorAll("[data-imp]:checked")].map(cb => importCandidates[+cb.dataset.imp]);
+  if (!chosen.length) return alert("Nichts ausgewählt.");
+  const now = new Date().toISOString();
+  try{
+    for (const c of chosen) await persist({...c, createdAt:now, updatedAt:now});
+    month = chosen[0].date.slice(0,7);
+    $("impText").value=""; $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
+    $("impStatus").textContent = chosen.length + " Einträge übernommen ✔";
+    await load();
+  }catch(err){ alert(err.message); }
+};
+$("impImage").addEventListener("change", async ev => {
+  const file = ev.target.files[0]; if (!file) return;
+  if (!window.Tesseract){ $("impStatus").textContent = "Texterkennung konnte nicht geladen werden. Tipp: In der Fotos-App Text markieren, kopieren und oben einfügen."; return; }
+  $("impStatus").textContent = "Screenshot wird gelesen … das kann auf dem Handy etwas dauern.";
+  try{
+    const {data} = await Tesseract.recognize(file, "deu+eng", {
+      logger: m => { if (m.status === "recognizing text") $("impStatus").textContent = "Screenshot wird gelesen … " + Math.round(m.progress*100) + "%"; }
+    });
+    $("impText").value = data.text.trim();
+    showImportPreview();
+    if (!importCandidates.length) $("impStatus").textContent = "Text gelesen, aber keine Zeiten erkannt. Du kannst den Text oben korrigieren und erneut Vorschau tippen.";
+  }catch(err){
+    $("impStatus").textContent = "Bild konnte nicht gelesen werden. Tipp: In der Fotos-App Text markieren, kopieren und oben einfügen.";
+  }
+  ev.target.value = "";
+});
+
 // ---------- Start ----------
 async function start(){
   if (shared && !groupCode()){ $("codeBox").hidden=false; $("app").hidden=true; return; }
