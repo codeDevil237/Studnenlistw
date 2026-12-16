@@ -45,3 +45,12 @@ assert.deepStrictEqual(imp.entries[3], {name:"Halil",date:"2026-11-14",start:"19
 assert.deepStrictEqual(imp.entries[4], {name:"Jamil",date:"2026-11-08",start:"02:00",end:"07:00",note:"Lh"});
 assert.deepStrictEqual(imp.entries[5], {name:"Jamil",date:"2026-11-22",start:"07:00",end:"14:30",note:""});
 console.log("Import-Tests bestanden ✔");
+
+// Offene Zeiten: Nachtschicht vom Vortag deckt bis 06:00, dann Lücke bis 14:30
+const gaps = L.uncovered([
+  e(1,"A","2026-12-02","22:00","06:00"),
+  e(2,"B","2026-12-03","14:30","22:00")
+], "2026-12-03", 0, 1440);
+assert.deepStrictEqual(gaps, [[360,870],[1320,1440]]);
+assert.strictEqual(L.PALETTE.length, 20);
+console.log("Analyse-Tests bestanden ✔");

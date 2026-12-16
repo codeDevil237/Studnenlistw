@@ -73,6 +73,27 @@
     <div id="list"></div>
   </section>
 
+  <section class="card noprint">
+    <div class="row spread">
+      <h2>🔐 Analyse (Master)</h2>
+      <button id="adminBtn" type="button">Master-Code eingeben</button>
+    </div>
+    <div id="adminArea" hidden>
+      <p class="hint">Nur mit Master-Code sichtbar. Offene Zeiten = Zeiten ohne eingetragene Schicht im gewählten Fenster.</p>
+      <div class="row">
+        <label>Fenster von <input id="anaFrom" type="time" value="00:00"></label>
+        <label>bis <input id="anaTo" type="time" value="23:59"></label>
+      </div>
+      <button id="anaBtn" class="primary" type="button">Analyse anzeigen</button>
+      <div id="anaResult"></div>
+      <h3>Gruppen-Code ändern</h3>
+      <div class="row">
+        <input id="newGroupCode" type="text" placeholder="Neuer Gruppen-Code">
+        <button id="setGroupCodeBtn" type="button">Ändern</button>
+      </div>
+    </div>
+  </section>
+
   <section class="card" id="summaryCard">
     <h2>Zusammenfassung</h2>
     <div id="summary"></div>

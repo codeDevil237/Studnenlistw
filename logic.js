@@ -1,6 +1,6 @@
 // Reine Logik der Stundenliste – im Browser und in Tests nutzbar.
 (function (root) {
-  const PALETTE = ["#2563eb","#dc2626","#059669","#d97706","#7c3aed","#db2777","#0891b2","#65a30d","#ea580c","#4f46e5","#0d9488","#b45309"];
+  const PALETTE = ["#2563eb","#dc2626","#059669","#d97706","#7c3aed","#db2777","#0891b2","#65a30d","#ea580c","#4f46e5","#0d9488","#b45309","#be185d","#15803d","#1d4ed8","#a21caf","#c2410c","#0369a1","#4d7c0f","#9333ea"];
   const dayMs = 86400000;
   function parseDate(s){ const [y,m,d]=s.split("-").map(Number); return Date.UTC(y,m-1,d); }
   function fmtDate(ms){ const d=new Date(ms); return d.toISOString().slice(0,10); }
@@ -89,6 +89,16 @@
     }
     return {entries, errors};
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport};
+  // Offene Zeiten an einem Tag innerhalb eines Fensters (Minuten, Ende darf 1440 sein)
+  function uncovered(entries, date, winStart, winEnd){
+    const base=parseDate(date)/60000, ws=base+winStart, we=base+winEnd;
+    const ivs=entries.map(interval).filter(iv=>iv.end>ws&&iv.start<we)
+      .map(iv=>[Math.max(iv.start,ws),Math.min(iv.end,we)]).sort((a,b)=>a[0]-b[0]);
+    const gaps=[]; let cur=ws;
+    for(const [a,b] of ivs){ if(a>cur) gaps.push([cur-base,a-base]); cur=Math.max(cur,b); }
+    if(cur<we) gaps.push([cur-base,we-base]);
+    return gaps; // [startMin,endMin] relativ zum Tag
+  }
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

@@ -284,6 +284,58 @@ $("impImage").addEventListener("change", async ev => {
   ev.target.value = "";
 });
 
+// ---------- Admin / Analyse ----------
+let adminCode = sessionStorage.getItem("stundenliste_admin") || "";
+function showAdmin(){
+  $("adminArea").hidden = !adminCode;
+  $("adminBtn").textContent = adminCode ? "Master aktiv – sperren" : "Master-Code eingeben";
+}
+$("adminBtn").onclick = async () => {
+  if (adminCode){ adminCode=""; sessionStorage.removeItem("stundenliste_admin"); showAdmin(); return; }
+  const code = prompt("Master-Code eingeben:"); if (!code) return;
+  if (!shared){ alert("Master-Bereich geht nur mit Supabase-Datenbank."); return; }
+  try{
+    const ok = await rpc("admin_check",{p_admin:code});
+    if (!ok) return alert("Falscher Master-Code oder Master-Code noch nicht eingerichtet (admin.sql ausführen).");
+    adminCode = code; sessionStorage.setItem("stundenliste_admin", code); showAdmin();
+  }catch(err){ alert("Master-Code noch nicht eingerichtet? admin.sql in Supabase ausführen. (" + err.message + ")"); }
+};
+const fmtMin = m => String(Math.floor(m/60)%24).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+$("anaBtn").onclick = () => {
+  const from = L.minutes($("anaFrom").value || "00:00");
+  let to = L.minutes($("anaTo").value || "23:59"); if (to <= from) to += 1440;
+  const [y,m] = month.split("-").map(Number);
+  const days = new Date(y,m,0).getDate();
+  const bad = L.conflictIds(entries);
+  let totalGap = 0, html = "";
+  for (let d=1; d<=days; d++){
+    const date = month + "-" + String(d).padStart(2,"0");
+    const gaps = L.uncovered(entries, date, from, to);
+    const gapMin = gaps.reduce((s,g)=>s+g[1]-g[0],0); totalGap += gapMin;
+    const dayEntries = entries.filter(e=>e.date===date);
+    html += `<div class="impRow ${gaps.length?"conflict":""}"><span><strong>${esc(fmtDay(date))}</strong><br>` +
+      (gaps.length ? "Offen: " + gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])).join(", ") + ` (${L.hours(gapMin)} Std.)`
+                   : "✅ komplett abgedeckt") +
+      (dayEntries.some(e=>bad.has(e.id)) ? ` <span class="badge red">Kollision</span>` : "") +
+      `</span></div>`;
+  }
+  const all = monthEntries();
+  const totalMin = all.reduce((s,e)=>s+L.interval(e).durationMin,0);
+  $("anaResult").innerHTML =
+    `<p><strong>${all.length} Schichten · ${L.hours(totalMin)} Std. gesamt · ${L.hours(totalGap)} Std. offen</strong> im Fenster ${$("anaFrom").value}–${$("anaTo").value}</p>` + html;
+};
+$("setGroupCodeBtn").onclick = async () => {
+  const nc = $("newGroupCode").value.trim();
+  if (nc.length < 4) return alert("Neuer Code ist zu kurz.");
+  if (!confirm("Gruppen-Code wirklich ändern? Alle Kollegen brauchen danach den neuen Code.")) return;
+  try{
+    await rpc("admin_set_group_code",{p_admin:adminCode,p_new_code:nc});
+    localStorage.setItem("stundenliste_code", nc); $("newGroupCode").value="";
+    alert("Gruppen-Code geändert ✔ Neuen Code an die Gruppe geben.");
+  }catch(err){ alert(err.message); }
+};
+showAdmin();
+
 // ---------- Start ----------
 async function start(){
   if (shared && !groupCode()){ $("codeBox").hidden=false; $("app").hidden=true; return; }
