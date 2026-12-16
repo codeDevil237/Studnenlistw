@@ -127,7 +127,7 @@ function render(){
     const edited = e.updatedAt && e.createdAt && e.updatedAt !== e.createdAt ? " · bearbeitet" : "";
     html += `<div class="entry ${bad.has(e.id)?"conflict":""}" style="border-left-color:${L.colorFor(e.name,customColors)}">
       <div><strong>${esc(e.name)}</strong> ${badges}<br>
-      ${e.start}–${e.end}${iv.overnight?" (+1 Tag)":""} · ${L.hours(iv.durationMin)} Std. brutto${L.breakDeduction(iv.durationMin)?` − ${L.breakDeduction(iv.durationMin)} Min. Pause = <strong>${L.hours(L.netMinutes(iv.durationMin))} Std. netto</strong>`:""}
+      ${e.start}–${e.end}${iv.overnight?" (+1 Tag)":""} · ${L.hours(iv.durationMin)} Std. brutto${L.breakDeduction(iv.durationMin)?` − ${L.breakDeduction(iv.durationMin)} Min. Pause = <strong>${L.hours(L.netMinutes(iv.durationMin))} Std. netto</strong>${iv.durationMin>540?` <span class="meta">(Pause darf z. B. 15 + 30 Min. aufgeteilt werden)</span>`:""}`:""}
       ${e.note?`<br>${esc(e.note)}`:""}
       <div class="meta">eingetragen ${esc(created)}${edited}</div></div>
       <div class="actions"><button data-edit="${e.id}">Ändern</button><button data-del="${e.id}">Löschen</button></div>
