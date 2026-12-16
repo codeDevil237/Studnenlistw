@@ -147,7 +147,7 @@ function render(){
   $("summary").innerHTML = persons.length ?
     `<p class="hint">ℹ️ Auf das Info-Symbol bei einer Person tippen für die Tages-Nachkontrolle: jeder gearbeitete Tag mit Brutto- und Netto-Stunden.</p>
      <table><tr><th>Person</th><th>Schichten</th><th>Brutto</th><th>Pause</th><th>Netto</th></tr>` +
-    persons.filter(p=>byPerson[p]).map(p=>`<tr><td><button type="button" data-info-person="${esc(p)}" title="Tage von ${esc(p)} anzeigen" aria-label="Info zu ${esc(p)}" style="font-size:20px;padding:6px 10px;margin-right:6px">ℹ️</button><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong></td><td>${byPerson[p].n}</td><td>${L.hours(byPerson[p].min)}</td><td>−${L.hours(byPerson[p].pause)}</td><td><strong>${L.hours(byPerson[p].net)} Std.</strong></td></tr>`).join("") + `</table>
+    persons.filter(p=>byPerson[p]).map(p=>`<tr><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong> <button type="button" data-info-person="${esc(p)}" title="Tage von ${esc(p)} anzeigen" aria-label="Info zu ${esc(p)}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button></td><td>${byPerson[p].n}</td><td>${L.hours(byPerson[p].min)}</td><td>−${L.hours(byPerson[p].pause)}</td><td><strong>${L.hours(byPerson[p].net)} Std.</strong></td></tr>`).join("") + `</table>
      <div id="personInfo"></div>`
     : `<p class="empty">Keine Daten.</p>`;
   $("summary").querySelectorAll("[data-info-person]").forEach(btn=>btn.onclick=()=>{
