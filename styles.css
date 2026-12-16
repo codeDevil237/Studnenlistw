@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;margin:0 auto;max-width:760px;padding:16px;background:#f6f7f9;color:#111827}
+h1{margin:4px 0}h2{margin:6px 0 12px}h3{margin:16px 0 8px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.hint{color:#6b7280;margin:0}
+.banner{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px}
+label{display:block;margin:10px 0;font-weight:600}
+input,select{width:100%;padding:12px;margin-top:4px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;background:#fff}
+.row{display:flex;gap:10px;align-items:end}.row>*{flex:1}.row.spread{align-items:center}.row.spread button{flex:0 0 auto}.row.wrap{flex-wrap:wrap;margin-top:10px}
+button{padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;background:#fff;font-size:15px;cursor:pointer;min-height:48px}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.presets button{min-height:40px;padding:8px 10px}
+.warn{background:#fef3c7;border-radius:10px;padding:10px}
+.conflicts{background:#fee2e2;border:1px solid #ef4444;border-radius:10px;padding:12px;margin:12px 0}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{display:inline-flex;gap:6px;align-items:center;background:#f3f4f6;border-radius:999px;padding:5px 10px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.day{margin:18px 0 6px;color:#374151}
+.entry{display:flex;gap:10px;justify-content:space-between;border:1px solid #e5e7eb;border-left:6px solid #999;border-radius:10px;padding:12px;margin:8px 0;background:#fff}
+.entry.conflict{border-color:#ef4444;background:#fff1f2}
+.entry .meta{color:#6b7280;font-size:13px;margin-top:4px}
+.badge{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700;background:#e5e7eb}
+.badge.red{background:#dc2626;color:#fff}.badge.yellow{background:#f59e0b;color:#111}.badge.demo{background:#ede9fe}
+.entry .actions{display:flex;flex-direction:column;gap:6px}.entry .actions button{min-height:38px;padding:6px 10px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left}
+.empty{color:#6b7280;padding:14px 0}
+@media print{body{background:#fff}.noprint,header .hint,#entryForm,.presets,#search,#personFilter,#prevMonth,#nextMonth,.entry .actions{display:none!important}.card{box-shadow:none;border:none}}

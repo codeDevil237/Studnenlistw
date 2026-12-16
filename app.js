@@ -1,0 +1,247 @@
+const L = window.StundenLogik;
+const cfg = window.STUNDEN_CONFIG || {};
+const shared = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+
+let month = today().slice(0,7);
+let entries = [];       // geladener Bereich inkl. Puffer für Kollisionen
+let editingId = null;
+let pendingConfirm = "";
+
+function groupCode(){ return localStorage.getItem("stundenliste_code") || ""; }
+
+// ---------- Daten ----------
+async function rpc(fn, body){
+  const r = await fetch(cfg.supabaseUrl.replace(/\/$/,"") + "/rest/v1/rpc/" + fn, {
+    method:"POST",
+    headers:{apikey:cfg.supabaseAnonKey, Authorization:"Bearer "+cfg.supabaseAnonKey, "Content-Type":"application/json"},
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error("Serverfehler " + r.status + ": " + (await r.text()).slice(0,200));
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+const fromDb = e => ({id:e.id,name:e.name,date:e.work_date,start:String(e.start_time).slice(0,5),end:String(e.end_time).slice(0,5),note:e.note||"",demo:!!e.is_demo,createdAt:e.created_at,updatedAt:e.updated_at});
+function localAll(){ try{return JSON.parse(localStorage.getItem("stundenliste_entries")||"[]")}catch{return[]} }
+function localSave(all){ localStorage.setItem("stundenliste_entries", JSON.stringify(all)); }
+
+async function load(){
+  const r = L.monthRange(month);
+  if (shared){
+    const rows = await rpc("list_entries",{p_code:groupCode(),p_from:r.loadStart,p_to:r.loadEnd});
+    entries = (rows||[]).map(fromDb);
+  } else {
+    entries = localAll().filter(e => e.date >= r.loadStart && e.date < r.loadEnd);
+  }
+  render();
+}
+async function persist(entry){
+  if (shared){
+    await rpc("upsert_entry",{p_code:groupCode(),p_id:entry.id,p_name:entry.name,p_date:entry.date,p_start:entry.start,p_end:entry.end,p_note:entry.note,p_demo:entry.demo});
+  } else {
+    const all = localAll(); const i = all.findIndex(e=>e.id===entry.id);
+    if (i>=0) all[i]=entry; else all.push(entry); localSave(all);
+  }
+}
+async function removeEntry(id){
+  if (shared) await rpc("delete_entry",{p_code:groupCode(),p_id:id});
+  else localSave(localAll().filter(e=>e.id!==id));
+}
+async function removeDemo(){
+  if (shared) await rpc("delete_demo",{p_code:groupCode()});
+  else localSave(localAll().filter(e=>!e.demo));
+}
+function demoEntries(){
+  const d = n => month + "-" + String(n).padStart(2,"0");
+  const now = new Date().toISOString();
+  return [
+    {id:uid(),name:"Alex (Demo)",date:d(3),start:"14:30",end:"18:00",note:"Demo",demo:true,createdAt:now,updatedAt:now},
+    {id:uid(),name:"Sam (Demo)",date:d(3),start:"15:00",end:"18:00",note:"Demo – Kollision",demo:true,createdAt:now,updatedAt:now},
+    {id:uid(),name:"Kim (Demo)",date:d(3),start:"22:00",end:"06:00",note:"Demo – Nachtschicht",demo:true,createdAt:now,updatedAt:now},
+    {id:uid(),name:"Alex (Demo)",date:d(4),start:"06:00",end:"14:30",note:"Demo",demo:true,createdAt:now,updatedAt:now}
+  ];
+}
+
+// ---------- Anzeige ----------
+const monthEntries = () => entries.filter(e => e.date.startsWith(month));
+function fmtDay(s){
+  return new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function render(){
+  const [y,m] = month.split("-").map(Number);
+  $("monthTitle").textContent = new Date(y,m-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+  const all = monthEntries();
+  const bad = L.conflictIds(entries);
+  const persons = [...new Set(all.map(e=>e.name))].sort((a,b)=>a.localeCompare(b,"de"));
+  $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
+  const pf = $("personFilter"), cur = pf.value;
+  pf.innerHTML = `<option value="">Alle Personen</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
+  $("legend").innerHTML = persons.map(p=>`<span class="chip"><span class="dot" style="background:${L.colorFor(p)}"></span>${esc(p)}</span>`).join("");
+
+  const monthBad = all.filter(e=>bad.has(e.id));
+  $("conflicts").hidden = !monthBad.length;
+  if (monthBad.length) $("conflicts").innerHTML = `<strong>⚠️ ${monthBad.length} Einträge mit Kollision</strong> – bitte vor dem Abgeben klären:<br>` +
+    monthBad.map(e=>`${esc(fmtDay(e.date))}: ${esc(e.name)} ${e.start}–${e.end}`).join("<br>");
+
+  const q = $("search").value.trim().toLowerCase();
+  const shown = all.filter(e => (!pf.value || e.name===pf.value) && (!q || (e.name+" "+e.note).toLowerCase().includes(q)))
+                   .sort((a,b)=> (a.date+a.start).localeCompare(b.date+b.start));
+  let html = "", lastDay = "";
+  for (const e of shown){
+    if (e.date !== lastDay){ html += `<h3 class="day">${esc(fmtDay(e.date))}</h3>`; lastDay = e.date; }
+    const iv = L.interval(e);
+    const badges = [
+      bad.has(e.id) ? `<span class="badge red">Kollision</span>` : "",
+      iv.durationMin > 960 ? `<span class="badge red">über 16 Std.</span>` : iv.durationMin > 720 ? `<span class="badge yellow">über 12 Std.</span>` : "",
+      e.demo ? `<span class="badge demo">Demo</span>` : ""
+    ].join(" ");
+    const created = e.createdAt ? new Date(e.createdAt).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
+    const edited = e.updatedAt && e.createdAt && e.updatedAt !== e.createdAt ? " · bearbeitet" : "";
+    html += `<div class="entry ${bad.has(e.id)?"conflict":""}" style="border-left-color:${L.colorFor(e.name)}">
+      <div><strong>${esc(e.name)}</strong> ${badges}<br>
+      ${e.start}–${e.end}${iv.overnight?" (+1 Tag)":""} · ${L.hours(iv.durationMin)} Std.
+      ${e.note?`<br>${esc(e.note)}`:""}
+      <div class="meta">eingetragen ${esc(created)}${edited}</div></div>
+      <div class="actions"><button data-edit="${e.id}">Ändern</button><button data-del="${e.id}">Löschen</button></div>
+    </div>`;
+  }
+  $("list").innerHTML = html || `<p class="empty">Noch keine Einträge in diesem Monat.</p>`;
+
+  // Zusammenfassung (ungefiltert)
+  const byPerson = {}, byDay = {};
+  for (const e of all){
+    const min = L.interval(e).durationMin;
+    byPerson[e.name] = byPerson[e.name] || {min:0,n:0}; byPerson[e.name].min+=min; byPerson[e.name].n++;
+    byDay[e.date] = (byDay[e.date]||0) + min;
+  }
+  $("summary").innerHTML = persons.length ?
+    `<table><tr><th>Person</th><th>Schichten</th><th>Stunden</th></tr>` +
+    persons.map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td><strong>${L.hours(byPerson[p].min)}</strong></td></tr>`).join("") + `</table>`
+    : `<p class="empty">Keine Daten.</p>`;
+  $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>`${esc(fmtDay(d))}: <strong>${L.hours(byDay[d])} Std.</strong>`).join("<br>") || `<p class="empty">Keine Daten.</p>`;
+}
+
+// ---------- Aktionen ----------
+function resetForm(){
+  editingId = null; pendingConfirm = "";
+  $("entryForm").reset(); $("fDate").value = today();
+  $("fName").value = localStorage.getItem("stundenliste_name") || "";
+  $("formTitle").textContent = "Schicht eintragen"; $("submitBtn").textContent = "Eintragen";
+  $("cancelEdit").hidden = true; $("formWarn").hidden = true;
+}
+$("entryForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const now = new Date().toISOString();
+  const old = entries.find(e=>e.id===editingId);
+  const entry = {id: editingId || uid(), name:$("fName").value.trim(), date:$("fDate").value,
+    start:$("fStart").value, end:$("fEnd").value, note:$("fNote").value.trim(),
+    demo: old ? old.demo : false, createdAt: old ? old.createdAt : now, updatedAt: now};
+  const conf = L.conflictsFor(entry, entries);
+  const dur = L.interval(entry).durationMin;
+  const warnings = [];
+  if (conf.length) warnings.push("⚠️ Kollision mit " + conf.map(c=>`${c.name} (${fmtDay(c.date)} ${c.start}–${c.end})`).join(", "));
+  if (dur > 960) warnings.push("⚠️ Schicht über 16 Stunden – stimmt das?");
+  else if (dur > 720) warnings.push("Schicht über 12 Stunden.");
+  const sig = JSON.stringify(entry);
+  if (warnings.length && pendingConfirm !== sig){
+    pendingConfirm = sig;
+    $("formWarn").hidden = false;
+    $("formWarn").textContent = warnings.join(" ") + " Nochmal tippen zum Trotzdem-Speichern.";
+    $("submitBtn").textContent = "Trotzdem speichern";
+    return;
+  }
+  try{
+    await persist(entry);
+    localStorage.setItem("stundenliste_name", entry.name);
+    month = entry.date.slice(0,7);
+    resetForm(); await load();
+  }catch(err){ alert(err.message); }
+});
+$("cancelEdit").onclick = resetForm;
+$("list").addEventListener("click", async ev => {
+  const edit = ev.target.dataset.edit, del = ev.target.dataset.del;
+  if (edit){
+    const e = entries.find(x=>x.id===edit); if(!e) return;
+    editingId = e.id; $("fName").value=e.name; $("fDate").value=e.date; $("fStart").value=e.start; $("fEnd").value=e.end; $("fNote").value=e.note;
+    $("formTitle").textContent="Schicht ändern"; $("submitBtn").textContent="Änderung speichern"; $("cancelEdit").hidden=false;
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  if (del && confirm("Eintrag wirklich löschen?")){
+    try{ await removeEntry(del); await load(); }catch(err){ alert(err.message); }
+  }
+});
+function shiftMonth(n){
+  const [y,m]=month.split("-").map(Number); const d=new Date(y,m-1+n,1);
+  month = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); load().catch(e=>alert(e.message));
+}
+$("prevMonth").onclick = ()=>shiftMonth(-1);
+$("nextMonth").onclick = ()=>shiftMonth(1);
+$("search").oninput = render; $("personFilter").onchange = render;
+[["22:00","06:00"],["06:00","14:30"],["14:30","22:00"],["07:00","15:30"]].forEach(([s,e])=>{
+  const b=document.createElement("button"); b.type="button"; b.textContent=`${s}–${e}`;
+  b.onclick=()=>{$("fStart").value=s;$("fEnd").value=e;}; $("presets").appendChild(b);
+});
+function exportGuard(){
+  const bad = L.conflictIds(entries);
+  const n = monthEntries().filter(e=>bad.has(e.id)).length;
+  return !n || confirm(`Achtung: ${n} Einträge mit Kollision in diesem Monat. Trotzdem exportieren?`);
+}
+$("exportCsv").onclick = () => {
+  if (!exportGuard()) return;
+  const rows = [["Name","Datum","Beginn","Ende","Stunden","Notiz"]];
+  monthEntries().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
+    .forEach(e=>rows.push([e.name,e.date,e.start,e.end,(L.interval(e).durationMin/60).toFixed(2).replace(".",","),e.note]));
+  const csv = "\ufeff" + rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="stundenliste-"+month+".csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("copyText").onclick = async () => {
+  if (!exportGuard()) return;
+  const all = monthEntries().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  let text = "Stundenliste " + $("monthTitle").textContent + "\n", last="";
+  const totals={};
+  for (const e of all){
+    if (e.date!==last){ text += "\n" + fmtDay(e.date) + "\n"; last=e.date; }
+    text += `${e.start}–${e.end} ${e.name} (${L.hours(L.interval(e).durationMin)} Std.)\n`;
+    totals[e.name]=(totals[e.name]||0)+L.interval(e).durationMin;
+  }
+  text += "\nSummen:\n" + Object.entries(totals).map(([n,m])=>`${n}: ${L.hours(m)} Std.`).join("\n");
+  try{ await navigator.clipboard.writeText(text); alert("Text kopiert – jetzt in WhatsApp einfügen."); }
+  catch{ prompt("Text kopieren:", text); }
+};
+$("printBtn").onclick = () => { if (exportGuard()) window.print(); };
+$("loadDemo").onclick = async () => {
+  if (!confirm("Demo-Einträge für diesen Monat laden?")) return;
+  try{ for (const e of demoEntries()) await persist(e); await load(); }catch(err){ alert(err.message); }
+};
+$("deleteDemo").onclick = async () => {
+  if (!confirm("Alle Demo-Einträge löschen?")) return;
+  try{ await removeDemo(); await load(); }catch(err){ alert(err.message); }
+};
+$("saveCode").onclick = () => {
+  const c = $("groupCode").value.trim(); if(!c) return;
+  localStorage.setItem("stundenliste_code", c); start();
+};
+
+// ---------- Start ----------
+async function start(){
+  if (shared && !groupCode()){ $("codeBox").hidden=false; $("app").hidden=true; return; }
+  $("codeBox").hidden=true; $("app").hidden=false;
+  if (!shared){
+    $("modeBanner").hidden=false;
+    $("modeBanner").textContent="Demo-Modus: Einträge bleiben nur auf diesem Gerät. Für den gemeinsamen Team-Link Supabase einrichten (README).";
+    if (!localStorage.getItem("stundenliste_seeded")){
+      localSave([...localAll(), ...demoEntries()]); localStorage.setItem("stundenliste_seeded","1");
+    }
+  }
+  resetForm();
+  try{ await load(); }
+  catch(err){
+    if (shared && /falscher Gruppen-Code|401|403/.test(err.message)){
+      localStorage.removeItem("stundenliste_code"); alert("Gruppen-Code falsch. Bitte erneut eingeben."); start();
+    } else alert(err.message);
+  }
+}
+start();

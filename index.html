@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stundenliste</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>🕐 Stundenliste</h1>
+  <p class="hint">Link nur in der Gruppe teilen. Wer den Link und den Gruppen-Code hat, kann eintragen und ändern.</p>
+  <p id="modeBanner" class="banner" hidden></p>
+</header>
+
+<section id="codeBox" class="card" hidden>
+  <h2>Gruppen-Code</h2>
+  <p>Einmal eingeben, wird auf diesem Gerät gemerkt.</p>
+  <div class="row"><input id="groupCode" type="password" autocomplete="off" placeholder="Gruppen-Code">
+  <button id="saveCode" class="primary">Öffnen</button></div>
+</section>
+
+<main id="app" hidden>
+  <section class="card">
+    <h2 id="formTitle">Schicht eintragen</h2>
+    <form id="entryForm">
+      <label>Name <input id="fName" list="nameList" required maxlength="40" placeholder="Dein Name"></label>
+      <datalist id="nameList"></datalist>
+      <label>Datum <input id="fDate" type="date" required></label>
+      <div class="row">
+        <label>Beginn <input id="fStart" type="time" required></label>
+        <label>Ende <input id="fEnd" type="time" required></label>
+      </div>
+      <div class="presets" id="presets"></div>
+      <label>Notiz / Bereich (optional) <input id="fNote" maxlength="80" placeholder="z. B. LH, Vertretung …"></label>
+      <p id="formWarn" class="warn" hidden></p>
+      <div class="row">
+        <button class="primary" type="submit" id="submitBtn">Eintragen</button>
+        <button type="button" id="cancelEdit" hidden>Abbrechen</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="row spread">
+      <button id="prevMonth" aria-label="Voriger Monat">◀</button>
+      <h2 id="monthTitle"></h2>
+      <button id="nextMonth" aria-label="Nächster Monat">▶</button>
+    </div>
+    <div class="row">
+      <input id="search" type="search" placeholder="Suche Name / Notiz">
+      <select id="personFilter"><option value="">Alle Personen</option></select>
+    </div>
+    <div id="legend" class="legend"></div>
+    <div id="conflicts" class="conflicts" hidden></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="card" id="summaryCard">
+    <h2>Zusammenfassung</h2>
+    <div id="summary"></div>
+    <h3>Stunden pro Tag</h3>
+    <div id="daySummary"></div>
+    <div class="row wrap noprint">
+      <button id="exportCsv">CSV herunterladen</button>
+      <button id="copyText">Text für WhatsApp kopieren</button>
+      <button id="printBtn">Drucken / PDF</button>
+    </div>
+    <div class="row wrap noprint">
+      <button id="loadDemo">Demo-Einträge laden</button>
+      <button id="deleteDemo">Demo-Einträge löschen</button>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
