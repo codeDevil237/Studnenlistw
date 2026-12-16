@@ -1,6 +1,5 @@
-// Nach der Supabase-Einrichtung hier eintragen (siehe README.md).
-// Leer lassen = Demo-Modus nur auf diesem Gerät.
+// Supabase-Verbindung (öffentlicher Publishable Key, Daten schützt der Gruppen-Code).
 window.STUNDEN_CONFIG = {
-  supabaseUrl: "",   // z. B. "https://abcdefgh.supabase.co"
-  supabaseAnonKey: "" // der "anon public" Key aus Supabase > Settings > API
+  supabaseUrl: "https://dwmrwwcqiobwsrvxfwjb.supabase.co",
+  supabaseAnonKey: "sb_publishable_IVRXPuPruNUZl1Zisb-dVg_AUvGb8k4"
 };

@@ -25,7 +25,7 @@ alter table entries enable row level security;
 -- Keine Policies: direkter Zugriff ist gesperrt, nur die Funktionen unten (mit Gruppen-Code) dürfen ran.
 
 create or replace function check_code(p_code text) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not exists (select 1 from app_config where id=1 and code_hash = crypt(p_code, code_hash)) then
     raise exception 'falscher Gruppen-Code';
@@ -33,7 +33,7 @@ begin
 end $$;
 
 create or replace function list_entries(p_code text, p_from date, p_to date)
-returns setof entries language plpgsql security definer set search_path = public as $$
+returns setof entries language plpgsql security definer set search_path = public, extensions as $$
 begin
   perform check_code(p_code);
   return query select * from entries where work_date >= p_from and work_date < p_to order by work_date, start_time;
@@ -41,7 +41,7 @@ end $$;
 
 create or replace function upsert_entry(p_code text, p_id uuid, p_name text, p_date date,
   p_start time, p_end time, p_note text, p_demo boolean)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 begin
   perform check_code(p_code);
   insert into entries (id,name,work_date,start_time,end_time,note,is_demo)
@@ -52,11 +52,11 @@ begin
 end $$;
 
 create or replace function delete_entry(p_code text, p_id uuid)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 begin perform check_code(p_code); delete from entries where id=p_id; end $$;
 
 create or replace function delete_demo(p_code text)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 begin perform check_code(p_code); delete from entries where is_demo; end $$;
 
 revoke all on app_config, entries from anon, authenticated;
