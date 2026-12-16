@@ -127,6 +127,13 @@
     const iv=interval(planEntry), base=parseDate(planEntry.date)/60000;
     return uncovered(istEntries, planEntry.date, iv.start-base, iv.end-base);
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps};
+  // Pausenabzug nach Teamregel: über 6 Std. 30 Min., ab 10 Std. 60 Min.
+  function breakDeduction(durationMin){
+    if (durationMin >= 600) return 60;
+    if (durationMin > 360) return 30;
+    return 0;
+  }
+  function netMinutes(durationMin){ return durationMin - breakDeduction(durationMin); }
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

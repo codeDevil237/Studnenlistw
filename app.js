@@ -127,7 +127,7 @@ function render(){
     const edited = e.updatedAt && e.createdAt && e.updatedAt !== e.createdAt ? " · bearbeitet" : "";
     html += `<div class="entry ${bad.has(e.id)?"conflict":""}" style="border-left-color:${L.colorFor(e.name,customColors)}">
       <div><strong>${esc(e.name)}</strong> ${badges}<br>
-      ${e.start}–${e.end}${iv.overnight?" (+1 Tag)":""} · ${L.hours(iv.durationMin)} Std.
+      ${e.start}–${e.end}${iv.overnight?" (+1 Tag)":""} · ${L.hours(iv.durationMin)} Std. brutto${L.breakDeduction(iv.durationMin)?` − ${L.breakDeduction(iv.durationMin)} Min. Pause = <strong>${L.hours(L.netMinutes(iv.durationMin))} Std. netto</strong>`:""}
       ${e.note?`<br>${esc(e.note)}`:""}
       <div class="meta">eingetragen ${esc(created)}${edited}</div></div>
       <div class="actions"><button data-edit="${e.id}">Ändern</button><button data-del="${e.id}">Löschen</button></div>
@@ -139,14 +139,16 @@ function render(){
   const byPerson = {}, byDay = {};
   for (const e of all){
     const min = L.interval(e).durationMin;
-    byPerson[e.name] = byPerson[e.name] || {min:0,n:0}; byPerson[e.name].min+=min; byPerson[e.name].n++;
-    byDay[e.date] = (byDay[e.date]||0) + min;
+    byPerson[e.name] = byPerson[e.name] || {min:0,pause:0,net:0,n:0};
+    byPerson[e.name].min+=min; byPerson[e.name].pause+=L.breakDeduction(min);
+    byPerson[e.name].net+=L.netMinutes(min); byPerson[e.name].n++;
+    byDay[e.date] = (byDay[e.date]||0) + L.netMinutes(min);
   }
   $("summary").innerHTML = persons.length ?
-    `<table><tr><th>Person</th><th>Schichten</th><th>Stunden</th></tr>` +
-    persons.filter(p=>byPerson[p]).map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td><strong>${L.hours(byPerson[p].min)}</strong></td></tr>`).join("") + `</table>`
+    `<table><tr><th>Person</th><th>Schichten</th><th>Brutto</th><th>Pause</th><th>Netto</th></tr>` +
+    persons.filter(p=>byPerson[p]).map(p=>`<tr><td><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> ${esc(p)}</td><td>${byPerson[p].n}</td><td>${L.hours(byPerson[p].min)}</td><td>−${L.hours(byPerson[p].pause)}</td><td><strong>${L.hours(byPerson[p].net)} Std.</strong></td></tr>`).join("") + `</table>`
     : `<p class="empty">Keine Daten.</p>`;
-  $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>`${esc(fmtDay(d))}: <strong>${L.hours(byDay[d])} Std.</strong>`).join("<br>") || `<p class="empty">Keine Daten.</p>`;
+  $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>`${esc(fmtDay(d))}: <strong>${L.hours(byDay[d])} Std. netto</strong>`).join("<br>") || `<p class="empty">Keine Daten.</p>`;
 }
 
 // ---------- Aktionen ----------
@@ -216,9 +218,9 @@ function exportGuard(){
 }
 $("exportCsv").onclick = () => {
   if (!exportGuard()) return;
-  const rows = [["Name","Datum","Beginn","Ende","Stunden","Notiz"]];
+  const rows = [["Name","Datum","Beginn","Ende","Brutto-Std.","Pause-Min.","Netto-Std.","Notiz"]];
   monthEntries().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
-    .forEach(e=>rows.push([e.name,e.date,e.start,e.end,(L.interval(e).durationMin/60).toFixed(2).replace(".",","),e.note]));
+    .forEach(e=>{const d=L.interval(e).durationMin;rows.push([e.name,e.date,e.start,e.end,(d/60).toFixed(2).replace(".",","),L.breakDeduction(d),(L.netMinutes(d)/60).toFixed(2).replace(".",","),e.note]);});
   const csv = "\ufeff" + rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
   a.download="stundenliste-"+month+".csv"; a.click(); URL.revokeObjectURL(a.href);
@@ -230,10 +232,11 @@ $("copyText").onclick = async () => {
   const totals={};
   for (const e of all){
     if (e.date!==last){ text += "\n" + fmtDay(e.date) + "\n"; last=e.date; }
-    text += `${e.start}–${e.end} ${e.name} (${L.hours(L.interval(e).durationMin)} Std.)\n`;
-    totals[e.name]=(totals[e.name]||0)+L.interval(e).durationMin;
+    const d=L.interval(e).durationMin;
+    text += `${e.start}–${e.end} ${e.name} (${L.hours(d)} Std. brutto${L.breakDeduction(d)?`, −${L.breakDeduction(d)} Min. Pause, ${L.hours(L.netMinutes(d))} Std. netto`:""})\n`;
+    totals[e.name]=(totals[e.name]||0)+L.netMinutes(d);
   }
-  text += "\nSummen:\n" + Object.entries(totals).map(([n,m])=>`${n}: ${L.hours(m)} Std.`).join("\n");
+  text += "\nSummen (netto, nach Pausenabzug):\n" + Object.entries(totals).map(([n,m])=>`${n}: ${L.hours(m)} Std. netto`).join("\n");
   try{ await navigator.clipboard.writeText(text); alert("Text kopiert – jetzt in WhatsApp einfügen."); }
   catch{ prompt("Text kopieren:", text); }
 };
