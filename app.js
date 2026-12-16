@@ -36,6 +36,7 @@ async function load(){
     entries = localAll().filter(e => e.date >= r.loadStart && e.date < r.loadEnd);
   }
   render();
+  if (typeof adminCode !== "undefined" && adminCode) renderPlanAdmin();
 }
 async function persist(entry){
   if (shared){
@@ -78,7 +79,7 @@ function render(){
   $("monthTitle").textContent = new Date(y,m-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"});
   const all = monthEntries();
   const bad = badIds(entries);
-  const monthAll = entries.filter(e=>e.date.startsWith(month));
+  const monthAll = entries.filter(e=>e.date.startsWith(month) && (e.kind||"ist")==="ist"); // Chef-Plan nur in der Master-Analyse
   const persons = [...new Set(monthAll.map(e=>e.name))].sort((a,b)=>a.localeCompare(b,"de"));
   $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
   const pf = $("personFilter"), cur = pf.value;
@@ -291,8 +292,21 @@ $("impImage").addEventListener("change", async ev => {
 
 // ---------- Admin / Analyse ----------
 let adminCode = sessionStorage.getItem("stundenliste_admin") || "";
+function renderPlanAdmin(){
+  const el = $("planAdminList"); if (!el) return;
+  const plan = entries.filter(e=>e.kind==="plan" && e.date.startsWith(month))
+                      .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  el.innerHTML = plan.length ? plan.map(e=>
+    `<div class="impRow" style="border-left-color:${L.colorFor(e.name)}"><span style="flex:1"><strong>${esc(e.name)}</strong> · ${esc(fmtDay(e.date))}<br>${e.start}–${e.end}${e.note?" · "+esc(e.note):""}</span><button data-plandel="${e.id}">Löschen</button></div>`
+  ).join("") : `<p class="empty">Keine Plan-Einträge in diesem Monat.</p>`;
+  el.querySelectorAll("[data-plandel]").forEach(b=>b.onclick=async()=>{
+    if (!confirm("Plan-Eintrag löschen?")) return;
+    try{ await removeEntry(b.dataset.plandel); await load(); }catch(err){ alert(err.message); }
+  });
+}
 function showAdmin(){
   $("adminArea").hidden = !adminCode;
+  if (adminCode) renderPlanAdmin();
   $("adminBtn").textContent = adminCode ? "Master aktiv – sperren" : "Master-Code eingeben";
 }
 $("adminBtn").onclick = async () => {
