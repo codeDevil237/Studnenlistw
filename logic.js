@@ -141,9 +141,9 @@
     return candidates.map(c=>{
       const key=[(c.kind||"ist"),c.name.trim().toLowerCase(),c.date,c.start,c.end].join("|");
       const exact=existing.some(e=>(e.kind||"ist")===(c.kind||"ist")&&e.name.trim().toLowerCase()===c.name.trim().toLowerCase()&&e.date===c.date&&e.start===c.start&&e.end===c.end);
-      const sameDay=existing.some(e=>(e.kind||"ist")===(c.kind||"ist")&&e.name.trim().toLowerCase()===c.name.trim().toLowerCase()&&e.date===c.date);
+      const old=existing.find(e=>(e.kind||"ist")===(c.kind||"ist")&&e.name.trim().toLowerCase()===c.name.trim().toLowerCase()&&e.date===c.date&&!(e.start===c.start&&e.end===c.end));
       const dup=exact||seen.has(key); seen.add(key);
-      return {...c, dup, sameDay: sameDay && !dup};
+      return {...c, dup, sameDay: !!old && !dup, replaceId: (!dup&&old)?old.id:null, oldStart: old?old.start:null, oldEnd: old?old.end:null};
     });
   }
   const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};

@@ -272,7 +272,8 @@ let importCandidates = [];
 $("impYear").value = new Date().getFullYear();
 async function showImportPreview(){
   const year = +$("impYear").value || new Date().getFullYear();
-  const {entries:found, errors} = L.parseImport($("impText").value, year, $("impName").value);
+  const fallbackName = $("impName").value.trim() || $("fName").value.trim() || localStorage.getItem("stundenliste_name") || "";
+  const {entries:found, errors} = L.parseImport($("impText").value, year, fallbackName);
   importCandidates = found.map(e => ({...e, id:uid(), demo:false, kind:$("impKind").value}));
   let check = entries;
   if (importCandidates.length){
@@ -288,15 +289,15 @@ async function showImportPreview(){
       const conf = !c.dup && L.conflictsFor(c, allForConf).length > 0;
       const dup = c.dup;
       return `<label class="impRow ${conf?"conflict":""}" style="border-left-color:${L.colorFor(c.name,customColors)}">
-        <input type="checkbox" data-imp="${i}" ${dup||c.sameDay?"":"checked"}>
+        <input type="checkbox" data-imp="${i}" ${dup?"":"checked"}>
         <span><strong>${esc(c.name)}</strong> · ${esc(fmtDay(c.date))}<br>${c.start}–${c.end} · ${L.hours(L.interval(c).durationMin)} Std.${c.note?" · "+esc(c.note):""}
-        ${conf?` <span class="badge red">Kollision</span>`:""}${dup?` <span class="badge yellow">schon vorhanden – wird übersprungen</span>`:""}${c.sameDay?` <span class="badge yellow">Tag schon vorhanden – bitte prüfen</span>`:""}</span></label>`;
+        ${conf?` <span class="badge red">Kollision</span>`:""}${dup?` <span class="badge yellow">schon vorhanden – wird übersprungen</span>`:""}${c.sameDay?` <span class="badge yellow">Abweichung: vorher ${c.oldStart}–${c.oldEnd}, neu ${c.start}–${c.end}</span>`:""}</span></label>`;
     }).join("") : `<p class="empty">Keine Einträge erkannt. Prüfe Name, Datum und Zeiten im Text.</p>`) +
     (errors.length ? `<p class="warn">Nicht erkannt: ${errors.map(esc).join(" | ")}</p>` : "");
   $("impDoBtn").hidden = !importCandidates.length;
   const nDup=importCandidates.filter(c=>c.dup).length, nSame=importCandidates.filter(c=>c.sameDay).length;
   $("impStatus").textContent = importCandidates.length ?
-    importCandidates.length + " Einträge erkannt" + (nDup?`, ${nDup} schon vorhanden und werden übersprungen`:"") + (nSame?`, ${nSame} Tage schon vorhanden (nicht angehakt)`:"") + " – bitte prüfen." : "";
+    importCandidates.length + " Einträge erkannt" + (nDup?`, ${nDup} schon vorhanden und werden übersprungen`:"") + (nSame?`, ${nSame} Abweichungen zu vorhandenen Tagen`:"") + " – bitte prüfen." : "";
 }
 $("impPreviewBtn").onclick = showImportPreview;
 $("impDoBtn").onclick = async () => {
@@ -304,12 +305,19 @@ $("impDoBtn").onclick = async () => {
   const chosen = chosenAll.filter(c=>!c.dup);
   const skipped = chosenAll.length - chosen.length;
   if (!chosen.length) return alert(skipped ? "Alle ausgewählten Einträge sind schon vorhanden – nichts doppelt übernommen." : "Nichts ausgewählt.");
+  const deviations = chosen.filter(c=>c.sameDay && c.replaceId);
+  let overwrite = true;
+  if (deviations.length){
+    const list = deviations.map(c=>`${c.name} ${fmtDay(c.date)}: vorher ${c.oldStart}–${c.oldEnd}, neu ${c.start}–${c.end}`).join("\n");
+    overwrite = confirm("Achtung, Abweichungen zu schon eingetragenen Tagen:\n\n" + list + "\n\nMit den neuen Zeiten überschreiben?\nOK = überschreiben, Abbrechen = alte Zeiten behalten.");
+  }
+  const finalChosen = overwrite ? chosen : chosen.filter(c=>!c.sameDay);
   const now = new Date().toISOString();
   try{
-    for (const c of chosen) await persist({...c, createdAt:now, updatedAt:now});
-    month = chosen[0].date.slice(0,7);
+    for (const c of finalChosen) await persist({...c, id: c.replaceId || c.id, createdAt:now, updatedAt:now});
+    month = (finalChosen[0]||chosen[0]).date.slice(0,7);
     $("impText").value=""; $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
-    $("impStatus").textContent = chosen.length + " Einträge übernommen ✔" + (skipped?` ${skipped} Duplikate übersprungen.`:"");
+    $("impStatus").textContent = finalChosen.length + " Einträge übernommen ✔" + (deviations.length&&overwrite?` ${deviations.length} Abweichungen überschrieben.`:"") + (deviations.length&&!overwrite?` ${deviations.length} Abweichungen nicht übernommen, alte Zeiten bleiben.`:"") + (skipped?` ${skipped} Duplikate übersprungen.`:"");
     await load();
   }catch(err){ alert(err.message); }
 };

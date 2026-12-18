@@ -86,3 +86,8 @@ const cls=L.classifyImport([
    {name:"Mario",date:"2026-12-06",start:"07:00",end:"15:00",kind:"ist"}]);
 assert.deepStrictEqual(cls.map(x=>[x.dup,x.sameDay]),[[true,false],[true,false],[false,true],[false,false]]);
 console.log("Import-Abgleich-Tests bestanden ✔");
+const cls2=L.classifyImport([{name:"Bobby",date:"2026-12-05",start:"09:00",end:"14:00",kind:"ist"}],
+  [{id:"alt1",name:"Bobby",date:"2026-12-05",start:"08:00",end:"13:30",kind:"ist"}]);
+assert.strictEqual(cls2[0].sameDay,true); assert.strictEqual(cls2[0].replaceId,"alt1");
+assert.strictEqual(cls2[0].oldStart,"08:00");
+console.log("Abweichungs-Tests bestanden ✔");
