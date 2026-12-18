@@ -77,3 +77,12 @@ assert.strictEqual(L.breakDeduction(541),45);
 assert.strictEqual(L.breakDeduction(600),45);
 assert.strictEqual(L.netMinutes(510),480); // 8,5 Std. brutto = 8 Std. netto
 console.log("Pausen-Tests bestanden ✔");
+const cls=L.classifyImport([
+  {name:"Mario",date:"2026-12-05",start:"07:00",end:"15:00",kind:"ist"},
+  {name:"Mario",date:"2026-12-05",start:"07:00",end:"15:00",kind:"ist"},
+  {name:"Mario",date:"2026-12-06",start:"08:00",end:"16:00",kind:"ist"},
+  {name:"Mario",date:"2026-12-07",start:"07:00",end:"15:00",kind:"ist"}
+],[{name:"mario",date:"2026-12-05",start:"07:00",end:"15:00",kind:"ist"},
+   {name:"Mario",date:"2026-12-06",start:"07:00",end:"15:00",kind:"ist"}]);
+assert.deepStrictEqual(cls.map(x=>[x.dup,x.sameDay]),[[true,false],[true,false],[false,true],[false,false]]);
+console.log("Import-Abgleich-Tests bestanden ✔");

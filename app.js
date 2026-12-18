@@ -281,31 +281,35 @@ async function showImportPreview(){
     try{ check = shared ? (await rpc("list_entries",{p_code:groupCode(),p_from:from,p_to:to})||[]).map(fromDb)
                         : localAll().filter(e=>e.date>=from && e.date<to); }catch{}
   }
-  const isDup = c => check.some(e => (e.kind||"ist")===(c.kind||"ist") && e.name.toLowerCase()===c.name.toLowerCase() && e.date===c.date && e.start===c.start && e.end===c.end);
-  const allForConf = [...check.filter(e=>(e.kind||"ist")===$("impKind").value), ...importCandidates];
+  importCandidates = L.classifyImport(importCandidates, check);
+  const allForConf = [...check.filter(e=>(e.kind||"ist")===$("impKind").value), ...importCandidates.filter(c=>!c.dup)];
   $("impPreview").innerHTML =
     (importCandidates.length ? importCandidates.map((c,i)=>{
-      const conf = L.conflictsFor(c, allForConf).length > 0;
-      const dup = isDup(c);
+      const conf = !c.dup && L.conflictsFor(c, allForConf).length > 0;
+      const dup = c.dup;
       return `<label class="impRow ${conf?"conflict":""}" style="border-left-color:${L.colorFor(c.name,customColors)}">
-        <input type="checkbox" data-imp="${i}" ${dup?"":"checked"}>
+        <input type="checkbox" data-imp="${i}" ${dup||c.sameDay?"":"checked"}>
         <span><strong>${esc(c.name)}</strong> · ${esc(fmtDay(c.date))}<br>${c.start}–${c.end} · ${L.hours(L.interval(c).durationMin)} Std.${c.note?" · "+esc(c.note):""}
-        ${conf?` <span class="badge red">Kollision</span>`:""}${dup?` <span class="badge yellow">schon vorhanden</span>`:""}</span></label>`;
+        ${conf?` <span class="badge red">Kollision</span>`:""}${dup?` <span class="badge yellow">schon vorhanden – wird übersprungen</span>`:""}${c.sameDay?` <span class="badge yellow">Tag schon vorhanden – bitte prüfen</span>`:""}</span></label>`;
     }).join("") : `<p class="empty">Keine Einträge erkannt. Prüfe Name, Datum und Zeiten im Text.</p>`) +
     (errors.length ? `<p class="warn">Nicht erkannt: ${errors.map(esc).join(" | ")}</p>` : "");
   $("impDoBtn").hidden = !importCandidates.length;
-  $("impStatus").textContent = importCandidates.length ? importCandidates.length + " Einträge erkannt – bitte prüfen." : "";
+  const nDup=importCandidates.filter(c=>c.dup).length, nSame=importCandidates.filter(c=>c.sameDay).length;
+  $("impStatus").textContent = importCandidates.length ?
+    importCandidates.length + " Einträge erkannt" + (nDup?`, ${nDup} schon vorhanden und werden übersprungen`:"") + (nSame?`, ${nSame} Tage schon vorhanden (nicht angehakt)`:"") + " – bitte prüfen." : "";
 }
 $("impPreviewBtn").onclick = showImportPreview;
 $("impDoBtn").onclick = async () => {
-  const chosen = [...document.querySelectorAll("[data-imp]:checked")].map(cb => importCandidates[+cb.dataset.imp]);
-  if (!chosen.length) return alert("Nichts ausgewählt.");
+  const chosenAll = [...document.querySelectorAll("[data-imp]:checked")].map(cb => importCandidates[+cb.dataset.imp]);
+  const chosen = chosenAll.filter(c=>!c.dup);
+  const skipped = chosenAll.length - chosen.length;
+  if (!chosen.length) return alert(skipped ? "Alle ausgewählten Einträge sind schon vorhanden – nichts doppelt übernommen." : "Nichts ausgewählt.");
   const now = new Date().toISOString();
   try{
     for (const c of chosen) await persist({...c, createdAt:now, updatedAt:now});
     month = chosen[0].date.slice(0,7);
     $("impText").value=""; $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
-    $("impStatus").textContent = chosen.length + " Einträge übernommen ✔";
+    $("impStatus").textContent = chosen.length + " Einträge übernommen ✔" + (skipped?` ${skipped} Duplikate übersprungen.`:"");
     await load();
   }catch(err){ alert(err.message); }
 };

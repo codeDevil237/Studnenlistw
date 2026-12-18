@@ -135,6 +135,17 @@
     return 0;
   }
   function netMinutes(durationMin){ return durationMin - breakDeduction(durationMin); }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes};
+  // Import-Abgleich: Duplikate und schon vorhandene Tage erkennen
+  function classifyImport(candidates, existing){
+    const seen=new Set();
+    return candidates.map(c=>{
+      const key=[(c.kind||"ist"),c.name.trim().toLowerCase(),c.date,c.start,c.end].join("|");
+      const exact=existing.some(e=>(e.kind||"ist")===(c.kind||"ist")&&e.name.trim().toLowerCase()===c.name.trim().toLowerCase()&&e.date===c.date&&e.start===c.start&&e.end===c.end);
+      const sameDay=existing.some(e=>(e.kind||"ist")===(c.kind||"ist")&&e.name.trim().toLowerCase()===c.name.trim().toLowerCase()&&e.date===c.date);
+      const dup=exact||seen.has(key); seen.add(key);
+      return {...c, dup, sameDay: sameDay && !dup};
+    });
+  }
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);
