@@ -56,6 +56,10 @@
       <button id="refresh">Erklärungen neu laden</button>
     </p>
     <div id="cardList"></div>
+    <h3>🤖 Karten von Mika importieren</h3>
+    <p class="hint">Schick Mika im Chat deine Wörter, sie schreibt dir die Erklärungen. Füge ihre Antwort hier ein (eine Karte pro Zeile: Wort | Erklärung) und tippe auf Importieren.</p>
+    <textarea id="mikaImport" rows="5" placeholder="Bronchitis | Entzündung der Bronchien …"></textarea>
+    <button id="mikaBtn" class="primary">Importieren</button>
   </section>
 </main>
 <script type="module">
@@ -265,6 +269,22 @@ function render(){
   $("cardList").innerHTML="<h3>Alle Karten</h3>"+cards.map((x,i)=>`<p><strong>${esc(x.word)}</strong> ${x.known?"✔":""} <button data-del="${i}">Löschen</button></p>`).join("");
   $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cards.splice(+b.dataset.del,1);save();render();});
 }
+$("mikaBtn").onclick=()=>{
+  const lines=$("mikaImport").value.split("\n").map(x=>x.trim()).filter(x=>x.includes("|"));
+  let added=0;
+  for(const line of lines){
+    const [word,...rest]=line.split("|");
+    const w=word.trim(), expl=rest.join("|").trim();
+    if(!w||!expl)continue;
+    const existing=cards.find(c=>c.word.toLowerCase()===w.toLowerCase());
+    if(existing){existing.explain=expl;}
+    else cards.push({word:w,explain:expl,translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    added++;
+  }
+  save(); idx=0; flipped=false; render();
+  $("status").textContent=added?added+" Karten von Mika importiert ✔":"Keine Karten erkannt. Format: Wort | Erklärung";
+  $("mikaImport").value="";
+};
 $("demo").onclick=()=>{
   $("text").value="Die chronische Bronchitis ist eine Entzündung der Atemwege. Symptome sind Husten und Atemnot. Die Therapie richtet sich nach der Diagnose.";
   analyze();
