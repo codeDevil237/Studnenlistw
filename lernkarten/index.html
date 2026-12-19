@@ -54,7 +54,7 @@
 </head>
 <body>
 <main>
-  <h1>👑 Lernkarten 🐍 <span class="small">v1.9.0</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
+  <h1>👑 Lernkarten 🐍 <span class="small">v1.10.0</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
 
   <section class="view" id="view-lernen">
     <div id="score"></div>
@@ -110,8 +110,9 @@
       <p class="hint" id="catStatus"></p>
       <input id="cardSearch" placeholder="🔍 Karte suchen …" style="margin:8px 0">
       <div id="cardList"></div>
-      <details><summary>📜 Version &amp; Verlauf (v1.9.0)</summary>
-        <p class="hint">1.9.0 – 📷 Foto machen: Kamera direkt aus der App öffnen<br>
+      <details><summary>📜 Version &amp; Verlauf (v1.10.0)</summary>
+        <p class="hint">1.10.0 – „Das ist neu“-Fenster nach Updates, neue Funktionen im Intro<br>
+        1.9.0 – 📷 Foto machen: Kamera direkt aus der App öffnen<br>
         1.8.1 – Rückgängig-Knopf auch nach dem Umdrehen sichtbar<br>
         1.8.0 – Sicherung herunterladen/einspielen, Update-Zwang, Kartensuche, Bewertung rückgängig<br>
         1.7.1 – Intro-Spotlight sitzt genauer auf dem gezeigten Element<br>
@@ -145,6 +146,19 @@
     <div class="row">
       <button id="askOk" class="primary">Übernehmen</button>
       <button id="askSkip">Später (Unsortiert)</button>
+    </div>
+  </div>
+</div>
+<div id="whatsNew" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:25;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="max-width:440px;width:100%">
+    <h2>✨ Das ist neu in v1.10.0</h2>
+    <p>📷 <strong>Foto machen:</strong> Kamera direkt aus der App öffnen.<br>
+    💾 <strong>Sicherung:</strong> Karten und Punkte als Datei speichern und wieder einspielen.<br>
+    🔍 <strong>Suche</strong> in „Meine Karten“ und ↩ <strong>Bewertung rückgängig</strong>.<br>
+    🔄 <strong>Update-Zwang:</strong> Alte Links landen immer auf der neuesten Version.</p>
+    <div class="row">
+      <button id="wnIntro" class="primary">❓ Im Intro ansehen</button>
+      <button id="wnOk">Verstanden ✔</button>
     </div>
   </div>
 </div>
@@ -672,7 +686,7 @@ function renderCardList(){
 }
 $("cardSearch").oninput=()=>renderCardList();
 $("backup").onclick=()=>{
-  const data={app:"lernkarten",version:"1.9.0",exported:new Date().toISOString(),cards,stats};
+  const data={app:"lernkarten",version:"1.10.0",exported:new Date().toISOString(),cards,stats};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
@@ -759,8 +773,9 @@ const INTRO=[
  {view:"erstellen",sel:"#cameraBtn",title:"📷 Foto oder Text",text:"Mit „Foto machen“ direkt den Lernstoff fotografieren oder ein Bild auswählen.  die App liest den Text direkt auf deinem Handy und schlägt schwierige Wörter vor. Du hakst an, was du lernen willst."},
  {view:"erstellen",sel:"#catMode",title:"🏷 Kategorien",text:"Die App sortiert neue Karten selbst ein, z. B. Medizin oder Spanisch. Ist sie unsicher, fragt sie dich kurz."},
  {view:"erstellen",sel:"#mikaImport",title:"👑🐍 Karten von Mika",text:"Wörter im Chat an Mika schicken, sie schreibt die Erklärungen, du fügst sie hier ein und tippst Importieren."},
- {view:"karten",sel:'nav.tabs [data-view="karten"]',title:"🗂 Rechts: Meine Karten",text:"Hier verwaltest du alles: Kategorie ändern, ▶ direkt eine Karte lernen, Erklärungen neu laden oder Karten löschen."},
- {view:"lernen",sel:"#introBtn",title:"❓ Intro jederzeit wieder",text:"Vergessen, wie was geht? Oben rechts auf Intro tippen, dann zeige ich dir alles noch einmal. Viel Erfolg, Bobby!"}
+ {view:"karten",sel:'nav.tabs [data-view="karten"]',title:"🗂 Rechts: Meine Karten",text:"Hier verwaltest du alles: 🔍 Karten suchen, Kategorie ändern, ▶ direkt eine Karte lernen, 💾 Sicherung herunterladen und wieder einspielen – so gehen deine Karten nie verloren."},
+ {view:"lernen",sel:"#learn .card, #learn",title:"↩ Vertippt? Kein Problem",text:"Nach einer Bewertung erscheint unter der Karte „Letzte Bewertung rückgängig“. Ein Tipp, und Punkte und Karte sind wie vorher."},
+ {view:"lernen",sel:"#introBtn",title:"❓ Intro jederzeit wieder",text:"Vergessen, wie was geht? Oben rechts auf Intro tippen, dann zeige ich dir alles noch einmal. Neue Funktionen kommen immer auch hier ins Intro. Viel Erfolg, Bobby!"}
 ];
 let introIdx=0;
 function introShow(){
@@ -804,13 +819,21 @@ $("askSkip").onclick=()=>answerAsk("Unsortiert");
 render();
 showView(cards.length?"lernen":"erstellen");
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{
-  if(v&&v.version&&v.version!=="1.9.0"&&sessionStorage.getItem("lernkarten-update")!==v.version){
+  if(v&&v.version&&v.version!=="1.10.0"&&sessionStorage.getItem("lernkarten-update")!==v.version){
     sessionStorage.setItem("lernkarten-update",v.version);
     setWork(60,"🔄 Neue Version "+v.version+" wird geladen …");
     setTimeout(()=>location.replace(location.pathname+"?v="+Date.now()),700);
   }
 }).catch(()=>{});
-if(!localStorage.getItem("lernkarten-intro"))setTimeout(()=>{introIdx=0;introShow();},600);
+const seenVersion=localStorage.getItem("lernkarten-seen-version");
+if(!localStorage.getItem("lernkarten-intro")){
+  localStorage.setItem("lernkarten-seen-version","1.10.0");
+  setTimeout(()=>{introIdx=0;introShow();},600);
+}else if(seenVersion!=="1.10.0"){
+  $("whatsNew").style.display="flex";
+}
+$("wnOk").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.0");$("whatsNew").style.display="none";};
+$("wnIntro").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.0");$("whatsNew").style.display="none";introIdx=0;introShow();};
 </script>
 </body>
 </html>
