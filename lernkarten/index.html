@@ -224,7 +224,16 @@ $("make").onclick=async()=>{
 };
 
 function linkify(c){
-  let html=esc(c.explain);
+  // Pro Sprache ein Mika-Knopf: kopiert eine fertige Anfrage fuer den Chat
+  const sections=c.explain.split(/\n\n+/).map(sec=>{
+    const m=sec.match(/^([^:\n]{2,30}):\s*([\s\S]*)$/);
+    if(!m)return esc(sec);
+    const lang=m[1].trim();
+    return '<div style="margin:10px 0"><strong>'+esc(lang)+':</strong> '+
+      '<button type="button" data-mika="'+esc(lang)+'" title="Mika um bessere Erklärung bitten" style="padding:4px 10px;min-height:34px;border-radius:999px">👑🐍 Mika</button><br>'+
+      esc(m[2])+'</div>';
+  }).join("");
+  let html=sections;
   for(const other of cards){
     if(other===c)continue;
     const w=other.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -256,7 +265,14 @@ function render(){
     <label>Übersetzung / eigene Erklärung<input id="trans" value="${esc(c.translation||"")}" placeholder="z. B. Englisch: …"></label>
     <button id="saveTrans">Speichern</button>`;
   const sp=$("speak"); if(sp)sp.onclick=e=>{e.stopPropagation();const u=new SpeechSynthesisUtterance(c.word);u.lang="de-DE";speechSynthesis.speak(u);};
-  $("flash").onclick=e=>{
+  $("flash").onclick=async e=>{
+    const mk=e.target.closest("[data-mika]");
+    if(mk){e.stopPropagation();
+      const lang=mk.dataset.mika;
+      const text="Mika, bitte bessere Erklärung für meine Lernkarte: Wort „"+c.word+"“, Sprache: "+lang+". Aktuell steht da: "+c.explain;
+      try{await navigator.clipboard.writeText(text);mk.textContent="✔ Kopiert – im Chat einfügen";}
+      catch{prompt("Text kopieren und im Chat einfügen:",text);}
+      return;}
     const j=e.target.closest("[data-jump]");
     if(j){e.preventDefault();const t=cards.findIndex(x=>x.word.toLowerCase()===j.dataset.jump.toLowerCase());
       if(t>=0){const q=[...cards].sort((a,b)=>new Date(a.due||0)-new Date(b.due||0));idx=q.findIndex(x=>x.word.toLowerCase()===j.dataset.jump.toLowerCase());flipped=true;render();}return;}
