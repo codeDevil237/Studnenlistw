@@ -112,7 +112,7 @@ function analyze(){
 $("analyze").onclick=analyze;
 
 const LANG_NAMES={de:"Deutsch",en:"English",fr:"Français",es:"Español",tr:"Türkçe",ar:"العربية"};
-async function explainOne(word,lang){
+async function explainOne(word,lang,depth=0){
   try{
     if(lang==="en"){
       const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(word.toLowerCase()));
@@ -121,8 +121,20 @@ async function explainOne(word,lang){
     const url="https://"+lang+".wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&titles="+encodeURIComponent(word);
     const r=await fetch(url), j=await r.json(), page=Object.values(j.query.pages)[0];
     const lines=(page.extract||"").split("\n").map(x=>x.trim()).filter(x=>x&&!x.startsWith("="));
-    const meaning=lines.find(x=>/^\[1\]/.test(x))||lines.find(x=>x.length>25&&!/^(Worttrennung|Aussprache|IPA|Hörbeispiele|Reime|Étymologie|Prononciation)/.test(x));
-    return (meaning||"").replace(/^\[1\]\s*/,"").slice(0,400);
+    // Bedeutungen-Block bevorzugen
+    let meaning="";
+    const bi=lines.findIndex(x=>/^Bedeutungen:?$/i.test(x));
+    if(bi>=0){const m=lines.slice(bi+1).find(x=>/^\[\d+\]/.test(x));if(m)meaning=m;}
+    if(!meaning)meaning=lines.find(x=>/^\[1\]/.test(x))||lines.find(x=>x.length>25&&!/^(Worttrennung|Aussprache|IPA|Hörbeispiele|Reime|Étymologie|Prononciation)/.test(x))||"";
+    meaning=meaning.replace(/^\[\d+\]\s*/,"");
+    // Form eines anderen Wortes (z. B. chronische -> chronisch): Grundform nachschlagen
+    const formMatch=meaning.match(/des Adjektivs\s+(\S+)|von\s+(\S+)$/);
+    if(depth<1&&/Deklination|Konjugation|Flexion/.test(meaning)&&formMatch){
+      const base=(formMatch[1]||formMatch[2]).replace(/[.,]$/,"");
+      const better=await explainOne(base,lang,depth+1);
+      if(better)return better;
+    }
+    return meaning.slice(0,400);
   }catch{return "";}
 }
 async function explain(word){
