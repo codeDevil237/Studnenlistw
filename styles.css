@@ -36,7 +36,7 @@ textarea{width:100%;padding:12px;margin-top:4px;border:1px solid #d1d5db;border-
 #summary{overflow-x:auto}
 #summary table{font-size:15px}
 
-/* ===== Metall-Design (v19): gebürsteter Stahl, Graphit, Stahlblau ===== */
+/* ===== Metall-Design (v20): gebürsteter Stahl, Graphit, Stahlblau ===== */
 body{background:
   radial-gradient(900px 420px at 50% -120px, rgba(148,163,184,.55), rgba(148,163,184,0) 60%),
   linear-gradient(160deg,#d7dde6 0%,#eef1f5 42%,#cfd6df 100%);
@@ -114,3 +114,10 @@ button:focus-visible,.fileBtn:focus-within{outline:3px solid rgba(37,99,235,.55)
   .companyLine{color:#111827}
   .manualToggle{display:none!important}
 }
+
+/* Schmale Handy-Breite: Felder duerfen nie ueber die Karte hinausragen */
+.row>*{min-width:0}
+label{min-width:0}
+input,select,textarea{max-width:100%;min-width:0}
+#entryForm .row label{flex:1 1 0}
+@media (max-width:480px){.row{gap:8px}}
