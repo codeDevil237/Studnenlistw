@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elono Business</title>
+<style>
+:root{--green:#1b7a43;--green2:#e7f4ec;--red:#c0392b;--red2:#fdeeec;--ink:#1c2521;--mut:#5c6b62;--line:#dfe7e1;--amber:#b7791f;--amber2:#fdf3e0;--blue:#1d6fb8;--blue2:#e8f2fa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f4f7f4;color:var(--ink);font-size:18px;line-height:1.4}
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0;flex:1}
+.badge{background:var(--amber2);color:var(--amber);border:1px solid #ecd9ae;font-weight:700;border-radius:999px;padding:3px 10px;font-size:13px}
+.hbtn{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:16px;font-weight:700;cursor:pointer;min-height:44px}
+main{max-width:760px;margin:0 auto;padding:14px 14px 110px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 1px 3px rgba(20,40,25,.05)}
+.card h2{margin:0 0 10px;font-size:20px}
+.card h3{margin:0 0 8px;font-size:18px}
+.big{font-size:30px;font-weight:800}
+.eur{color:var(--mut);font-size:16px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 .card{margin:0}
+@media(max-width:430px){.grid2{grid-template-columns:1fr 1fr;gap:8px}.big{font-size:24px}}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.mut{color:var(--mut);font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chip{flex:0 0 auto;border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px;font-size:16px;font-weight:700;cursor:pointer;min-height:48px}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.btn{display:block;width:100%;border:none;border-radius:16px;padding:16px;font-size:19px;font-weight:800;cursor:pointer;min-height:60px;background:var(--green);color:#fff}
+.btn.sec{background:var(--green2);color:var(--green)}
+.btn.warn{background:var(--amber2);color:var(--amber)}
+.sbtn{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:700;cursor:pointer;min-height:48px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input,select,textarea{width:100%;font-size:19px;padding:14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+textarea{min-height:96px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px;font-size:18px;font-weight:800;cursor:pointer;min-height:58px}
+.seg button.on-inc{background:var(--green);border-color:var(--green);color:#fff}
+.seg button.on-exp{background:var(--red);border-color:var(--red);color:#fff}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1.2fr 1fr 1fr;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{border:none;background:none;font-size:13px;font-weight:700;color:var(--mut);cursor:pointer;padding:6px 2px;border-radius:12px;min-height:56px}
+nav button .ic{display:block;font-size:24px;line-height:1.1}
+nav button.on{color:var(--green);background:var(--green2)}
+nav button.plus .ic{background:var(--green);color:#fff;width:48px;height:48px;line-height:48px;border-radius:50%;margin:0 auto;font-size:30px}
+nav button.plus{color:var(--green)}
+.bar{height:14px;background:#edf2ee;border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:99px}
+.bar i.negbar{background:var(--red)}
+.warnbox{background:var(--amber2);border:1px solid #ecd9ae;border-radius:14px;padding:12px 14px;margin:0 0 10px;font-weight:600}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 14px;font-size:18px;font-weight:800;cursor:pointer;text-align:left;min-height:104px}
+.tile .ic{display:block;font-size:34px;margin-bottom:6px}
+.plan{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;font-size:17px;cursor:pointer}
+.plan .st{font-size:30px}
+#langScreen{position:fixed;inset:0;z-index:50;background:#f4f7f4;display:flex;align-items:center;justify-content:center;padding:20px}
+#langScreen .box{max-width:440px;width:100%;text-align:center}
+#langScreen h1{font-size:34px;margin:0 0 6px}
+.langbtn{display:block;width:100%;margin:12px 0;padding:20px;font-size:23px;font-weight:800;border:2px solid var(--line);border-radius:18px;background:#fff;cursor:pointer;min-height:72px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;z-index:60;background:var(--ink);color:#fff;padding:14px 20px;border-radius:14px;font-weight:700;display:none;max-width:92vw;text-align:center}
+img.preview{max-width:100%;border-radius:14px;margin-top:10px}
+.days{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:8px}
+.day{flex:1;text-align:center;font-size:12px;color:var(--mut)}
+.day .cols{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:82px}
+.day .c{width:11px;border-radius:4px 4px 0 0;background:var(--green)}
+.day .c.e{background:var(--red)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="langScreen" class="hidden">
+  <div class="box">
+    <h1>🌍 Elono Business</h1>
+    <p style="font-size:19px">Choisissez votre langue<br>Wähle deine Sprache<br>Choose your language</p>
+    <button class="langbtn" onclick="setLang('fr')">🇨🇲 Français</button>
+    <button class="langbtn" onclick="setLang('de')">🇩🇪 Deutsch</button>
+    <button class="langbtn" onclick="setLang('en')">🇬🇧 English</button>
+  </div>
+</div>
+<header>
+  <h1>Elono Business</h1>
+  <span class="badge" id="testBadge"></span>
+  <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
+  <button class="hbtn" onclick="showLang()">🌐 <span id="langCode"></span></button>
+</header>
+<main id="app"></main>
+<nav id="bottomNav"></nav>
+<div id="toast"></div>
+<script>
+"use strict";
+const RATE=655.957;
+const T={
+fr:{test:"Données de test",demo:"Démo",master:"👑 Patron",worker:"👷 Employé",home:"Accueil",biz:"Affaires",add:"Entrée",plans:"Projets",more:"Plus",
+income:"Recettes",expense:"Dépenses",profit:"Bénéfice",total:"Total",perBiz:"Par affaire",openDebts:"Dettes ouvertes",warnings:"Attention",recent:"Dernières entrées",
+land1:"🌱 Terre 1 (agriculture)",land2:"🌱 Terre 2 (agriculture)",sanit:"🚿 Toilettes & lavage (ville)",vieh:"🐷 Élevage",
+amount:"Montant",currency:"Monnaie",business:"Affaire",category:"Catégorie",payment:"Paiement",note:"Note",photo:"Photo du reçu (aperçu)",save:"💾 Enregistrer",saved:"✅ Enregistré !",
+cash:"Espèces",bank:"Banque",importTitle:"📲 Importer un texte WhatsApp",importHint:"Une ligne par entrée, par ex. :\n+5000 Vente\n-2000 Nourriture animaux",preview:"Aperçu",confirmImport:"✅ Tout reprendre",skipped:"doublons ignorés",imported:"entrées reprises",
+assets:"🏞️ Biens / Terres",place:"Lieu",size:"Surface",value:"Valeur estimée",status:"État",crop:"Culture",
+animals:"🐷🐔 Animaux",pigs:"Cochons",chickens:"Poules",sick:"malades",sold:"Vendu",died:"Mort",isSick:"Malade",born:"Né / acheté",eggs:"Œufs aujourd'hui",
+sanitTitle:"🚿 Toilettes & lavage — aujourd'hui",toilet:"Toilettes",wash:"Lavage / douche",people:"personnes",price:"Prix par personne (FCFA)",dayTotal:"Total du jour",cashCounted:"Caisse comptée (FCFA)",diff:"Différence",last7:"7 derniers jours",saveDay:"💾 Enregistrer la journée",
+debtsStock:"💳 Dettes & stock",debts:"Dettes",stock:"Stock",owesUs:"nous doit",weOwe:"nous devons",payPart:"Payer 5 000",low:"⚠️ Stock bas !",
+plansTitle:"📋 Projets (toucher = changer l'état)",transfers:"💶 Envois d'argent d'Allemagne",transfersNote:"Cet argent n'est PAS un bénéfice de l'affaire. Il est compté séparément.",sentEur:"Envoyé (€)",fee:"Frais (€)",purpose:"Pour quelle affaire ?",received:"Reçu au Cameroun",addTransfer:"➕ Ajouter l'envoi",
+moreTitle:"Plus de domaines",myEntries:"Mes entrées (2 derniers jours)",workerInfo:"👷 Vue employé (démo) : vous pouvez seulement ajouter des entrées et voir les vôtres des 2 derniers jours. Pas de totaux, pas de bénéfice.",
+cats:{sale:"Vente",service:"Service",other:"Autre",staff:"Personnel",raw:"Matières / marchandises",rent:"Loyer",power:"Électricité / eau",transport:"Transport",repair:"Réparation",tax:"Taxes / frais",ads:"Publicité",private:"Retrait privé",feed:"Nourriture animaux",vet:"Vétérinaire",seed:"Semences / engrais",clean:"Nettoyage"},
+warnStock:"Stock bas",warnSick:"Animaux malades",warnDebt:"Dette à payer",noWarn:"✅ Rien de spécial.",
+stDone:"Terminé",stRun:"En cours",stProb:"Problème",stNot:"Pas commencé",stUnk:"Pas clair",example:"Exemple",hectare:"ha",entries:"entrées",today:"Aujourd'hui"},
+de:{test:"Testdaten",demo:"Demo",master:"👑 Master",worker:"👷 Mitarbeiter",home:"Start",biz:"Geschäfte",add:"Eintrag",plans:"Pläne",more:"Mehr",
+income:"Einnahmen",expense:"Ausgaben",profit:"Gewinn",total:"Gesamt",perBiz:"Je Geschäft",openDebts:"Offene Schulden",warnings:"Achtung",recent:"Letzte Einträge",
+land1:"🌱 Land 1 (Landwirtschaft)",land2:"🌱 Land 2 (Landwirtschaft)",sanit:"🚿 Toilette & Waschen (Stadt)",vieh:"🐷 Viehhof",
+amount:"Betrag",currency:"Währung",business:"Geschäft",category:"Kategorie",payment:"Zahlungsart",note:"Notiz",photo:"Belegfoto (Vorschau)",save:"💾 Speichern",saved:"✅ Gespeichert!",
+cash:"Bar",bank:"Bank",importTitle:"📲 WhatsApp-Text importieren",importHint:"Eine Zeile pro Eintrag, z. B.:\n+5000 Verkauf\n-2000 Futter",preview:"Vorschau",confirmImport:"✅ Alle übernehmen",skipped:"Dubletten übersprungen",imported:"Einträge übernommen",
+assets:"🏞️ Besitz / Land",place:"Ort",size:"Größe",value:"Geschätzter Wert",status:"Status",crop:"Anbau",
+animals:"🐷🐔 Tiere",pigs:"Schweine",chickens:"Hühner",sick:"krank",sold:"Verkauft",died:"Gestorben",isSick:"Krank",born:"Geboren / gekauft",eggs:"Eier heute",
+sanitTitle:"🚿 Toilette & Waschen — heute",toilet:"Toilette",wash:"Waschen / Dusche",people:"Personen",price:"Preis pro Person (FCFA)",dayTotal:"Tagessumme",cashCounted:"Gezählte Kasse (FCFA)",diff:"Differenz",last7:"Letzte 7 Tage",saveDay:"💾 Tag speichern",
+debtsStock:"💳 Schulden & Lager",debts:"Schulden",stock:"Lager",owesUs:"schuldet uns",weOwe:"schulden wir",payPart:"5.000 zahlen",low:"⚠️ Lager niedrig!",
+plansTitle:"📋 Pläne (antippen = Status wechseln)",transfers:"💶 Geldsendungen aus Deutschland",transfersNote:"Dieses Geld ist KEIN Geschäftsgewinn. Es wird getrennt gezählt.",sentEur:"Gesendet (€)",fee:"Gebühr (€)",purpose:"Für welches Geschäft?",received:"In Kamerun erhalten",addTransfer:"➕ Sendung hinzufügen",
+moreTitle:"Weitere Bereiche",myEntries:"Meine Einträge (letzte 2 Tage)",workerInfo:"👷 Mitarbeiter-Ansicht (Demo): Du kannst nur Einträge machen und deine eigenen der letzten 2 Tage sehen. Keine Summen, kein Gewinn.",
+cats:{sale:"Verkauf",service:"Dienstleistung",other:"Sonstiges",staff:"Personal",raw:"Rohstoffe / Waren",rent:"Miete",power:"Strom / Wasser",transport:"Transport",repair:"Reparatur",tax:"Steuern / Gebühren",ads:"Werbung",private:"Privatentnahme",feed:"Tierfutter",vet:"Tierarzt",seed:"Saat / Dünger",clean:"Reinigung"},
+warnStock:"Lager niedrig",warnSick:"Kranke Tiere",warnDebt:"Schulden zu zahlen",noWarn:"✅ Nichts Besonderes.",
+stDone:"Erledigt",stRun:"Läuft",stProb:"Problem",stNot:"Nicht angefangen",stUnk:"Unklar",example:"Beispiel",hectare:"ha",entries:"Einträge",today:"Heute"},
+en:{test:"Test data",demo:"Demo",master:"👑 Master",worker:"👷 Worker",home:"Home",biz:"Businesses",add:"Entry",plans:"Plans",more:"More",
+income:"Income",expense:"Expenses",profit:"Profit",total:"Total",perBiz:"Per business",openDebts:"Open debts",warnings:"Attention",recent:"Latest entries",
+land1:"🌱 Land 1 (farming)",land2:"🌱 Land 2 (farming)",sanit:"🚿 Toilets & washing (city)",vieh:"🐷 Livestock",
+amount:"Amount",currency:"Currency",business:"Business",category:"Category",payment:"Payment",note:"Note",photo:"Receipt photo (preview)",save:"💾 Save",saved:"✅ Saved!",
+cash:"Cash",bank:"Bank",importTitle:"📲 Import WhatsApp text",importHint:"One line per entry, e.g.:\n+5000 Sale\n-2000 Feed",preview:"Preview",confirmImport:"✅ Take all",skipped:"duplicates skipped",imported:"entries imported",
+assets:"🏞️ Assets / Land",place:"Place",size:"Size",value:"Estimated value",status:"Status",crop:"Crop",
+animals:"🐷🐔 Animals",pigs:"Pigs",chickens:"Chickens",sick:"sick",sold:"Sold",died:"Died",isSick:"Sick",born:"Born / bought",eggs:"Eggs today",
+sanitTitle:"🚿 Toilets & washing — today",toilet:"Toilets",wash:"Washing / shower",people:"people",price:"Price per person (FCFA)",dayTotal:"Day total",cashCounted:"Counted cash (FCFA)",diff:"Difference",last7:"Last 7 days",saveDay:"💾 Save the day",
+debtsStock:"💳 Debts & stock",debts:"Debts",stock:"Stock",owesUs:"owes us",weOwe:"we owe",payPart:"Pay 5,000",low:"⚠️ Stock low!",
+plansTitle:"📋 Plans (tap = change status)",transfers:"💶 Money sent from Germany",transfersNote:"This money is NOT business profit. It is counted separately.",sentEur:"Sent (€)",fee:"Fee (€)",purpose:"For which business?",received:"Received in Cameroon",addTransfer:"➕ Add transfer",
+moreTitle:"More areas",myEntries:"My entries (last 2 days)",workerInfo:"👷 Worker view (demo): you can only add entries and see your own from the last 2 days. No totals, no profit.",
+cats:{sale:"Sale",service:"Service",other:"Other",staff:"Staff",raw:"Raw materials / goods",rent:"Rent",power:"Power / water",transport:"Transport",repair:"Repair",tax:"Taxes / fees",ads:"Advertising",private:"Private withdrawal",feed:"Animal feed",vet:"Vet",seed:"Seed / fertilizer",clean:"Cleaning"},
+warnStock:"Stock low",warnSick:"Sick animals",warnDebt:"Debt to pay",noWarn:"✅ Nothing special.",
+stDone:"Done",stRun:"Running",stProb:"Problem",stNot:"Not started",stUnk:"Unclear",example:"Example",hectare:"ha",entries:"entries",today:"Today"}};
+const BIZ=["land1","land2","sanit","vieh"];
+const INC_CATS=["sale","service","other"];
+const EXP_CATS=["staff","raw","feed","seed","vet","rent","power","transport","repair","clean","tax","ads","private","other"];
+function dstr(off){const d=new Date();d.setDate(d.getDate()-off);return d.toISOString().slice(0,10)}
+function seed(){return{
+entries:[
+{id:"s1",date:dstr(0),type:"inc",amount:42000,biz:"sanit",cat:"service",pay:"cash",note:"Toilette + Waschen",mine:false},
+{id:"s2",date:dstr(0),type:"exp",amount:3500,biz:"sanit",cat:"clean",pay:"cash",note:"Reinigung",mine:false},
+{id:"s3",date:dstr(1),type:"inc",amount:85000,biz:"land1",cat:"sale",pay:"mtn",note:"Ernte verkauft",mine:false},
+{id:"s4",date:dstr(1),type:"exp",amount:18000,biz:"land1",cat:"seed",pay:"cash",note:"Dünger",mine:false},
+{id:"s5",date:dstr(2),type:"inc",amount:60000,biz:"vieh",cat:"sale",pay:"orange",note:"1 Schwein verkauft",mine:false},
+{id:"s6",date:dstr(2),type:"exp",amount:25000,biz:"vieh",cat:"feed",pay:"cash",note:"Futter",mine:false},
+{id:"s7",date:dstr(3),type:"inc",amount:38000,biz:"sanit",cat:"service",pay:"cash",note:"Toilette + Waschen",mine:false},
+{id:"s8",date:dstr(3),type:"exp",amount:40000,biz:"land2",cat:"staff",pay:"mtn",note:"Arbeiter",mine:false},
+{id:"s9",date:dstr(4),type:"inc",amount:30000,biz:"land2",cat:"sale",pay:"cash",note:"Gemüse",mine:false},
+{id:"s10",date:dstr(5),type:"exp",amount:12000,biz:"vieh",cat:"vet",pay:"cash",note:"Tierarzt",mine:false},
+{id:"s11",date:dstr(6),type:"inc",amount:45000,biz:"sanit",cat:"service",pay:"cash",note:"Toilette + Waschen",mine:false}],
+animals:{pigs:{count:14,sick:1},chickens:{count:60,sick:2},eggs:23},
+sanitDays:[{date:dstr(6),toilet:90,wash:35},{date:dstr(5),toilet:78,wash:30},{date:dstr(4),toilet:85,wash:33},{date:dstr(3),toilet:95,wash:40},{date:dstr(2),toilet:70,wash:25},{date:dstr(1),toilet:88,wash:36}],
+sanitToday:{toilet:80,wash:32,toiletPrice:100,washPrice:300,cash:0},
+debts:[{id:"d1",who:"Kunde A",dir:"us",amount:20000,biz:"land1"},{id:"d2",who:"Futter-Lieferant",dir:"we",amount:35000,biz:"vieh"}],
+stock:[{id:"k1",name:"Schweinefutter (Säcke)",qty:2,min:5},{id:"k2",name:"Hühnerfutter (Säcke)",qty:8,min:5},{id:"k3",name:"Dünger (Säcke)",qty:6,min:4},{id:"k4",name:"Reiniger (Flaschen)",qty:3,min:6}],
+plans:[{id:"p1",text:"Neuer Hühnerstall",biz:"vieh",st:1},{id:"p2",text:"Zaun Land 1 reparieren",biz:"land1",st:2},{id:"p3",text:"Wasseranschluss Sanitär",biz:"sanit",st:0},{id:"p4",text:"Mehr Land kaufen?",biz:"land2",st:4},{id:"p5",text:"Saat für neue Saison",biz:"land2",st:3}],
+transfers:[{id:"t1",date:dstr(9),eur:200,fee:5,biz:"vieh"},{id:"t2",date:dstr(30),eur:150,fee:5,biz:"sanit"}],
+assets:[{biz:"land1",place:"Dorf (Beispiel)",size:2.5,value:3000000,crop:"Mais / Maniok",status:"🟡"},
+{biz:"land2",place:"Dorf (Beispiel)",size:1.8,value:2200000,crop:"Gemüse / Plantain",status:"🟢"},
+{biz:"sanit",place:"Stadt, Süden (Beispiel)",size:0.05,value:4500000,crop:"Toilette + Waschen",status:"🟢"}]}}
+let lang=localStorage.getItem("elono_lang")||"";
+let role=localStorage.getItem("elono_role")||"master";
+let view="home", curBiz="land1";
+let S; try{S=JSON.parse(localStorage.getItem("elono_v1"))||seed()}catch(e){S=seed()}
+function save(){localStorage.setItem("elono_v1",JSON.stringify(S))}
+function t(k){return T[lang||"fr"][k]||k}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function fcfa(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")+" FCFA"}
+function eur(n){return "≈ "+(n/RATE).toLocaleString(lang==="de"?"de-DE":"fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"}
+function money(n){return '<div class="big">'+fcfa(n)+'</div><div class="eur">'+eur(n)+'</div>'}
+function sums(list){let i=0,e=0;list.forEach(x=>x.type==="inc"?i+=x.amount:e+=x.amount);return{i,e,p:i-e}}
+function toast(m){const el=document.getElementById("toast");el.textContent=m;el.style.display="block";setTimeout(()=>el.style.display="none",2600)}
+function showLang(){document.getElementById("langScreen").classList.remove("hidden")}
+function setLang(l){lang=l;localStorage.setItem("elono_lang",l);document.documentElement.lang=l;document.getElementById("langScreen").classList.add("hidden");render()}
+function toggleRole(){role=role==="master"?"worker":"master";localStorage.setItem("elono_role",role);view=role==="worker"?"add":"home";render()}
+function go(v){view=v;render();window.scrollTo(0,0)}
+function entryRow(x){const s=x.type==="inc"?"+":"−";return '<div class="row"><div><b class="'+(x.type==="inc"?"pos":"neg")+'">'+s+" "+fcfa(x.amount)+'</b> <span class="eur">'+eur(x.amount)+'</span><div class="mut">'+esc(t(x.biz))+" · "+esc(t("cats")[x.cat]||x.cat)+" · "+esc(x.note)+" · "+x.date+'</div></div></div>'}
+function render(){
+ document.getElementById("testBadge").textContent="⚠️ "+t("test");
+ document.getElementById("langCode").textContent=(lang||"fr").toUpperCase();
+ document.getElementById("roleBtn").textContent=(role==="master"?t("master"):t("worker"))+" · "+t("demo");
+ const nav=document.getElementById("bottomNav");
+ if(role==="worker"){nav.innerHTML='<button class="plus on" onclick="go(\'add\')"><span class="ic">+</span>'+t("add")+"</button>";nav.style.gridTemplateColumns="1fr"}
+ else{nav.style.gridTemplateColumns="";nav.innerHTML=
+  [["home","🏠",t("home")],["biz","💼",t("biz")],["add","+",t("add")],["plans","📋",t("plans")],["more","☰",t("more")]]
+  .map(n=>'<button class="'+(n[0]==="add"?"plus ":"")+(view===n[0]||(n[0]==="more"&&["assets","animals","sanit","debts","transfers"].includes(view))?"on":"")+'" onclick="go(\''+n[0]+'\')"><span class="ic">'+n[1]+"</span>"+n[2]+"</button>").join("")}
+ const app=document.getElementById("app");
+ if(role==="worker"&&view!=="add")view="add";
+ app.innerHTML={home:vHome,biz:vBiz,add:vAdd,plans:vPlans,more:vMore,assets:vAssets,animals:vAnimals,sanit:vSanit,debts:vDebts,transfers:vTransfers}[view]();
+ if(view==="add")initAdd();
+ if(view==="sanit")updSanit();
+ if(view==="transfers")updTransfer();
+}
+function vHome(){const a=sums(S.entries);const maxP=Math.max(...BIZ.map(b=>Math.abs(sums(S.entries.filter(x=>x.biz===b)).p)),1);
+ const warns=[];S.stock.filter(k=>k.qty<k.min).forEach(k=>warns.push("⚠️ "+t("warnStock")+": "+esc(k.name)+" ("+k.qty+")"));
+ if(S.animals.pigs.sick+S.animals.chickens.sick>0)warns.push("⚠️ "+t("warnSick")+": "+(S.animals.pigs.sick+S.animals.chickens.sick));
+ S.debts.filter(d=>d.dir==="we"&&d.amount>0).forEach(d=>warns.push("⚠️ "+t("warnDebt")+": "+esc(d.who)+" "+fcfa(d.amount)));
+ return '<div class="card"><h2>'+t("profit")+" · "+t("total")+'</h2>'+money(a.p)+'<div class="mut">'+t("income")+": "+fcfa(a.i)+" · "+t("expense")+": "+fcfa(a.e)+"</div></div>"
+ +'<div class="grid2"><div class="card"><h3 class="pos">⬆ '+t("income")+"</h3>"+money(a.i)+'</div><div class="card"><h3 class="neg">⬇ '+t("expense")+"</h3>"+money(a.e)+"</div></div>"
+ +'<div class="card" style="margin-top:14px"><h2>'+t("perBiz")+"</h2>"+BIZ.map(b=>{const s=sums(S.entries.filter(x=>x.biz===b));return '<div class="row"><div style="flex:1">'+t(b)+'<div class="bar"><i class="'+(s.p<0?"negbar":"")+'" style="width:'+Math.round(Math.abs(s.p)/maxP*100)+'%"></i></div></div><div style="text-align:right"><b class="'+(s.p>=0?"pos":"neg")+'">'+fcfa(s.p)+'</b><div class="eur">'+eur(s.p)+"</div></div></div>"}).join("")+"</div>"
+ +'<div class="card"><h2>'+t("openDebts")+"</h2>"+money(S.debts.reduce((n,d)=>n+d.amount,0))+"</div>"
+ +'<div class="card"><h2>'+t("warnings")+"</h2>"+(warns.length?warns.map(w=>'<div class="warnbox">'+w+"</div>").join(""):'<p>'+t("noWarn")+"</p>")+"</div>"
+ +'<div class="card"><h2>'+t("recent")+"</h2>"+S.entries.slice(0,5).map(entryRow).join("")+"</div>"}
+function vBiz(){const list=S.entries.filter(x=>x.biz===curBiz);const s=sums(list);
+ const days=[...Array(7)].map((_,i)=>dstr(6-i));const max=Math.max(...days.map(d=>Math.max(sums(list.filter(x=>x.date===d)).i,sums(list.filter(x=>x.date===d)).e)),1);
+ return '<div class="chips">'+BIZ.map(b=>'<button class="chip '+(b===curBiz?"on":"")+'" onclick="curBiz=\''+b+'\';render()">'+t(b)+"</button>").join("")+"</div>"
+ +'<div class="card"><h2>'+t(curBiz)+'</h2><div class="mut">'+t("example")+" · "+t("test")+"</div>"+money(s.p)+'<div class="mut">'+t("income")+": "+fcfa(s.i)+" · "+t("expense")+": "+fcfa(s.e)+"</div>"
+ +'<h3 style="margin-top:14px">'+t("last7")+'</h3><div class="days">'+days.map(d=>{const ds=sums(list.filter(x=>x.date===d));return '<div class="day"><div class="cols"><div class="c" style="height:'+Math.max(2,ds.i/max*80)+'px"></div><div class="c e" style="height:'+Math.max(2,ds.e/max*80)+'px"></div></div>'+d.slice(8)+"."+d.slice(5,7)+".</div>"}).join("")+"</div></div>"
+ +'<div class="card"><h2>'+t("entries")+"</h2>"+(list.length?list.map(entryRow).join(""):"—")+"</div>"}
+let form={type:"inc",cur:"fcfa",importRows:[]};
+function vAdd(){const mine=S.entries.filter(x=>x.mine&&x.date>=dstr(1));
+ return (role==="worker"?'<div class="warnbox">'+t("workerInfo")+"</div>":"")
+ +'<div class="card"><h2>➕ '+t("add")+'</h2><div class="seg"><button id="segInc" onclick="setType(\'inc\')">⬆ '+t("income")+'</button><button id="segExp" onclick="setType(\'exp\')">⬇ '+t("expense")+"</button></div>"
+ +"<label>"+t("amount")+'</label><input id="fAmount" type="number" inputmode="decimal" min="0" placeholder="5000" oninput="updConv()">'
+ +'<div class="seg" style="margin-top:8px"><button id="curF" onclick="setCur(\'fcfa\')">FCFA</button><button id="curE" onclick="setCur(\'eur\')">Euro €</button></div><p class="eur" id="conv"></p>'
+ +"<label>"+t("business")+'</label><select id="fBiz">'+BIZ.map(b=>'<option value="'+b+'">'+t(b)+"</option>").join("")+"</select>"
+ +"<label>"+t("category")+'</label><select id="fCat"></select>'
+ +"<label>"+t("payment")+'</label><select id="fPay"><option value="cash">'+t("cash")+'</option><option value="mtn">MTN MoMo</option><option value="orange">Orange Money</option><option value="bank">'+t("bank")+"</option></select>"
+ +"<label>"+t("note")+'</label><input id="fNote" type="text">'
+ +"<label>"+t("photo")+'</label><input id="fPhoto" type="file" accept="image/*" onchange="photoPrev(this)"><div id="photoBox"></div>'
+ +'<button class="btn" style="margin-top:16px" onclick="saveEntry()">'+t("save")+"</button></div>"
+ +'<div class="card"><h2>'+t("importTitle")+'</h2><textarea id="impText" placeholder="'+esc(t("importHint"))+'"></textarea>'
+ +'<button class="btn sec" style="margin-top:10px" onclick="previewImport()">👀 '+t("preview")+'</button><div id="impBox"></div></div>'
+ +(role==="worker"?'<div class="card"><h2>'+t("myEntries")+"</h2>"+(mine.length?mine.map(entryRow).join(""):"—")+"</div>":"")}
+function initAdd(){setType(form.type);setCur(form.cur)}
+function setType(ty){form.type=ty;const a=document.getElementById("segInc"),b=document.getElementById("segExp");if(!a)return;
+ a.className=ty==="inc"?"on-inc":"";b.className=ty==="exp"?"on-exp":"";
+ document.getElementById("fCat").innerHTML=(ty==="inc"?INC_CATS:EXP_CATS).map(c=>'<option value="'+c+'">'+t("cats")[c]+"</option>").join("")}
+function setCur(c){form.cur=c;const a=document.getElementById("curF"),b=document.getElementById("curE");if(!a)return;a.className=c==="fcfa"?"on":"";b.className=c==="eur"?"on":"";updConv()}
+function updConv(){const v=parseFloat(document.getElementById("fAmount").value)||0;const el=document.getElementById("conv");
+ el.textContent=v?(form.cur==="fcfa"?eur(v):"= "+fcfa(v*RATE)):""}
+function photoPrev(inp){if(inp.files&&inp.files[0]){const r=new FileReader();r.onload=e=>document.getElementById("photoBox").innerHTML='<img class="preview" src="'+e.target.result+'">';r.readAsDataURL(inp.files[0])}}
+function saveEntry(){const v=parseFloat(document.getElementById("fAmount").value)||0;if(v<=0){toast("⚠️ "+t("amount"));return}
+ const amount=form.cur==="eur"?Math.round(v*RATE):Math.round(v);
+ S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:form.type,amount,biz:document.getElementById("fBiz").value,cat:document.getElementById("fCat").value,pay:document.getElementById("fPay").value,note:document.getElementById("fNote").value,mine:true});
+ save();toast(t("saved"));if(role==="master")go("home");else render()}
+function previewImport(){const biz=document.getElementById("fBiz").value;form.importRows=[];
+ document.getElementById("impText").value.split("\n").forEach(line=>{const m=line.trim().match(/^([+-])\s*([\d\s.,]+)\s*(.*)$/);if(!m)return;
+  const amount=Math.round(parseFloat(m[2].replace(/\s/g,"").replace(",","."))||0);if(amount<=0)return;
+  form.importRows.push({type:m[1]==="+"?"inc":"exp",amount,note:m[3]||"",biz,cat:m[1]==="+"?"sale":"other",pay:"cash",date:dstr(0),mine:true})});
+ document.getElementById("impBox").innerHTML=form.importRows.length?form.importRows.map(x=>entryRow(x)).join("")+'<button class="btn" style="margin-top:10px" onclick="confirmImport()">'+t("confirmImport")+"</button>":"—"}
+function confirmImport(){let added=0,skip=0;form.importRows.forEach(r=>{
+ if(S.entries.some(x=>x.type===r.type&&x.amount===r.amount&&x.biz===r.biz&&x.note===r.note&&x.date===r.date))skip++;
+ else{S.entries.unshift(Object.assign({id:"e"+Date.now()+added},r));added++}});
+ save();form.importRows=[];toast("✅ "+added+" "+t("imported")+" · "+skip+" "+t("skipped"));render()}
+function vMore(){const tiles=[["assets","🏞️",t("assets")],["animals","🐷",t("animals")],["sanit","🚿",t("sanitTitle").split("—")[0]],["debts","💳",t("debtsStock")],["transfers","💶",t("transfers")],["plans","📋",t("plans")]];
+ return '<div class="card"><h2>'+t("moreTitle")+'</h2><div class="tiles">'+tiles.map(x=>'<button class="tile" onclick="go(\''+x[0]+'\')"><span class="ic">'+x[1]+"</span>"+x[2]+"</button>").join("")+"</div></div>"}
+function vAssets(){return '<div class="card"><h2>'+t("assets")+'</h2><div class="mut">'+t("example")+" · "+t("test")+"</div></div>"+S.assets.map(a=>
+ '<div class="card"><h3>'+a.status+" "+t(a.biz)+'</h3><div class="row"><span>'+t("place")+"</span><b>"+esc(a.place)+'</b></div><div class="row"><span>'+t("size")+"</span><b>"+a.size+" "+t("hectare")+'</b></div><div class="row"><span>'+t("crop")+"</span><b>"+esc(a.crop)+'</b></div><div class="row"><span>'+t("value")+"</span><span style=\"text-align:right\"><b>"+fcfa(a.value)+'</b><div class="eur">'+eur(a.value)+"</div></span></div></div>").join("")}
+function animalCard(key,icon){const a=S.animals[key];return '<div class="card"><h2>'+icon+" "+t(key)+'</h2><div class="big">'+a.count+'</div><div class="mut">🤒 '+a.sick+" "+t("sick")+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'
+ +'<button class="sbtn" onclick="animalAct(\''+key+'\',\'born\')">➕ '+t("born")+'</button><button class="sbtn" onclick="animalAct(\''+key+'\',\'sold\')">💰 '+t("sold")+'</button>'
+ +'<button class="sbtn" onclick="animalAct(\''+key+'\',\'sick\')">🤒 '+t("isSick")+'</button><button class="sbtn" onclick="animalAct(\''+key+'\',\'died\')">🕊️ '+t("died")+"</button></div></div>"}
+function vAnimals(){return animalCard("pigs","🐷")+animalCard("chickens","🐔")
+ +'<div class="card"><h2>🥚 '+t("eggs")+'</h2><div class="big">'+S.animals.eggs+'</div><div class="seg"><button onclick="eggsAct(-1)">−</button><button onclick="eggsAct(1)">+</button></div></div>'}
+function animalAct(k,act){const a=S.animals[k];if(act==="born")a.count++;if(act==="sold"&&a.count>0)a.count--;if(act==="died"&&a.count>0){a.count--;if(a.sick>0)a.sick--}if(act==="sick"&&a.sick<a.count)a.sick++;save();render()}
+function eggsAct(d){S.animals.eggs=Math.max(0,S.animals.eggs+d);save();render()}
+function sanitTotal(x){return x.toilet*(x.toiletPrice||S.sanitToday.toiletPrice)+x.wash*(x.washPrice||S.sanitToday.washPrice)}
+function vSanit(){const s=S.sanitToday;const days=S.sanitDays.concat([{date:dstr(0),toilet:s.toilet,wash:s.wash}]);
+ const max=Math.max(...days.map(sanitTotal),1);const pts=days.map((d,i)=>(20+i*45)+","+(95-sanitTotal(d)/max*80)).join(" ");
+ return '<div class="card"><h2>'+t("sanitTitle")+'</h2>'
+ +"<label>🚽 "+t("toilet")+" — "+t("people")+'</label><input id="sToilet" type="number" inputmode="numeric" value="'+s.toilet+'" oninput="updSanit()">'
+ +"<label>"+t("price")+'</label><input id="sToiletPrice" type="number" inputmode="numeric" value="'+s.toiletPrice+'" oninput="updSanit()">'
+ +"<label>🚿 "+t("wash")+" — "+t("people")+'</label><input id="sWash" type="number" inputmode="numeric" value="'+s.wash+'" oninput="updSanit()">'
+ +"<label>"+t("price")+'</label><input id="sWashPrice" type="number" inputmode="numeric" value="'+s.washPrice+'" oninput="updSanit()">'
+ +'<div class="row" style="margin-top:12px"><span><b>'+t("dayTotal")+'</b></span><span style="text-align:right" id="sTotal"></span></div>'
+ +"<label>"+t("cashCounted")+'</label><input id="sCash" type="number" inputmode="numeric" value="'+(s.cash||"")+'" oninput="updSanit()">'
+ +'<div class="row"><span><b>'+t("diff")+'</b></span><b id="sDiff"></b></div>'
+ +'<button class="btn" style="margin-top:12px" onclick="saveSanit()">'+t("saveDay")+"</button></div>"
+ +'<div class="card"><h2>'+t("last7")+'</h2><svg viewBox="0 0 320 110" style="width:100%"><polyline points="'+pts+'" fill="none" stroke="#1b7a43" stroke-width="4" stroke-linejoin="round"/>'
+ +days.map((d,i)=>'<circle cx="'+(20+i*45)+'" cy="'+(95-sanitTotal(d)/max*80)+'" r="5" fill="#1b7a43"/><text x="'+(20+i*45)+'" y="108" font-size="10" text-anchor="middle" fill="#5c6b62">'+d.date.slice(8)+"."+d.date.slice(5,7)+'.</text>').join("")+"</svg>"
+ +days.map(d=>'<div class="row"><span>'+d.date+'</span><span>🚽 '+d.toilet+" · 🚿 "+d.wash+"</span><b>"+fcfa(sanitTotal(d))+"</b></div>").join("")+"</div>"}
+function readSanit(){return{toilet:+document.getElementById("sToilet").value||0,wash:+document.getElementById("sWash").value||0,toiletPrice:+document.getElementById("sToiletPrice").value||0,washPrice:+document.getElementById("sWashPrice").value||0,cash:+document.getElementById("sCash").value||0}}
+function updSanit(){if(!document.getElementById("sToilet"))return;const s=readSanit();const tot=sanitTotal(s);
+ document.getElementById("sTotal").innerHTML="<b>"+fcfa(tot)+'</b><div class="eur">'+eur(tot)+"</div>";
+ const d=s.cash-tot;const el=document.getElementById("sDiff");el.textContent=s.cash?fcfa(d):"—";el.className=d<0?"neg":"pos"}
+function saveSanit(){S.sanitToday=readSanit();const tot=sanitTotal(S.sanitToday);const id="sanit-"+dstr(0);
+ const ex=S.entries.find(x=>x.id===id);const row={id,date:dstr(0),type:"inc",amount:tot,biz:"sanit",cat:"service",pay:"cash",note:t("toilet")+" "+S.sanitToday.toilet+" · "+t("wash")+" "+S.sanitToday.wash,mine:true};
+ if(ex)Object.assign(ex,row);else S.entries.unshift(row);save();toast(t("saved"));render()}
+function vDebts(){return '<div class="card"><h2>💳 '+t("debts")+"</h2>"+S.debts.map(d=>'<div class="row"><div><b>'+esc(d.who)+'</b><div class="mut">'+(d.dir==="us"?t("owesUs"):t("weOwe"))+" · "+t(d.biz)+'</div></div><div style="text-align:right"><b>'+fcfa(d.amount)+'</b><div class="eur">'+eur(d.amount)+'</div>'+(d.amount>0?'<button class="sbtn" onclick="payDebt(\''+d.id+'\')">'+t("payPart")+"</button>":"✅")+"</div></div>").join("")+"</div>"
+ +'<div class="card"><h2>📦 '+t("stock")+"</h2>"+S.stock.map(k=>'<div class="row"><div><b>'+esc(k.name)+"</b>"+(k.qty<k.min?'<div class="neg"><b>'+t("low")+"</b></div>":"")+'</div><div><button class="sbtn" onclick="stockAct(\''+k.id+'\',-1)">−</button> <b style="font-size:22px">'+k.qty+'</b> <button class="sbtn" onclick="stockAct(\''+k.id+'\',1)">+</button></div></div>').join("")+"</div>"}
+function payDebt(id){const d=S.debts.find(x=>x.id===id);d.amount=Math.max(0,d.amount-5000);save();render()}
+function stockAct(id,d){const k=S.stock.find(x=>x.id===id);k.qty=Math.max(0,k.qty+d);save();render()}
+const PLAN_ST=[["🟢","stDone"],["🟡","stRun"],["🔴","stProb"],["⚪","stNot"],["❓","stUnk"]];
+function vPlans(){return '<div class="card"><h2>'+t("plansTitle")+"</h2></div>"+S.plans.map(p=>'<button class="plan" onclick="cyclePlan(\''+p.id+'\')"><span class="st">'+PLAN_ST[p.st][0]+'</span><span><b>'+esc(p.text)+'</b><div class="mut">'+t(p.biz)+" · "+t(PLAN_ST[p.st][1])+"</div></span></button>").join("")}
+function cyclePlan(id){const p=S.plans.find(x=>x.id===id);p.st=(p.st+1)%5;save();render()}
+function vTransfers(){return '<div class="card"><h2>'+t("transfers")+'</h2><div class="warnbox">'+t("transfersNote")+"</div>"
+ +S.transfers.map(x=>{const rec=Math.round((x.eur-x.fee)*RATE);return '<div class="row"><div><b>'+x.eur+" €</b> − "+x.fee+' €<div class="mut">'+x.date+" · "+t(x.biz)+'</div></div><div style="text-align:right"><b>'+fcfa(rec)+'</b><div class="mut">'+t("received")+"</div></div></div>"}).join("")+"</div>"
+ +'<div class="card"><h2>➕</h2><label>'+t("sentEur")+'</label><input id="trEur" type="number" inputmode="decimal" value="100" oninput="updTransfer()">'
+ +"<label>"+t("fee")+'</label><input id="trFee" type="number" inputmode="decimal" value="5" oninput="updTransfer()">'
+ +"<label>"+t("purpose")+'</label><select id="trBiz">'+BIZ.map(b=>'<option value="'+b+'">'+t(b)+"</option>").join("")+"</select>"
+ +'<p class="big" id="trRec"></p><button class="btn" onclick="addTransfer()">'+t("addTransfer")+"</button></div>"}
+function updTransfer(){if(!document.getElementById("trEur"))return;const e=+document.getElementById("trEur").value||0,f=+document.getElementById("trFee").value||0;
+ document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
+function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
+if(!lang)showLang(); else document.documentElement.lang=lang;
+if(role==="worker")view="add";
+render();
+</script>
+</body>
+</html>
