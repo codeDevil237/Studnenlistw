@@ -7,7 +7,7 @@
 <style>
   *{box-sizing:border-box} body{font-family:system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -5%,rgba(220,38,38,.28),transparent 60%),radial-gradient(900px 500px at 90% -5%,rgba(37,99,235,.30),transparent 60%),linear-gradient(165deg,#050507,#101014 55%,#07070c);margin:0;padding:12px 12px 96px;color:#f5f0e6;min-height:100vh}
   main{max-width:760px;margin:0 auto} .card{background:rgba(18,18,24,.88);border-radius:20px;padding:16px;margin:10px 0;box-shadow:0 10px 34px rgba(0,0,0,.55);border:1px solid rgba(245,240,230,.16)}
-  h1{font-size:22px;margin:4px 0 8px;background:linear-gradient(90deg,#f5f0e6,#ef4444 55%,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent} h2{font-size:21px} textarea,input{width:100%;padding:12px;border:1px solid rgba(245,240,230,.3);border-radius:10px;font-size:16px;font-family:inherit;margin:6px 0;background:#101016;color:#f5f0e6}
+  h1{font-size:22px;margin:4px 0 8px;background:linear-gradient(90deg,#f5f0e6,#ef4444 55%,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent} h2{font-size:21px} textarea,input,select{width:100%;padding:12px;border:1px solid rgba(245,240,230,.3);border-radius:10px;font-size:16px;font-family:inherit;margin:6px 0;background:#101016;color:#f5f0e6}
   button{padding:12px 16px;border:1px solid rgba(245,240,230,.3);border-radius:10px;background:#17171f;color:#f5f0e6;font-size:16px;cursor:pointer;min-height:48px}
   .primary{background:linear-gradient(90deg,#dc2626,#7c2d12 45%,#2563eb);color:#fff;border-color:transparent;font-weight:700;box-shadow:0 4px 18px rgba(220,38,38,.35),0 4px 18px rgba(37,99,235,.25)}
   .row{display:flex;gap:10px;flex-wrap:wrap} .hint{color:#b8b2a6}
@@ -30,6 +30,10 @@
   .rateRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rateRow button{min-height:54px;font-weight:700}
   details{margin-top:10px}summary{cursor:pointer;color:#b8b2a6;padding:8px 0}
   .listRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(245,240,230,.12)}
+  .catChips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+  .catChips button{min-height:40px;padding:6px 12px;border-radius:999px;font-size:14px}
+  .catChips button.active{background:linear-gradient(90deg,#dc2626,#2563eb);color:#fff;border-color:transparent;font-weight:700}
+  .listRow select{width:auto;margin:0;padding:6px;font-size:14px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -39,6 +43,7 @@
 
   <section class="view" id="view-lernen">
     <div id="score"></div>
+    <div id="catFilter" class="catChips"></div>
     <div id="learn"><p class="hint">Noch keine Karten. Geh unten auf „Erstellen“.</p></div>
   </section>
 
@@ -63,6 +68,16 @@
         <label><input type="checkbox" value="fr" checked> Français</label>
         <label><input type="checkbox" value="es" checked> Español</label>
       </div>
+      <p class="hint">Kategorie für neue Karten:</p>
+      <div class="row">
+        <select id="catMode" style="flex:1">
+          <option value="auto-ask" selected>🏷 Automatisch – bei Unsicherheit mich fragen</option>
+          <option value="auto">🏷 Automatisch – Rest „Unsortiert“</option>
+          <option>Medizin</option><option>Spanisch</option><option>Französisch</option>
+          <option>Englisch</option><option>Schule</option><option>Alltag</option>
+        </select>
+        <input id="catCustom" placeholder="oder eigene Kategorie" style="flex:1;margin:0">
+      </div>
       <p><button id="make" class="primary">Karteikarten erstellen</button></p>
     </div>
     <div class="card">
@@ -76,9 +91,11 @@
   <section class="view" id="view-karten">
     <div class="card">
       <h2>🗂 Meine Karten</h2>
+      <p class="hint" id="catStatus"></p>
       <div id="cardList"></div>
       <p class="row" style="margin-top:14px">
         <button id="export">Als Text kopieren</button>
+        <button id="autosort">🏷 Automatisch sortieren</button>
         <button id="refresh">Erklärungen neu laden</button>
         <button id="clear">Alle löschen</button>
       </p>
@@ -110,6 +127,47 @@ const COMMON=new Set("der die das und oder ist sind war waren ein eine einen ein
 let selected=new Set(), cards=JSON.parse(localStorage.getItem("lernkarten")||"[]"), idx=0, flipped=false;
 const save=()=>localStorage.setItem("lernkarten",JSON.stringify(cards));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---- Kategorien: automatisch erkennen, bei Unsicherheit Bobby fragen ----
+const BASE_CATS=["Medizin","Spanisch","Französisch","Englisch","Schule","Alltag","Unsortiert"];
+let activeCat=localStorage.getItem("lernkarten-cat")||"Alle";
+function classify(word,explain=""){
+  const w=word.toLowerCase(), t=(word+" "+explain).toLowerCase();
+  if(/(itis|ose|ämie|pathie|logie|therapie|diagnose|symptom|bronch|alveol|kardio|neuro|gastro|hepat|nephro|pulm|dermat|hyperton|diabetes|insulin|antibiot|bakteri|infektion|entzünd|fieber|schmerz|blutdruck|lungen|niere|leber|magen|darm|knochen|muskel|pflege|patient|klinik|operation|wunde|verband|medikament|impfung|allergie|asthma|krebs|tumor|fraktur|demenz|atemnot|husten|herzinsuffizienz|schlaganfall)/.test(t))return"Medizin";
+  if(/[ñ¡¿]|ción$/.test(w))return"Spanisch";
+  if(/[éèêàçù]|eau$/.test(w))return"Französisch";
+  if(/(prüfung|klausur|hausaufgabe|mathematik|geschichte|geografie|biologie|chemie|physik)/.test(t))return"Schule";
+  if(/th|ing$/.test(w)&&!/ung$/.test(w))return"Englisch";
+  return null;
+}
+function resolveCategory(word,explain=""){
+  const custom=($("catCustom")?.value||"").trim();
+  if(custom)return custom[0].toUpperCase()+custom.slice(1);
+  const mode=$("catMode")?.value||"auto-ask";
+  if(mode!=="auto"&&mode!=="auto-ask")return mode;
+  const guess=classify(word,explain);
+  if(guess)return guess;
+  if(mode==="auto-ask"){
+    const answer=prompt("Kategorie für „"+word+"“? Ich bin unsicher.\nZ. B. Medizin, Spanisch, Französisch, Englisch, Schule, Alltag – oder eigene eingeben. Leer lassen = Unsortiert","");
+    if(answer&&answer.trim()){const a=answer.trim();return a[0].toUpperCase()+a.slice(1);}
+  }
+  return "Unsortiert";
+}
+function allCategories(){
+  return [...new Set([...BASE_CATS,...cards.map(c=>c.category).filter(Boolean)])];
+}
+function renderCatFilter(){
+  const cats=["Alle",...allCategories().filter(cat=>cards.some(c=>(c.category||"Unsortiert")===cat))];
+  if(!cats.includes(activeCat))activeCat="Alle";
+  $("catFilter").innerHTML=cats.map(cat=>{
+    const n=cat==="Alle"?cards.length:cards.filter(c=>(c.category||"Unsortiert")===cat).length;
+    return `<button data-cat="${esc(cat)}" class="${cat===activeCat?"active":""}">${esc(cat)} · ${n}</button>`;
+  }).join("");
+  $("catFilter").querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{
+    activeCat=b.dataset.cat;localStorage.setItem("lernkarten-cat",activeCat);
+    idx=0;flipped=false;render();
+  });
+}
 
 // ---- Schattenpunkte: ehrliches Lernen belohnen, Fehler werden spaetere Beute ----
 const DAY_GOAL=10;
@@ -343,7 +401,8 @@ $("make").onclick=async()=>{
   for(const w of selected){
     if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase()))continue;
     const sentence=($("text").value.split(/(?<=[.!?])\s+/).find(x=>x.toLowerCase().includes(w.toLowerCase()))||"").trim();
-    cards.push({word:w,explain:await explain(w),image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    const expl=await explain(w);
+    cards.push({word:w,explain:expl,category:resolveCategory(w,expl),image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
   }
   save(); idx=0; flipped=false; render(); showView("lernen");
   $("status").textContent="Karten erstellt ✔";
@@ -374,11 +433,13 @@ function linkify(c){
   return imageBlock(c)+html;
 }
 function render(){
-  renderScore();
+  renderScore();renderCatFilter();
   if(!cards.length){$("learn").innerHTML='<p class="hint">Noch keine Karten. Geh unten auf „Erstellen“.</p>';$("cardList").innerHTML='<p class="hint">Noch keine Karten.</p>';return;}
   const now=Date.now();
-  const queue=[...cards].sort((a,b)=>new Date(a.due||0)-new Date(b.due||0));
-  const dueCount=cards.filter(x=>new Date(x.due||0)<=now).length;
+  const pool=activeCat==="Alle"?cards:cards.filter(c=>(c.category||"Unsortiert")===activeCat);
+  if(!pool.length){$("learn").innerHTML='<p class="hint">Keine Karten in „'+esc(activeCat)+'“. Wähle oben eine andere Kategorie.</p>';renderCardList();return;}
+  const queue=[...pool].sort((a,b)=>new Date(a.due||0)-new Date(b.due||0));
+  const dueCount=pool.filter(x=>new Date(x.due||0)<=now).length;
   idx=Math.max(0,Math.min(idx,queue.length-1));
   const c=queue[idx];
   $("learn").innerHTML=`<div class="flash" id="flash">
@@ -386,7 +447,7 @@ function render(){
       <div class="small">${flipped?[(c.context?"📖 Im Text: „"+esc(c.context)+"“":""),(c.translation?"Übersetzung: "+esc(c.translation):"")].filter(Boolean).join("<br>"):"Tippen zum Umdrehen"}</div>
       <div><button type="button" id="speak">🔊 Wort vorlesen</button></div>
     </div>
-    <p class="hint">Karte ${idx+1} von ${cards.length} · <strong>${dueCount} heute fällig</strong>${c.due?" · nächste Wiederholung: "+new Date(c.due).toLocaleDateString("de-DE"):""}</p>
+    <p class="hint">Karte ${idx+1} von ${queue.length}${activeCat!=="Alle"?" in "+esc(activeCat):""} · <strong>${dueCount} heute fällig</strong>${c.due?" · nächste Wiederholung: "+new Date(c.due).toLocaleDateString("de-DE"):""}</p>
     <div class="row">
       <button id="prev">◀ Zurück</button><button id="next">Weiter ▶</button>
     </div>
@@ -421,16 +482,47 @@ function render(){
       return;}
     const j=e.target.closest("[data-jump]");
     if(j){e.preventDefault();const t=cards.findIndex(x=>x.word.toLowerCase()===j.dataset.jump.toLowerCase());
-      if(t>=0){const q=[...cards].sort((a,b)=>new Date(a.due||0)-new Date(b.due||0));idx=q.findIndex(x=>x.word.toLowerCase()===j.dataset.jump.toLowerCase());flipped=true;render();}return;}
+      if(t>=0){activeCat=cards[t].category||"Unsortiert";localStorage.setItem("lernkarten-cat",activeCat);
+        const q=cards.filter(x=>(x.category||"Unsortiert")===activeCat).sort((a,b)=>new Date(a.due||0)-new Date(b.due||0));
+        idx=q.findIndex(x=>x.word.toLowerCase()===j.dataset.jump.toLowerCase());flipped=true;render();}return;}
     flipped=!flipped;render();
   };
-  $("prev").onclick=()=>{idx=(idx-1+cards.length)%cards.length;flipped=false;render();};
-  $("next").onclick=()=>{idx=(idx+1)%cards.length;flipped=false;render();};
+  $("prev").onclick=()=>{idx=(idx-1+queue.length)%queue.length;flipped=false;render();};
+  $("next").onclick=()=>{idx=(idx+1)%queue.length;flipped=false;render();};
   document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{awardPoints(c,+b.dataset.rate);rateCard(c,+b.dataset.rate);save();flipped=false;idx=0;render();});
   $("saveTrans").onclick=()=>{c.translation=$("trans").value;save();flipped=true;render();};
-  $("cardList").innerHTML=cards.length?cards.map((x,i)=>`<div class="listRow"><span><strong>${esc(x.word)}</strong> ${x.known?"✔":""} ${(x.totalFails||0)>=2?"💀":""}</span><button data-del="${i}" style="min-height:38px;padding:6px 12px">Löschen</button></div>`).join(""):'<p class="hint">Noch keine Karten.</p>';
-  $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cards.splice(+b.dataset.del,1);save();render();});
+  renderCardList();
 }
+function renderCardList(){
+  const unsorted=cards.filter(c=>!c.category||c.category==="Unsortiert").length;
+  $("catStatus").textContent=cards.length?(unsorted?unsorted+" Karte(n) noch unsortiert – unten zuordnen oder „Automatisch sortieren“ tippen.":"Alle Karten sind sortiert ✔"):"";
+  $("cardList").innerHTML=cards.length?cards.map((x,i)=>{
+    const cat=x.category||"Unsortiert";
+    const opts=[...allCategories(),"＋ Neue Kategorie…"].map(o=>`<option ${o===cat?"selected":""}>${esc(o)}</option>`).join("");
+    return `<div class="listRow"><span><strong>${esc(x.word)}</strong> ${x.known?"✔":""} ${(x.totalFails||0)>=2?"💀":""}</span>
+    <span style="display:flex;gap:6px"><select data-catfor="${i}">${opts}</select>
+    <button data-del="${i}" style="min-height:38px;padding:6px 12px">Löschen</button></span></div>`;
+  }).join(""):'<p class="hint">Noch keine Karten.</p>';
+  $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cards.splice(+b.dataset.del,1);save();render();});
+  $("cardList").querySelectorAll("[data-catfor]").forEach(sel=>sel.onchange=()=>{
+    const card=cards[+sel.dataset.catfor];
+    if(sel.value.startsWith("＋")){
+      const answer=prompt("Neue Kategorie für „"+card.word+"“ eingeben:","");
+      if(answer&&answer.trim()){const a=answer.trim();card.category=a[0].toUpperCase()+a.slice(1);}
+    }else card.category=sel.value;
+    save();render();
+  });
+}
+$("autosort").onclick=()=>{
+  let sorted=0;
+  for(const c of cards){
+    if(c.category&&c.category!=="Unsortiert")continue;
+    const guess=classify(c.word,c.explain);
+    if(guess){c.category=guess;sorted++;}
+  }
+  save();render();
+  $("catStatus").textContent=sorted?sorted+" Karte(n) automatisch sortiert ✔":"Nichts Neues erkannt – den Rest bitte unten von Hand zuordnen.";
+};
 $("mikaBtn").onclick=async()=>{
   const lines=$("mikaImport").value.split("\n").map(x=>x.trim()).filter(x=>x.includes("|"));
   let added=0;
@@ -439,8 +531,8 @@ $("mikaBtn").onclick=async()=>{
     const w=word.trim(), expl=rest.join("|").trim();
     if(!w||!expl)continue;
     const existing=cards.find(c=>c.word.toLowerCase()===w.toLowerCase());
-    if(existing){existing.explain=expl;if(!existing.image)existing.image=await fetchCardImage(w);}
-    else cards.push({word:w,explain:expl,image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    if(existing){existing.explain=expl;if(!existing.category||existing.category==="Unsortiert")existing.category=resolveCategory(w,expl);if(!existing.image)existing.image=await fetchCardImage(w);}
+    else cards.push({word:w,explain:expl,category:resolveCategory(w,expl),image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
     added++;
   }
   save(); idx=0; flipped=false; render(); if(added)showView("lernen");
@@ -452,7 +544,7 @@ $("demo").onclick=()=>{
   analyze();
 };
 $("export").onclick=async()=>{
-  const t="👑 "+stats.points+" Schattenpunkte · Level: "+levelInfo().name+" · Serie: "+(stats.streak||0)+" Tage\n\n"+cards.map(c=>c.word+"\n"+c.explain+(c.translation?"\n"+c.translation:"")).join("\n\n");
+  const t="👑 "+stats.points+" Schattenpunkte · Level: "+levelInfo().name+" · Serie: "+(stats.streak||0)+" Tage\n\n"+cards.map(c=>c.word+" ["+(c.category||"Unsortiert")+"]\n"+c.explain+(c.translation?"\n"+c.translation:"")).join("\n\n");
   try{await navigator.clipboard.writeText(t);alert("Karten kopiert.");}catch{prompt("Karten kopieren:",t);}
 };
 $("refresh").onclick=async()=>{
