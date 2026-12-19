@@ -112,7 +112,7 @@ code{background:#eef3ef;padding:2px 6px;border-radius:6px;font-size:15px;word-br
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.1.0</span></h1>
+  <h1>Elono Business <span class="eur">2.1.1</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
   <button class="hbtn" id="langBtn" onclick="showLang()">🌐 <span id="langCode"></span></button>
@@ -345,7 +345,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.1.0";
+const APP_VERSION="2.1.1";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -598,6 +598,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.1.1",date:"2026-12-19",fr:"Mise à jour forcée : l'application charge toujours la version la plus récente, même avec un ancien lien.",
+  de:"Update-Zwang: Die App lädt immer die neueste Version, auch bei einem alten Link.",
+  en:"Forced update: the app always loads the newest version, even from an old link."},
  {v:"2.1.0",date:"2026-12-19",fr:"Recettes/dépenses/bénéfice touchables avec détails (7/30 jours, par affaire, catégorie, paiement, par jour) et démo guidée en 12 étapes avec main fantôme et dictée simulée.",
   de:"Einnahmen/Ausgaben/Gewinn antippen mit Insights-Details (7/30 Tage, je Geschäft, Kategorie, Zahlungsart, je Tag) und geführte Demo-Tour in 12 Schritten mit Geisterhand und simuliertem Diktat.",
   en:"Tap income/expenses/profit for insight details (7/30 days, per business, category, payment, per day) and a guided 12-step demo tour with ghost hand and simulated dictation."},
@@ -804,11 +807,45 @@ function showDemoOffer(){if(role!=="master")return;let ov=document.getElementByI
 function closeDemoOffer(start){const ov=document.getElementById("demoOffer");if(ov)ov.remove();if(start)startDemo()}
 window.addEventListener("resize",()=>{if(demo.on){const s=demoSteps()[demo.i];if(s)demoPlace(document.querySelector(s.sel))}});
 
+
+/* ===== Elono Business 2.1.1: Update-Zwang =====
+   Prueft version.json (ohne Cache) und laedt bei neuerer Version automatisch
+   auf ?v=<build> neu. Ehrliche Grenze: Versionen VOR 2.1.1 (1.0.0/2.0.0/2.1.0
+   aus dem Geraete-Cache) haben diese Pruefung noch nicht und koennen auf einem
+   Geraet noch alt angezeigt werden, bis einmal die neue Adresse geladen wurde.
+   Ab 2.1.1 erzwingt die App selbst die neueste Version, egal welcher alte
+   Link geoeffnet wird. Daten in localStorage bleiben erhalten. */
+function semverNewer(a,b){const pa=String(a).split(".").map(x=>parseInt(x,10)||0),pb=String(b).split(".").map(x=>parseInt(x,10)||0);
+ for(let i=0;i<3;i++){if((pa[i]||0)>(pb[i]||0))return true;if((pa[i]||0)<(pb[i]||0))return false}return false}
+const UPD_T={fr:"🔄 Nouvelle version {v} — chargement…",de:"🔄 Neue Version {v} wird geladen…",en:"🔄 New version {v} — loading…"};
+let lastUpdateCheck=0;
+function showUpdateBanner(v){let b=document.getElementById("updBanner");if(b)b.remove();
+ b=document.createElement("div");b.id="updBanner";
+ b.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#14532d;color:#fff;font-size:21px;font-weight:700;text-align:center;padding:18px 14px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.35)";
+ b.textContent=(UPD_T[lang||"fr"]||UPD_T.fr).replace("{v}",v);document.body.appendChild(b)}
+function checkForUpdate(force){const now=Date.now();
+ if(!force&&now-lastUpdateCheck<5*60*1000)return;lastUpdateCheck=now;
+ let done=false;
+ try{
+ fetch("version.json?t="+now,{cache:"no-store"}).then(r=>r&&r.ok?r.json():null).then(info=>{
+  if(done||!info||!info.version||!semverNewer(info.version,APP_VERSION))return;
+  const build=parseInt(info.build,10)||0;
+  const cur=parseInt(new URLSearchParams(location.search).get("v"),10)||0;
+  if(build&&cur>=build)return; /* schon auf Ziel-Build: kein Loop bei altem CDN-Stand */
+  const flag="elono_upd_"+info.version;
+  try{if(sessionStorage.getItem(flag))return;sessionStorage.setItem(flag,"1")}catch(e){}
+  done=true;showUpdateBanner(info.version);
+  setTimeout(()=>{try{const u=new URL(location.href);u.searchParams.set("v",build||now);location.replace(u.toString())}catch(e){}},1400);
+ }).catch(()=>{}); /* offline/Fehler: App laeuft normal weiter */
+ }catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate(false)});
+
 ensureV2();
 if(location.hash.indexOf("#import=")===0){try{pendingCards=parseElonoBlock(decodeURIComponent(location.hash.slice(8)));if(pendingCards.length)view="add"}catch(e){}}
 if(!lang)showLang(); else document.documentElement.lang=lang;
 if(role==="worker")view="add";
 render();
+checkForUpdate(true);
 </script>
 </body>
 </html>
