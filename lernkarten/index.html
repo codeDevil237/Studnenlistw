@@ -34,12 +34,21 @@
   .catChips button{min-height:40px;padding:6px 12px;border-radius:999px;font-size:14px}
   .catChips button.active{background:linear-gradient(90deg,#dc2626,#2563eb);color:#fff;border-color:transparent;font-weight:700}
   .listRow select{width:auto;margin:0;padding:6px;font-size:14px}
+  @keyframes glowPulse{0%,100%{box-shadow:0 0 10px rgba(220,38,38,.7),0 0 18px rgba(37,99,235,.6);filter:brightness(1.15)}
+    50%{box-shadow:0 0 26px rgba(220,38,38,1),0 0 40px rgba(37,99,235,.95);filter:brightness(1.45)}}
+  button.working{animation:glowPulse .9s ease-in-out infinite;pointer-events:none}
+  button.doneFlash{box-shadow:0 0 30px rgba(34,197,94,1);filter:brightness(1.5)}
+  #workToast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:15;
+    background:rgba(14,14,20,.96);border:1px solid rgba(245,240,230,.35);border-radius:16px;padding:12px 14px;
+    box-shadow:0 10px 34px rgba(0,0,0,.6),0 0 22px rgba(220,38,38,.35),0 0 22px rgba(37,99,235,.35);display:none}
+  #workToast .bar{height:14px;margin:8px 0 0}
+  #workText{font-weight:700}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
 <main>
-  <h1>👑 Lernkarten 🐍 <span class="small">v1.5.0</span></h1>
+  <h1>👑 Lernkarten 🐍 <span class="small">v1.5.1</span></h1>
 
   <section class="view" id="view-lernen">
     <div id="score"></div>
@@ -93,8 +102,9 @@
       <h2>🗂 Meine Karten</h2>
       <p class="hint" id="catStatus"></p>
       <div id="cardList"></div>
-      <details><summary>📜 Version &amp; Verlauf (v1.5.0)</summary>
-        <p class="hint">1.5.0 – Kategorien mit Auto-Sortierung, Rückfrage und Kategorie-Lernen<br>
+      <details><summary>📜 Version &amp; Verlauf (v1.5.1)</summary>
+        <p class="hint">1.5.1 – Fortschrittsbalken und leuchtender Knopf beim Erstellen/Importieren<br>
+        1.5.0 – Kategorien mit Auto-Sortierung, Rückfrage und Kategorie-Lernen<br>
         1.4.0 – Drei Ansichten mit unterer Navigation statt langer Seite<br>
         1.3.0 – Wikipedia-Bilder auf der Karten-Rückseite<br>
         1.2.0 – Schattenpunkte: Combo, Comeback-Bonus, Tagesziel, Serie, Level, Boss-Karten<br>
@@ -122,6 +132,7 @@
     </div>
   </div>
 </div>
+<div id="workToast"><span id="workText">⏳ Arbeite …</span><div class="bar"><div id="workBar" style="width:5%"></div></div></div>
 <nav class="tabs">
   <button data-view="lernen">🎴 Lernen</button>
   <button data-view="erstellen">➕ Erstellen</button>
@@ -146,6 +157,25 @@ const $=id=>document.getElementById(id);
 const COMMON=new Set("der die das und oder ist sind war waren ein eine einen einem einer den dem des von zu mit für auf im am an bei nach vor über unter durch als auch nicht sich es er sie wir ihr ich du man wird werden wurde kann können muss müssen soll sollen haben hat hatte sein ihre seinem seinen dieser diese einem beim vom zur zum dass wenn aber noch nur schon sehr mehr wie so da hier dort dann wann wo was wer warum alle jeder jede kein keine mein dein unser euer".split(" "));
 let selected=new Set(), cards=JSON.parse(localStorage.getItem("lernkarten")||"[]"), idx=0, flipped=false;
 const save=()=>localStorage.setItem("lernkarten",JSON.stringify(cards));
+let workTimer=null;
+function setWork(pct,text,btn){
+  const toast=$("workToast");toast.style.display="block";
+  $("workBar").style.width=Math.max(5,Math.min(100,pct))+"%";
+  $("workText").textContent=text;
+  if(btn)btn.classList.add("working");
+  clearTimeout(workTimer);
+}
+function workDone(text,btn){
+  setWork(100,text);
+  if(btn){btn.classList.remove("working");btn.classList.add("doneFlash");
+    setTimeout(()=>btn.classList.remove("doneFlash"),1400);}
+  workTimer=setTimeout(()=>{$("workToast").style.display="none";},3200);
+}
+function workFail(text,btn){
+  setWork(100,text);
+  if(btn)btn.classList.remove("working");
+  workTimer=setTimeout(()=>{$("workToast").style.display="none";},5000);
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // ---- Kategorien: automatisch erkennen, bei Unsicherheit Bobby fragen ----
@@ -279,7 +309,7 @@ function renderScore(){
 
 $("photo").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return;
-  $("status").textContent="Bild ausgewählt ✔ Texterkennung startet …";
+  $("status").textContent="Bild ausgewählt ✔ Texterkennung startet …";setWork(10,"📷 Foto angenommen – Texterkennung startet …");
   const prev=$("preview"); prev.src=URL.createObjectURL(f); prev.style.display="block";
   if(!window.Tesseract){$("status").textContent="Texterkennung konnte nicht geladen werden (Internet nötig). Tipp: In der Fotos-App den Text markieren, kopieren und oben einfügen.";return;}
   try{
@@ -287,13 +317,13 @@ $("photo").addEventListener("change",async e=>{
       workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js",
       corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5",
       langPath:"https://tessdata.projectnaptha.com/4.0.0",
-      logger:m=>{if(m.status==="recognizing text")$("status").textContent="Foto wird gelesen … "+Math.round(m.progress*100)+"%";}
+      logger:m=>{if(m.status==="recognizing text"){const pct=Math.round(m.progress*100);$("status").textContent="Foto wird gelesen … "+pct+"%";setWork(10+pct*0.85,"📷 Foto wird gelesen … "+pct+"%");}}
     });
     const {data}=await worker.recognize(f);
     await worker.terminate();
     $("text").value=data.text.trim();
-    if($("text").value){analyze();}else{$("status").textContent="Kein Text im Bild erkannt. Tipp: näher ran, gerade fotografieren, oder Text in der Fotos-App kopieren und einfügen.";}
-  }catch(err){$("status").textContent="Foto konnte nicht gelesen werden ("+(err.message||err)+"). Tipp: Text in der Fotos-App kopieren und oben einfügen.";}
+    if($("text").value){analyze();}else{workFail("⚠️ Kein Text im Bild erkannt");$("status").textContent="Kein Text im Bild erkannt. Tipp: näher ran, gerade fotografieren, oder Text in der Fotos-App kopieren und einfügen.";}
+  }catch(err){workFail("⚠️ Foto konnte nicht gelesen werden");$("status").textContent="Foto konnte nicht gelesen werden ("+(err.message||err)+"). Tipp: Text in der Fotos-App kopieren und oben einfügen.";}
   e.target.value="";
 });
 
@@ -305,8 +335,10 @@ function analyze(){
     const w=b.dataset.w; selected.has(w)?selected.delete(w):selected.add(w); b.classList.toggle("sel");
   });
   $("status").textContent=words.length+" Wörter gefunden, "+selected.size+" schwierige vorgeschlagen.";
+  if(words.length)workDone("✔ "+words.length+" Wörter gefunden, "+selected.size+" schwierige vorgeschlagen",$("analyze"));
+  else workFail("⚠️ Kein Text erkannt – erst Text einfügen oder Foto wählen",$("analyze"));
 }
-$("analyze").onclick=analyze;
+$("analyze").onclick=()=>{setWork(30,"🔍 Suche Fremdwörter …",$("analyze"));setTimeout(analyze,60);};
 
 const LANG_NAMES={de:"🇩🇪 Deutsch",en:"🇬🇧 English",fr:"🇫🇷 Français",es:"🇪🇸 Español",tr:"🇹🇷 Türkçe",ar:"🇸🇦 العربية"};
 async function wikiSummary(lang,title){
@@ -437,17 +469,21 @@ async function explain(word){
   return parts.join("\n\n");
 }
 $("make").onclick=async()=>{
-  if(!selected.size)return alert("Bitte erst Wörter auswählen.");
+  if(!selected.size)return workFail("⚠️ Bitte erst Wörter auswählen");
   $("status").textContent="Karteikarten werden erstellt …";
-  for(const w of selected){
-    if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase()))continue;
+  const todo=[...selected];let doneCount=0,created=0;
+  setWork(5,"⏳ Auftrag angenommen – erstelle "+todo.length+" Karten …",$("make"));
+  for(const w of todo){
+    setWork(5+doneCount/todo.length*90,"⏳ Karte "+(doneCount+1)+" von "+todo.length+": „"+w+"“ …",$("make"));
+    if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase())){doneCount++;continue;}
     const sentence=($("text").value.split(/(?<=[.!?])\s+/).find(x=>x.toLowerCase().includes(w.toLowerCase()))||"").trim();
     const expl=await explain(w);
     const cat=resolveCategory(w,expl);
     cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    doneCount++;created++;
   }
   save(); idx=0; flipped=false; render(); showView("lernen"); startAsking();
-  $("status").textContent="Karten erstellt ✔";
+  $("status").textContent="Karten erstellt ✔";workDone("✔ "+created+" Karten erstellt – ab ins Lernen!",$("make"));
 };
 
 function imageBlock(c){
@@ -567,8 +603,10 @@ $("autosort").onclick=()=>{
 };
 $("mikaBtn").onclick=async()=>{
   const lines=$("mikaImport").value.split("\n").map(x=>x.trim()).filter(x=>x.includes("|"));
-  let added=0;
+  let added=0,lineNo=0;
+  if(lines.length)setWork(5,"⏳ Auftrag angenommen – importiere "+lines.length+" Karten …",$("mikaBtn"));
   for(const line of lines){
+    lineNo++;setWork(5+lineNo/lines.length*90,"⏳ Importiere Karte "+lineNo+" von "+lines.length+" …",$("mikaBtn"));
     const [word,...rest]=line.split("|");
     const w=word.trim(), expl=rest.join("|").trim();
     if(!w||!expl)continue;
@@ -579,6 +617,8 @@ $("mikaBtn").onclick=async()=>{
   }
   save(); idx=0; flipped=false; render(); if(added)showView("lernen"); startAsking();
   $("status").textContent=added?added+" Karten von Mika importiert ✔":"Keine Karten erkannt. Format: Wort | Erklärung";
+  if(added)workDone("✔ "+added+" Karten importiert!",$("mikaBtn"));
+  else workFail("⚠️ Keine Karten erkannt. Format: Wort | Erklärung",$("mikaBtn"));
   $("mikaImport").value="";
 };
 $("demo").onclick=()=>{
@@ -592,9 +632,11 @@ $("export").onclick=async()=>{
 $("refresh").onclick=async()=>{
   if(!cards.length)return;
   $("status").textContent="Erklärungen werden neu geladen …";
-  for(const c of cards){c.explain=await explain(c.word);if(!c.image)c.image=await fetchCardImage(c.word);}
+  let rn=0;
+  for(const c of cards){rn++;setWork(5+rn/cards.length*90,"⏳ Erklärung "+rn+" von "+cards.length+": „"+c.word+"“ …",$("refresh"));
+    c.explain=await explain(c.word);if(!c.image)c.image=await fetchCardImage(c.word);}
   save(); flipped=false; render();
-  $("status").textContent="Erklärungen aktualisiert ✔";
+  $("status").textContent="Erklärungen aktualisiert ✔";workDone("✔ Erklärungen aktualisiert",$("refresh"));
 };
 $("clear").onclick=()=>{if(confirm("Alle Karten löschen?")){cards=[];save();render();}};
 function showView(name){
