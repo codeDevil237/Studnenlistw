@@ -112,6 +112,13 @@ body.demo-lock main{padding-bottom:calc(30dvh + 130px)}
 .demoOfferBox p{font-size:19px}
 @media (prefers-reduced-motion: reduce){#demoSpot,#demoFinger{transition:none}#demoPulse.go{animation:none}#demoBubble.shake{animation:none}}
 .crow{display:flex;gap:12px;align-items:center}.avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px}.avatar.big{width:64px;height:64px;flex-basis:64px;font-size:24px}
+
+.attcard{border:2px solid #ecd9ae;background:#fffdf6}.attbadge{background:var(--amber);color:#fff;border-radius:999px;padding:2px 10px;font-size:15px;vertical-align:middle}
+.delbtn{color:var(--red);border-color:#f0c9c4;margin-top:10px}.delbtn.small{margin-top:0;padding:6px 10px;min-height:40px}
+#toast #undoBtn{margin-left:10px}
+#toast #undoBtn{background:#ffb020;color:#1c2521;border:none;border-radius:12px;padding:14px 20px;font-size:19px;font-weight:900;cursor:pointer;min-height:56px;white-space:nowrap}
+.emptybox{text-align:center;padding:18px 10px;color:var(--mut);font-weight:600}
+body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .mut{font-size:18px}body.fontbig input,body.fontbig select,body.fontbig textarea{font-size:22px}body.fontbig .btn{font-size:22px}body.fontbig nav button{font-size:15px}
 </style>
 </head>
 <body>
@@ -125,8 +132,9 @@ body.demo-lock main{padding-bottom:calc(30dvh + 130px)}
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.3.0</span></h1>
+  <h1>Elono Business <span class="eur">2.4.0</span></h1>
   <span class="badge" id="testBadge"></span>
+  <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
   <button class="hbtn" id="langBtn" onclick="showLang()">🌐 <span id="langCode"></span></button>
 </header>
@@ -415,7 +423,7 @@ let form={type:"inc",cur:"fcfa",importRows:[]};
 function vAdd(){const mine=S.entries.filter(x=>x.mine&&x.date>=dstr(1));
  return (role==="worker"?'<div class="warnbox">'+t("workerInfo")+"</div>":"")+audioCard()+confirmHTML()
  +'<div class="card"><h2>➕ '+t("add")+'</h2><div class="seg"><button id="segInc" onclick="setType(\'inc\')">⬆ '+t("income")+'</button><button id="segExp" onclick="setType(\'exp\')">⬇ '+t("expense")+"</button></div>"
- +"<label>"+t("amount")+'</label><input id="fAmount" type="number" inputmode="decimal" min="0" placeholder="5000" oninput="updConv()">'
+ +"<label>"+t("amount")+'</label><input id="fAmount" type="text" inputmode="decimal" placeholder="5 000" oninput="fmtAmountInput(this);updConv()">'
  +'<div class="seg" style="margin-top:8px"><button id="curF" onclick="setCur(\'fcfa\')">FCFA</button><button id="curE" onclick="setCur(\'eur\')">Euro €</button></div><p class="eur" id="conv"></p>'
  +"<label>"+t("business")+'</label><select id="fBiz">'+BIZ.map(b=>'<option value="'+b+'">'+bn(b)+"</option>").join("")+"</select>"
  +"<label>"+t("category")+'</label><select id="fCat"></select>'
@@ -513,7 +521,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.3.0";
+const APP_VERSION="2.4.0";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -649,7 +657,7 @@ function confirmHTML(){
  +pendingCards.map((x,i)=>'<div class="card" style="margin:10px 0"><div class="seg">'
   +'<button class="'+(x.type==="inc"?"on-inc":"")+'" onclick="updCard('+i+',\'type\',\'inc\')">⬆ '+t("income")+"</button>"
   +'<button class="'+(x.type==="exp"?"on-exp":"")+'" onclick="updCard('+i+',\'type\',\'exp\')">⬇ '+t("expense")+"</button></div>"
-  +"<label>"+t("amount")+' (FCFA)</label><input type="number" inputmode="numeric" value="'+x.amount+'" onchange="updCard('+i+',\'amount\',this.value)">'
+  +"<label>"+t("amount")+' (FCFA)</label><input type="text" inputmode="numeric" value="'+x.amount+'" oninput="fmtAmountInput(this)" onchange="updCard('+i+',\'amount\',this.value)">'
   +'<div class="eur">'+eur(x.amount)+"</div>"
   +"<label>"+t("business")+'</label><select onchange="updCard('+i+',\'biz\',this.value)">'+BIZ.map(b=>'<option value="'+b+'"'+(b===x.biz?" selected":"")+">"+bn(b)+"</option>").join("")+"</select>"
   +"<label>"+t("category")+'</label><select onchange="updCard('+i+',\'cat\',this.value)">'+Object.keys(t("cats")).map(c=>'<option value="'+c+'"'+(c===x.cat?" selected":"")+">"+t("cats")[c]+"</option>").join("")+"</select>"
@@ -674,7 +682,7 @@ function bridgeImport(){pendingCards=parseElonoBlock(document.getElementById("br
  if(!pendingCards.length)toast("⚠️ ELONO1|…")}
 function receiptCard(){return '<div class="card" id="receiptCard"><h2>'+vt("receipt")+'</h2><div class="warnbox">'+vt("receiptHint")+"</div>"
  +'<input id="rcPhoto" type="file" accept="image/*" onchange="receiptPrev(this)"><div id="rcBox"></div>'
- +"<label>"+t("amount")+' (FCFA)</label><input id="rcAmount" type="number" inputmode="numeric">'
+ +"<label>"+t("amount")+' (FCFA)</label><input id="rcAmount" type="text" inputmode="numeric" oninput="fmtAmountInput(this)">'
  +"<label>"+t("business")+'</label><select id="rcBiz">'+BIZ.map(b=>'<option value="'+b+'">'+bn(b)+"</option>").join("")+"</select>"
  +"<label>"+t("category")+'</label><select id="rcCat">'+Object.keys(t("cats")).map(c=>'<option value="'+c+'">'+t("cats")[c]+"</option>").join("")+"</select>"
  +"<label>"+t("note")+'</label><input id="rcNote">'
@@ -924,6 +932,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.4.0",date:"2026-12-19",fr:"Paquet quotidien : sauvegarde de toutes les données (télécharger/partager/importer avec aperçu), rapport du mois prêt pour WhatsApp, carte « À regarder » sur l'accueil, recherche globale 🔍, grand bouton Annuler après chaque suppression (aussi après rechargement de l'exemple et import de sauvegarde), montants formatés, texte Normal/Grand, aide écran d'accueil. Démo en 13 étapes.",
+  de:"Alltagspaket: Sicherung aller Daten (herunterladen/teilen/einspielen mit Vorschau), Monatsbericht fertig für WhatsApp, Karte „Braucht Aufmerksamkeit“ auf Start, globale Suche 🔍, großer Rückgängig-Knopf nach jedem Löschen (auch nach Beispieldaten neu laden und Sicherung einspielen), Beträge mit Tausenderpunkten, Schrift Normal/Groß, Startbildschirm-Hilfe. Demo jetzt 13 Schritte.",
+  en:"Everyday package: backup of all data (download/share/import with preview), monthly report ready for WhatsApp, “Needs attention” card on Home, global search 🔍, big Undo button after every deletion (also after reloading example data and importing a backup), amounts with thousand separators, Normal/Large text, home-screen help. Demo now 13 steps."},
  {v:"2.3.0",date:"2026-12-19",fr:"Exemple complet et cohérent comme une vraie affaire : semaine, mois et année avec dates partout, sanitaire jour par jour, animaux avec historique, saisons, dettes, stock, tâches, contacts, envois et coûts récurrents. Démo adaptée avec les vrais chiffres d'exemple, 11 étapes.",
   de:"Rundes, stimmiges Beispiel wie ein richtiges Geschäft: Woche, Monat und Jahr mit Datum überall, Sanitär tagesgenau, Tiere mit Verlauf, Saisons, Schulden, Lager, Aufgaben, Kontakte, Geldsendungen und wiederkehrende Kosten. Demo mit den echten Beispielzahlen abgestimmt, 11 Schritte.",
   en:"Complete, coherent example like a real business: week, month and year with dates everywhere, daily sanitation, animal history, seasons, debts, stock, tasks, contacts, transfers and recurring costs. Demo matched to the real example numbers, 11 steps."},
@@ -960,7 +971,7 @@ function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
 const V21T={
-fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 11 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
+fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 13 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
 insInc:"⬆ Recettes — détails",insExp:"⬇ Dépenses — détails",insProfit:"💰 Bénéfice — détails",d7:"7 jours",d30:"30 jours",dAll:"Tout",byBiz:"Par affaire (toucher = ouvrir)",byCat:"Par catégorie",byPay:"Par paiement",perDay:"Par jour",largest:"Plus gros montants",allEntries:"Toutes les entrées (toucher = détail)",vsPrev:"par rapport à la période avant",margin:"Marge",entryDetail:"Détail de l'entrée",date:"Date",clearFilter:"✖ Toutes les affaires",demoSentence:"Aujourd'hui nourriture achetée 20000 espèces",demoConfirm:"L'application a compris ! Vérifiez la carte, puis touchez Enregistrer.",demoSavedSim:"En vrai, ce serait enregistré maintenant. Dans la démo : rien n'est enregistré.",
 s1:"Bienvenue chez Elono Business ! En haut, vous pouvez changer la langue à tout moment.",
 s2:"Voici toutes les recettes. Touchez dessus pour voir plus.",
@@ -977,7 +988,7 @@ s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : tou
 sApple:"🍎 Apple / iPhone : importer un contact — Contacts, toucher la personne, « Partager le contact », « Enregistrer dans Fichiers », puis ici choisir le fichier. L'explication vous guide pas à pas.",
 sAndroid:"🤖 Android : importer des contacts — le répertoire s'ouvre, cochez les personnes, touchez Importer. Seules les personnes choisies arrivent dans l'application.",
 demoAndroidT:"🤖 Android — répertoire (exemple)",demoAndroidDone:"Facile ! En vrai, seules les personnes cochées arrivent. Dans la démo : rien n'est enregistré."},
-de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 11 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
+de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 13 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
 insInc:"⬆ Einnahmen – Details",insExp:"⬇ Ausgaben – Details",insProfit:"💰 Gewinn – Details",d7:"7 Tage",d30:"30 Tage",dAll:"Alles",byBiz:"Je Geschäft (antippen = öffnen)",byCat:"Je Kategorie",byPay:"Je Zahlungsart",perDay:"Je Tag",largest:"Größte Posten",allEntries:"Alle Einträge (antippen = Details)",vsPrev:"gegenüber dem Zeitraum davor",margin:"Marge",entryDetail:"Eintrag-Details",date:"Datum",clearFilter:"✖ Alle Geschäfte",demoSentence:"Heute Futter gekauft 20000 bar",demoConfirm:"Die App hat es verstanden! Karte prüfen, dann Speichern antippen.",demoSavedSim:"In echt wäre jetzt gespeichert. In der Demo: nichts gespeichert.",
 s1:"Willkommen bei Elono Business! Oben kannst du jederzeit die Sprache wechseln.",
 s2:"Das sind alle Einnahmen. Tippe darauf, um mehr zu sehen.",
@@ -994,7 +1005,7 @@ s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen un
 sApple:"🍎 Apple / iPhone: Kontakt importieren – Kontakte öffnen, Person antippen, „Kontakt teilen“, „In Dateien sichern“, dann hier die Datei auswählen. Die Anleitung führt dich Schritt für Schritt.",
 sAndroid:"🤖 Android: Kontakte importieren – Telefonbuch öffnet sich, Personen anhaken, Importieren antippen. Nur Ausgewählte kommen in die App.",
 demoAndroidT:"🤖 Android – Telefonbuch (Beispiel)",demoAndroidDone:"So einfach! In echt kommen nur die Angehakten rein. In der Demo: nichts gespeichert."},
-en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 11 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
+en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 13 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
 insInc:"⬆ Income — details",insExp:"⬇ Expenses — details",insProfit:"💰 Profit — details",d7:"7 days",d30:"30 days",dAll:"All",byBiz:"Per business (tap = open)",byCat:"Per category",byPay:"Per payment",perDay:"Per day",largest:"Largest items",allEntries:"All entries (tap = details)",vsPrev:"compared with the period before",margin:"Margin",entryDetail:"Entry details",date:"Date",clearFilter:"✖ All businesses",demoSentence:"Bought feed today 20000 cash",demoConfirm:"The app understood! Check the card, then tap Save.",demoSavedSim:"In real life it would save now. In the demo: nothing is saved.",
 s1:"Welcome to Elono Business! At the top you can change the language anytime.",
 s2:"This is all the income. Tap it to see more.",
@@ -1584,6 +1595,495 @@ function demoSteps(){
  {sel:"#demoAndroidCard",prepare:()=>{go("contacts");demoMockAndroid=true;render()},text:wt("sAndroid"),delay:12000,onShow:demoAndroidStep},
  {sel:"#cardProfit",prepare:()=>{homePeriod="month";insPeriod="month";go("home")},text:pt("demoEnd")}];
 }
+
+
+/* ===== Elono Business 2.4.0: Alltagspaket =====
+   Sicherung, Monatsbericht, Faellig-Karte, globale Suche, Rueckgaengig
+   bei jedem Loeschen (Snapshot = exakter Vorzustand), Politur. */
+const V24T={
+fr:{attention:"⚠️ À regarder",attTaskOver:"Tâche en retard",attTaskSoon:"Tâche bientôt due",attDebtOver:"Dette en retard",attRecur:"Coût récurrent bientôt dû",attStock:"Stock bas",attSick:"Animal malade",dueOn:"échéance",inDays:"dans {n} jours",today:"aujourd'hui",tomorrow:"demain",daysAgo:"il y a {n} jours",
+report:"📋 Rapport du mois",reportHint:"Résumé prêt pour WhatsApp — chiffres du mois choisi.",thisMonth:"Ce mois",lastMonth:"Mois passé",copy:"📋 Copier",copied:"✅ Copié !",shareWa:"💬 Partager (WhatsApp)",close:"Fermer",repTitle:"📋 Elono Business — rapport {month}",repTotal:"Total",repSanit:"🚿 Sanitaire",repAnimals:"🐷🐔 Animaux",repDebts:"💳 Dettes ouvertes",repTasks:"📋 Tâches importantes",repTransfers:"💶 Envois d'Allemagne (pas un bénéfice)",repNone:"— rien —",customers:"clients",now:"maintenant",sickWord:"malades",eventsWord:"événements ce mois",eggsWord:"œufs ce mois",
+backup:"💾 Sauvegarde",backupHint:"Toutes les données dans un fichier. Gardez le fichier en lieu sûr : il contient tous les chiffres.",backupDl:"⬇️ Télécharger la sauvegarde",backupShare:"📤 Partager la sauvegarde",backupImport:"📂 Importer une sauvegarde",backupPreview:"Sauvegarde du {date} : {entries} entrées, {biz} affaires, {contacts} contacts, {tasks} tâches.",backupWarn:"Attention : les données actuelles de cet appareil seront remplacées. Une copie d'urgence de l'état actuel est gardée, et « Annuler » reste possible.",backupApply:"✅ Oui, importer",backupDone:"✅ Sauvegarde importée",backupBad:"⚠️ Ce fichier n'est pas une sauvegarde Elono.",backupUndo:"↩️ Revenir à l'état avant la dernière sauvegarde importée",backupNone:"Aucune copie d'urgence pour le moment.",
+search:"🔍 Rechercher",searchPh:"Nom, affaire, note, montant…",searchHint:"Au moins 2 lettres.",searchNone:"Rien trouvé pour « {q} ». Essayez un autre mot.",gBiz:"💼 Affaires",gEntries:"🧾 Entrées",gContacts:"👥 Contacts",gTasks:"📋 Tâches",gDebts:"💳 Dettes",gStock:"📦 Stock",gAnimals:"🐷🐔 Animaux & terre",
+deleted:"🗑️ Supprimé",undo:"↩️ Annuler",undone:"✅ Restauré !",del:"🗑️ Supprimer",delEntry:"Supprimer cette entrée",delTask:"Supprimer cette tâche",delContact:"Supprimer ce contact",delDebt:"Supprimer cette dette",delStock:"Supprimer cet article",delEvent:"Supprimer cet événement",delTransfer:"Supprimer cet envoi",delReceipt:"Supprimer ce reçu",reloaded:"🔄 Exemple rechargé",
+emptyTasks:"Aucune tâche pour le moment. Ajoutez la première ci-dessous. 👇",emptyDebts:"Aucune dette. Tout est réglé. ✅",emptyStock:"Le stock est vide.",emptyContacts:"Aucun contact pour le moment. Ajoutez une personne ci-dessous ou importez du répertoire. 👇",emptyReceipts:"Aucun reçu pour le moment. Photographiez le premier reçu ci-dessus. 📸",emptyTransfers:"Aucun envoi pour le moment.",emptyEntries:"Aucune entrée ici pour le moment.",
+settings:"⚙️ Réglages",fontSize:"Taille du texte",fontNormal:"Normal",fontBig:"Grand",homeScreen:"📱 Mettre Elono sur l'écran d'accueil",homeIos:"🍎 iPhone : ouvrir dans Safari → bouton Partager (carré avec flèche) → « Sur l'écran d'accueil » → Ajouter.",homeAndroid:"🤖 Android : ouvrir dans Chrome → menu ⋮ → « Ajouter à l'écran d'accueil » → Ajouter.",todayBtn:"📅 Aujourd'hui",
+demoAttention:"Nouveau : la carte « À regarder » montre ce qui presse — tâches en retard, dettes, stock bas, animal malade. Touchez une ligne pour y aller directement.",
+demoTools:"Dans « Plus » : le rapport du mois pour WhatsApp et la sauvegarde de toutes les données. Et partout où vous supprimez quelque chose, un grand bouton « Annuler » vous laisse tout restaurer."},
+de:{attention:"⚠️ Braucht Aufmerksamkeit",attTaskOver:"Aufgabe überfällig",attTaskSoon:"Aufgabe bald fällig",attDebtOver:"Schuld überfällig",attRecur:"Wiederkehrende Kosten bald fällig",attStock:"Lager niedrig",attSick:"Krankes Tier",dueOn:"fällig",inDays:"in {n} Tagen",today:"heute",tomorrow:"morgen",daysAgo:"vor {n} Tagen",
+report:"📋 Monatsbericht",reportHint:"Fertige Zusammenfassung für WhatsApp – Zahlen des gewählten Monats.",thisMonth:"Dieser Monat",lastMonth:"Letzter Monat",copy:"📋 Kopieren",copied:"✅ Kopiert!",shareWa:"💬 Teilen (WhatsApp)",close:"Schließen",repTitle:"📋 Elono Business – Bericht {month}",repTotal:"Gesamt",repSanit:"🚿 Sanitär",repAnimals:"🐷🐔 Tiere",repDebts:"💳 Offene Schulden",repTasks:"📋 Wichtige Aufgaben",repTransfers:"💶 Geld aus Deutschland (kein Gewinn)",repNone:"— nichts —",customers:"Kunden",now:"jetzt",sickWord:"krank",eventsWord:"Ereignisse diesen Monat",eggsWord:"Eier diesen Monat",
+backup:"💾 Sicherung",backupHint:"Alle Daten in einer Datei. Datei sicher aufbewahren: Sie enthält alle Zahlen.",backupDl:"⬇️ Sicherung herunterladen",backupShare:"📤 Sicherung teilen",backupImport:"📂 Sicherung einspielen",backupPreview:"Sicherung vom {date}: {entries} Einträge, {biz} Geschäfte, {contacts} Kontakte, {tasks} Aufgaben.",backupWarn:"Achtung: Die aktuellen Daten auf diesem Gerät werden ersetzt. Eine Notfall-Kopie des aktuellen Stands wird behalten, und Rückgängig bleibt möglich.",backupApply:"✅ Ja, einspielen",backupDone:"✅ Sicherung eingespielt",backupBad:"⚠️ Diese Datei ist keine Elono-Sicherung.",backupUndo:"↩️ Zurück zum Stand vor der letzten eingespielten Sicherung",backupNone:"Noch keine Notfall-Kopie vorhanden.",
+search:"🔍 Suche",searchPh:"Name, Geschäft, Notiz, Betrag…",searchHint:"Mindestens 2 Zeichen.",searchNone:"Nichts gefunden für „{q}“. Versuch ein anderes Wort.",gBiz:"💼 Geschäfte",gEntries:"🧾 Einträge",gContacts:"👥 Kontakte",gTasks:"📋 Aufgaben",gDebts:"💳 Schulden",gStock:"📦 Lager",gAnimals:"🐷🐔 Tiere & Land",
+deleted:"🗑️ Gelöscht",undo:"↩️ Rückgängig",undone:"✅ Wiederhergestellt!",del:"🗑️ Löschen",delEntry:"Diesen Eintrag löschen",delTask:"Diese Aufgabe löschen",delContact:"Diesen Kontakt löschen",delDebt:"Diese Schuld löschen",delStock:"Diesen Artikel löschen",delEvent:"Dieses Ereignis löschen",delTransfer:"Diese Sendung löschen",delReceipt:"Diesen Beleg löschen",reloaded:"🔄 Beispieldaten neu geladen",
+emptyTasks:"Noch keine Aufgaben. Leg unten die erste an. 👇",emptyDebts:"Keine Schulden. Alles beglichen. ✅",emptyStock:"Das Lager ist leer.",emptyContacts:"Noch keine Kontakte. Füg unten eine Person hinzu oder importiere aus dem Telefonbuch. 👇",emptyReceipts:"Noch keine Belege. Fotografiere oben den ersten Beleg. 📸",emptyTransfers:"Noch keine Geldsendungen.",emptyEntries:"Hier noch keine Einträge.",
+settings:"⚙️ Einstellungen",fontSize:"Schriftgröße",fontNormal:"Normal",fontBig:"Groß",homeScreen:"📱 Elono auf den Startbildschirm",homeIos:"🍎 iPhone: In Safari öffnen → Teilen-Knopf (Quadrat mit Pfeil) → „Zum Home-Bildschirm“ → Hinzufügen.",homeAndroid:"🤖 Android: In Chrome öffnen → Menü ⋮ → „Zum Startbildschirm hinzufügen“ → Hinzufügen.",todayBtn:"📅 Heute",
+demoAttention:"Neu: Die Karte „Braucht Aufmerksamkeit“ zeigt, was ansteht – überfällige Aufgaben, Schulden, niedriges Lager, krankes Tier. Zeile antippen springt direkt hin.",
+demoTools:"Unter „Mehr“: Monatsbericht für WhatsApp und Sicherung aller Daten. Und überall, wo du etwas löschst, gibt es einen großen Rückgängig-Knopf, der alles wiederherstellt."},
+en:{attention:"⚠️ Needs attention",attTaskOver:"Task overdue",attTaskSoon:"Task due soon",attDebtOver:"Debt overdue",attRecur:"Recurring cost due soon",attStock:"Stock low",attSick:"Sick animal",dueOn:"due",inDays:"in {n} days",today:"today",tomorrow:"tomorrow",daysAgo:"{n} days ago",
+report:"📋 Monthly report",reportHint:"Ready-made summary for WhatsApp — numbers of the chosen month.",thisMonth:"This month",lastMonth:"Last month",copy:"📋 Copy",copied:"✅ Copied!",shareWa:"💬 Share (WhatsApp)",close:"Close",repTitle:"📋 Elono Business — report {month}",repTotal:"Total",repSanit:"🚿 Sanitation",repAnimals:"🐷🐔 Animals",repDebts:"💳 Open debts",repTasks:"📋 Important tasks",repTransfers:"💶 Money from Germany (not profit)",repNone:"— nothing —",customers:"customers",now:"now",sickWord:"sick",eventsWord:"events this month",eggsWord:"eggs this month",
+backup:"💾 Backup",backupHint:"All data in one file. Keep the file safe: it contains all the numbers.",backupDl:"⬇️ Download backup",backupShare:"📤 Share backup",backupImport:"📂 Import a backup",backupPreview:"Backup from {date}: {entries} entries, {biz} businesses, {contacts} contacts, {tasks} tasks.",backupWarn:"Warning: the current data on this device will be replaced. An emergency copy of the current state is kept, and Undo stays possible.",backupApply:"✅ Yes, import",backupDone:"✅ Backup imported",backupBad:"⚠️ This file is not an Elono backup.",backupUndo:"↩️ Back to the state before the last imported backup",backupNone:"No emergency copy yet.",
+search:"🔍 Search",searchPh:"Name, business, note, amount…",searchHint:"At least 2 characters.",searchNone:"Nothing found for “{q}”. Try another word.",gBiz:"💼 Businesses",gEntries:"🧾 Entries",gContacts:"👥 Contacts",gTasks:"📋 Tasks",gDebts:"💳 Debts",gStock:"📦 Stock",gAnimals:"🐷🐔 Animals & land",
+deleted:"🗑️ Deleted",undo:"↩️ Undo",undone:"✅ Restored!",del:"🗑️ Delete",delEntry:"Delete this entry",delTask:"Delete this task",delContact:"Delete this contact",delDebt:"Delete this debt",delStock:"Delete this item",delEvent:"Delete this event",delTransfer:"Delete this transfer",delReceipt:"Delete this receipt",reloaded:"🔄 Example data reloaded",
+emptyTasks:"No tasks yet. Add the first one below. 👇",emptyDebts:"No debts. All settled. ✅",emptyStock:"Stock is empty.",emptyContacts:"No contacts yet. Add a person below or import from the phone book. 👇",emptyReceipts:"No receipts yet. Photograph the first receipt above. 📸",emptyTransfers:"No money transfers yet.",emptyEntries:"No entries here yet.",
+settings:"⚙️ Settings",fontSize:"Text size",fontNormal:"Normal",fontBig:"Large",homeScreen:"📱 Put Elono on the home screen",homeIos:"🍎 iPhone: open in Safari → Share button (square with arrow) → “Add to Home Screen” → Add.",homeAndroid:"🤖 Android: open in Chrome → menu ⋮ → “Add to Home screen” → Add.",todayBtn:"📅 Today",
+demoAttention:"New: the “Needs attention” card shows what is pending — overdue tasks, debts, low stock, a sick animal. Tap a line to jump straight there.",
+demoTools:"Under “More”: the monthly report for WhatsApp and a backup of all data. And wherever you delete something, a big Undo button restores everything."}};
+function at(k){return (V24T[lang||"fr"]||V24T.fr)[k]||k}
+function aText(k,vars){let s=at(k);Object.entries(vars||{}).forEach(([a,b])=>s=s.split("{"+a+"}").join(b));return s}
+function emptyHTML(msg){return '<div class="emptybox"><div style="font-size:34px">🌱</div><p>'+esc(msg)+"</p></div>"}
+function delBtn(kind,id,label){return '<button class="sbtn delbtn" onclick="deleteItem(\''+kind+"','"+id+'\')">'+esc(label||at("del"))+"</button>"}
+
+/* --- Rueckgaengig: Snapshot des exakten Vorzustands --- */
+let undoState=null,undoTimer=null;
+function toastUndo(msg){
+ const el=document.getElementById("toast");
+ el.innerHTML="<span>"+esc(msg)+'</span> <button id="undoBtn" onclick="doUndo()">'+at("undo")+"</button>";
+ el.style.display="block";
+ clearTimeout(undoTimer);
+ undoTimer=setTimeout(()=>{el.style.display="none";undoState=null},10000);
+}
+function armUndo(msg){undoState=JSON.parse(JSON.stringify(S));return msg}
+function doUndo(){
+ if(!undoState)return;
+ S=undoState;undoState=null;clearTimeout(undoTimer);
+ document.getElementById("toast").style.display="none";
+ ensureV2();save();render();toast(at("undone"));
+}
+function deleteItem(kind,id){
+ if(role!=="master"&&kind!=="receipt")return;
+ armUndo();
+ if(kind==="entry"){S.entries=S.entries.filter(x=>x.id!==id);if(view==="entry")view=entryBack||"home"}
+ else if(kind==="task"){S.tasks=S.tasks.filter(x=>x.id!==id);S.plans=(S.plans||[]).filter(x=>x.id!==id)}
+ else if(kind==="contact"){S.contacts=S.contacts.filter(x=>x.id!==id);if(view==="contact")view="contacts"}
+ else if(kind==="debt"){S.debts=S.debts.filter(x=>x.id!==id)}
+ else if(kind==="stock"){S.stock=S.stock.filter(x=>x.id!==id)}
+ else if(kind==="transfer"){S.transfers=S.transfers.filter(x=>x.id!==id)}
+ else if(kind==="receipt"){S.receipts.splice(+id,1)}
+ else if(kind==="animalEvent"){
+  const ev=(S.animalEvents||[]).find(x=>x.id===id);
+  if(ev){const a=S.animals[ev.species];
+   if(ev.type==="born"||ev.type==="bought")a.count=Math.max(0,a.count-ev.qty);
+   if(ev.type==="sold"||ev.type==="died"||ev.type==="slaughtered")a.count+=ev.qty;
+   if(ev.type==="sick")a.sick=Math.max(0,a.sick-ev.qty);
+   S.animalEvents=S.animalEvents.filter(x=>x.id!==id)}}
+ save();render();toastUndo(at("deleted"));
+}
+function reloadExample(){
+ if(confirm(pt("reloadWarn"))){armUndo();S=seed();save();
+  homePeriod="month";insPeriod="month";sanitPeriod="month";animalPeriod="month";
+  go("home");toastUndo(at("reloaded"))}
+}
+
+/* --- Schriftgroesse --- */
+function applyFontPref(){
+ const big=localStorage.getItem("elono_font")==="big";
+ document.body.classList.toggle("fontbig",big);
+ const sb=document.getElementById("searchBtn");
+ if(sb)sb.style.display=role==="master"?"":"none";
+}
+function setFontSize(v){localStorage.setItem("elono_font",v);applyFontPref();render()}
+const render24Base=render;
+render=function(){render24Base();applyFontPref()};
+
+/* --- Betrag mit Tausenderpunkten --- */
+function parseAmount(v){
+ let s=String(v||"").replace(/[\s']/g,"");
+ if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");
+ else if(s.includes(","))s=s.replace(",",".");
+ else if((s.match(/\./g)||[]).length>1)s=s.replace(/\./g,"");
+ return parseFloat(s)||0;
+}
+function fmtAmountInput(el){
+ const raw=el.value.replace(/[^\d.,]/g,"");
+ const dec=raw.includes(",")?",":(raw.includes(".")&&raw.split(".").pop().length<=2&&raw.split(".").length===2?".":"");
+ let int=raw,frac="";
+ if(dec){const p=raw.split(dec);int=p[0];frac=p.slice(1).join("").slice(0,2)}
+ int=int.replace(/\D/g,"").replace(/\B(?=(\d{3})+(?!\d))/g," ");
+ el.value=int+(dec?dec+frac:"");
+}
+function updConv(){const el=document.getElementById("fAmount");if(!el)return;
+ const v=parseAmount(el.value),c=document.getElementById("conv");
+ if(c)c.textContent=v?(form.cur==="fcfa"?eur(v):"= "+fcfa(v*RATE)):""}
+function saveEntry(){const v=parseAmount(document.getElementById("fAmount").value);
+ if(v<=0){toast("⚠️ "+t("amount"));return}
+ const amount=form.cur==="eur"?Math.round(v*RATE):Math.round(v);
+ S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:form.type,amount,biz:document.getElementById("fBiz").value,cat:document.getElementById("fCat").value,pay:document.getElementById("fPay").value,note:document.getElementById("fNote").value,mine:true});
+ save();toast(t("saved"));if(role==="master")go("home");else render()}
+function updCard(i,f,v){if(f==="amount")v=Math.round(parseAmount(v));pendingCards[i][f]=v;if(f==="type")render()}
+function saveReceipt(){const amount=Math.round(parseAmount(document.getElementById("rcAmount").value));
+ const note="🧾 "+(document.getElementById("rcNote").value||vt("receipt"));
+ if(amount>0)S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:"exp",amount,biz:document.getElementById("rcBiz").value,cat:document.getElementById("rcCat").value,pay:"cash",note,mine:true});
+ S.receipts.unshift({id:"rc"+Date.now(),date:dstr(0),note,photo:receiptPhoto&&receiptPhoto.length<600000?receiptPhoto:""});
+ receiptPhoto="";save();toast(t("saved"));render()}
+
+/* --- Faellig-Karte --- */
+function dayDiff(iso){return Math.round((parseISO(iso)-parseISO(dstr(0)))/86400000)}
+function dueLabel(iso){const d=dayDiff(iso);
+ if(d<0)return pt("overdue")+" ("+aText("daysAgo",{n:-d})+")";
+ if(d===0)return at("today");if(d===1)return at("tomorrow");
+ return aText("inDays",{n:d})}
+function attentionItems(){
+ const items=[];
+ (S.tasks||[]).filter(p=>p.st!==0&&p.due&&dayDiff(p.due)<=3)
+  .sort((a,b)=>a.due<b.due?-1:1).forEach(p=>items.push({icon:dayDiff(p.due)<0?"🔴":"🟡",
+   text:(dayDiff(p.due)<0?at("attTaskOver"):at("attTaskSoon"))+": "+p.text+" · "+dueLabel(p.due),go:"plans"}));
+ (S.debts||[]).filter(d=>d.amount>0&&d.due&&dayDiff(d.due)<0)
+  .sort((a,b)=>a.due<b.due?-1:1).forEach(d=>items.push({icon:"💳",
+   text:at("attDebtOver")+": "+d.who+" · "+fcfa(d.amount)+" · "+dueLabel(d.due),go:"debts"}));
+ (S.recurring||[]).filter(r=>r.nextDue&&dayDiff(r.nextDue)<=7)
+  .sort((a,b)=>a.nextDue<b.nextDue?-1:1).forEach(r=>items.push({icon:"🔁",
+   text:at("attRecur")+": "+r.label+" · "+fcfa(r.amount)+" · "+dueLabel(r.nextDue),go:"more"}));
+ (S.stock||[]).filter(k=>k.qty<k.min).forEach(k=>items.push({icon:"📦",
+   text:at("attStock")+": "+k.name+" ("+k.qty+" / "+k.min+")",go:"debts"}));
+ ["pigs","chickens"].forEach(sp=>{const n=(S.animals[sp]||{}).sick||0;
+  if(n>0)items.push({icon:"🤒",text:at("attSick")+": "+n+" × "+t(sp),go:"animals"})});
+ return items;
+}
+function attentionCardHTML(){
+ const items=attentionItems();if(!items.length)return"";
+ return '<div class="card attcard" id="attentionCard"><h2>'+at("attention")
+  +' <span class="attbadge">'+items.length+"</span></h2>"
+  +items.map(x=>'<div class="row clickable" onclick="go(\''+x.go+'\')"><span>'+x.icon+" "+esc(x.text)+'</span><b>›</b></div>').join("")+"</div>";
+}
+function vHome(){
+ const range=periodRange(homePeriod,0),list=entriesIn(range),a=sums(list);
+ const maxP=Math.max(...BIZ.map(b=>Math.abs(sums(list.filter(x=>x.biz===b)).p)),1);
+ const recent=S.entries.slice().sort((x,y)=>y.date<x.date?-1:y.date>x.date?1:0).slice(0,5);
+ return '<button class="btn warn" id="demoBtnHome" onclick="startDemo()">'+wt("demoBtn")+'</button><div style="height:14px"></div>'+micCard()
+ +'<div class="card" id="periodCard"><h2>📅 '+periodLabel(homePeriod,range)+"</h2>"+periodSwitch(homePeriod,"setHomePeriod","homePeriodSwitch")+"</div>"
+ +attentionCardHTML()
+ +'<div class="card clickcard" id="cardProfit" onclick="openInsights(\'profit\')"><h2>'+t("profit")+" · "+periodLabel(homePeriod,range)+"</h2>"+money(a.p)
+ +'<div class="mut">'+t("income")+": "+fcfa(a.i)+" · "+t("expense")+": "+fcfa(a.e)+"</div>"+compareHTML(homePeriod,a.p,null,"profit")+'<div class="detailhint">'+wt("detailsTap")+"</div></div>"
+ +'<div class="grid2"><div class="card clickcard" id="cardIncome" onclick="openInsights(\'inc\')"><h3 class="pos">⬆ '+t("income")+" · "+pt(homePeriod)+"</h3>"+money(a.i)+compareHTML(homePeriod,a.i,null,"inc")+'<div class="detailhint">'+wt("detailsTap")+'</div></div>'
+ +'<div class="card clickcard" id="cardExpense" onclick="openInsights(\'exp\')"><h3 class="neg">⬇ '+t("expense")+" · "+pt(homePeriod)+"</h3>"+money(a.e)+compareHTML(homePeriod,a.e,null,"exp")+'<div class="detailhint">'+wt("detailsTap")+"</div></div></div>"
+ +'<div class="card" style="margin-top:14px"><h2>'+t("perBiz")+" · "+periodLabel(homePeriod,range)+"</h2>"+BIZ.map(b=>{const s=sums(list.filter(x=>x.biz===b));
+   return '<div class="row clickable" onclick="openBiz(\''+b+'\')"><div style="flex:1"><b>'+bn(b)+' ›</b><div class="bar"><i class="'+(s.p<0?"negbar":"")+'" style="width:'+Math.round(Math.abs(s.p)/maxP*100)+'%"></i></div><div class="mut">'+t("income")+" "+fcfa(s.i)+" · "+t("expense")+" "+fcfa(s.e)+'</div></div><div style="text-align:right"><b class="'+(s.p>=0?"pos":"neg")+'">'+fcfa(s.p)+'</b><div class="eur">'+eur(s.p)+"</div></div></div>"}).join("")+"</div>"
+ +'<button class="btn sec" id="reportBtnHome" onclick="openReport()">'+at("report")+"</button><div style=\"height:14px\"></div>"
+ +'<div class="card"><h2>'+t("openDebts")+" · "+pt("openNow")+"</h2>"+money((S.debts||[]).reduce((n,d)=>n+d.amount,0))+"</div>"
+ +recurringHTML()
+ +'<div class="card"><h2>'+t("recent")+"</h2>"+(recent.length?recent.map(entryRow).join(""):emptyHTML(at("emptyEntries")))+"</div>";
+}
+
+/* --- Monatsbericht --- */
+let reportOffset=0;
+function monthRangeOff(off){const now=new Date();
+ const start=new Date(now.getFullYear(),now.getMonth()+off,1);
+ const end=new Date(now.getFullYear(),now.getMonth()+off+1,0);
+ return{start:start,end:end,startISO:isoDate(start),endISO:isoDate(end)}}
+function monthName(range){return MONTHS[lang||"fr"][range.start.getMonth()]+" "+range.start.getFullYear()}
+function sanitStatsRange(r){
+ const map=sanitDayMap();let toilet=0,wash=0,amount=0;
+ Object.values(map).filter(d=>d.date>=r.startISO&&d.date<=r.endISO).forEach(d=>{
+  toilet+=d.toilet;wash+=d.wash;amount+=sanitTotal(d)});
+ S.entries.filter(x=>x.biz==="sanit"&&x.type==="inc"&&x.monthlyTotal&&x.date>=r.startISO&&x.date<=r.endISO)
+  .forEach(x=>{toilet+=x.toilet||0;wash+=x.wash||0;amount+=x.amount});
+ return{toilet:toilet,wash:wash,amount:amount};
+}
+function buildReport(off){
+ const r=monthRangeOff(off),list=entriesIn(r),a=sums(list);
+ const L=[];L.push(aText("repTitle",{month:monthName(r)}));
+ L.push("");L.push(at("repTotal")+":");
+ L.push("⬆ "+t("income")+": "+fcfa(a.i)+" ("+eur(a.i)+")");
+ L.push("⬇ "+t("expense")+": "+fcfa(a.e)+" ("+eur(a.e)+")");
+ L.push("💰 "+t("profit")+": "+fcfa(a.p)+" ("+eur(a.p)+")");
+ L.push("");L.push("💼 "+t("perBiz")+":");
+ BIZ.forEach(b=>{const s=sums(list.filter(x=>x.biz===b));
+  L.push("• "+bn(b)+": "+t("profit")+" "+fcfa(s.p)+" ("+t("income")+" "+fcfa(s.i)+", "+t("expense")+" "+fcfa(s.e)+")")});
+ const st=sanitStatsRange(r);
+ L.push("");L.push(at("repSanit")+": 🚽 "+st.toilet+" · 🚿 "+st.wash+" "+at("customers")+" = "+fcfa(st.amount));
+ const ev=(S.animalEvents||[]).filter(x=>x.date>=r.startISO&&x.date<=r.endISO);
+ const eggs=(S.eggRecords||[]).filter(x=>x.date>=r.startISO&&x.date<=r.endISO).reduce((n,x)=>n+x.qty,0);
+ L.push(at("repAnimals")+": 🐷 "+S.animals.pigs.count+" ("+at("now")+", 🤒 "+S.animals.pigs.sick+" "+at("sickWord")+") · 🐔 "
+  +S.animals.chickens.count+" ("+at("now")+", 🤒 "+S.animals.chickens.sick+" "+at("sickWord")+") · "+ev.length+" "+at("eventsWord")+" · 🥚 "+eggs+" "+at("eggsWord"));
+ const debts=(S.debts||[]).filter(d=>d.amount>0);
+ L.push("");L.push(at("repDebts")+": "+fcfa(debts.reduce((n,d)=>n+d.amount,0)));
+ if(debts.length)debts.forEach(d=>L.push("• "+d.who+": "+fcfa(d.amount)+(d.due?" ("+pt("due")+" "+fmtDate(d.due)+")":"")));
+ else L.push(at("repNone"));
+ const tasks=(S.tasks||[]).filter(p=>p.st!==0)
+  .sort((x,y)=>(x.due||"9999")<(y.due||"9999")?-1:1).slice(0,5);
+ L.push("");L.push(at("repTasks")+":");
+ if(tasks.length)tasks.forEach(p=>L.push("• "+PLAN_ST[p.st][0]+" "+p.text+(p.resp?" — "+p.resp:"")+(p.due?" ("+pt("due")+" "+fmtDate(p.due)+")":"")));
+ else L.push(at("repNone"));
+ const tr=(S.transfers||[]).filter(x=>x.date>=r.startISO&&x.date<=r.endISO);
+ L.push("");L.push(at("repTransfers")+":");
+ if(tr.length)tr.forEach(x=>L.push("• "+fmtDate(x.date)+": "+x.eur+" € − "+x.fee+" € = "+fcfa(Math.round((x.eur-x.fee)*RATE))+" · "+bn(x.biz)+(x.purpose?" · "+x.purpose:"")));
+ else L.push(at("repNone"));
+ return L.join("\n");
+}
+function openReport(){if(role!=="master")return;reportOffset=0;renderReportModal()}
+function closeReport(){const m=document.getElementById("reportModal");if(m)m.remove()}
+function setReportOffset(o){reportOffset=o;renderReportModal()}
+function renderReportModal(){
+ closeReport();
+ const div=document.createElement("div");div.id="reportModal";div.className="modalBg";
+ div.innerHTML='<div class="modalCard"><h2>'+at("report")+'</h2><p class="mut">'+at("reportHint")+"</p>"
+ +'<div class="seg"><button class="'+(reportOffset===0?"on":"")+'" onclick="setReportOffset(0)">'+at("thisMonth")+'</button>'
+ +'<button class="'+(reportOffset===-1?"on":"")+'" onclick="setReportOffset(-1)">'+at("lastMonth")+"</button></div>"
+ +'<textarea id="reportText" readonly style="min-height:300px;margin-top:12px;font-size:16px">'+esc(buildReport(reportOffset))+"</textarea>"
+ +'<button class="btn" style="margin-top:12px" onclick="copyReport()">'+at("copy")+"</button>"
+ +'<button class="btn sec" style="margin-top:10px" onclick="shareReport()">'+at("shareWa")+"</button>"
+ +'<button class="btn warn" style="margin-top:10px" onclick="closeReport()">'+at("close")+"</button></div>";
+ document.body.appendChild(div);
+}
+function copyReport(){const ta=document.getElementById("reportText");if(!ta)return;
+ const done=()=>toast(at("copied"));
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(done).catch(()=>{ta.select();document.execCommand("copy");done()});
+ else{ta.select();document.execCommand("copy");done()}}
+function shareReport(){const ta=document.getElementById("reportText");if(!ta)return;
+ if(navigator.share){navigator.share({title:at("report"),text:ta.value}).catch(()=>{})}
+ else window.open("https://wa.me/?text="+encodeURIComponent(ta.value),"_blank")}
+
+/* --- Sicherung --- */
+let pendingBackup=null;
+function backupPayload(){return{app:"Elono Business",version:APP_VERSION,exportedAt:new Date().toISOString(),data:S}}
+function backupFileName(){return "elono-sicherung-"+dstr(0)+".json"}
+function downloadBackup(){
+ const blob=new Blob([JSON.stringify(backupPayload(),null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download=backupFileName();document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(t("saved"));
+}
+function shareBackup(){
+ try{const f=new File([JSON.stringify(backupPayload(),null,2)],backupFileName(),{type:"application/json"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:at("backup")}).catch(()=>{});return}
+ }catch(e){}
+ downloadBackup();
+}
+function readBackupFile(input){
+ const f=input.files&&input.files[0];if(!f)return;
+ const rd=new FileReader();
+ rd.onload=()=>{try{
+   const obj=JSON.parse(String(rd.result||""));
+   const data=obj&&obj.data?obj.data:obj;
+   if(!data||!Array.isArray(data.entries)||!data.animals)throw new Error("bad");
+   pendingBackup={obj:obj,data:data};renderBackupPreview();
+  }catch(e){pendingBackup=null;toast(at("backupBad"))}};
+ rd.readAsText(f);input.value="";
+}
+function renderBackupPreview(){
+ const old=document.getElementById("backupModal");if(old)old.remove();
+ if(!pendingBackup)return;
+ const d=pendingBackup.data;
+ const when=pendingBackup.obj.exportedAt?fmtDate(String(pendingBackup.obj.exportedAt).slice(0,10)):"?";
+ const div=document.createElement("div");div.id="backupModal";div.className="modalBg";
+ div.innerHTML='<div class="modalCard"><h2>'+at("backupImport")+"</h2><p>"
+ +esc(aText("backupPreview",{date:when,entries:(d.entries||[]).length,
+   biz:BIZ.length,contacts:(d.contacts||[]).length,tasks:(d.tasks||[]).length}))
+ +'</p><div class="warnbox">'+at("backupWarn")+"</div>"
+ +'<button class="btn" onclick="applyBackup()">'+at("backupApply")+"</button>"
+ +'<button class="btn warn" style="margin-top:10px" onclick="closeBackupPreview()">'+at("close")+"</button></div>";
+ document.body.appendChild(div);
+}
+function closeBackupPreview(){pendingBackup=null;const m=document.getElementById("backupModal");if(m)m.remove()}
+function applyBackup(){
+ if(!pendingBackup)return;
+ try{localStorage.setItem("elono_emergency",JSON.stringify({date:new Date().toISOString(),data:S}))}catch(e){}
+ armUndo();
+ S=pendingBackup.data;pendingBackup=null;closeBackupPreview();
+ ensureV2();save();go("home");toastUndo(at("backupDone"));
+}
+function undoEmergencyBackup(){
+ let em=null;try{em=JSON.parse(localStorage.getItem("elono_emergency"))}catch(e){}
+ if(!em||!em.data){toast(at("backupNone"));return}
+ armUndo();S=em.data;ensureV2();save();go("home");toastUndo(at("undone"));
+}
+function backupCardHTML(){
+ const canShare=!!(navigator.canShare&&navigator.share);
+ let hasEm=false;try{hasEm=!!localStorage.getItem("elono_emergency")}catch(e){}
+ return '<div class="card" id="backupCard"><h2>'+at("backup")+'</h2><p class="mut">'+at("backupHint")+"</p>"
+ +'<button class="btn" onclick="downloadBackup()">'+at("backupDl")+"</button>"
+ +(canShare?'<button class="btn sec" style="margin-top:10px" onclick="shareBackup()">'+at("backupShare")+"</button>":"")
+ +'<label class="btn sec" style="margin-top:10px;text-align:center;cursor:pointer">'+at("backupImport")
+ +'<input type="file" accept=".json,application/json" style="display:none" onchange="readBackupFile(this)"></label>'
+ +(hasEm?'<button class="btn warn" style="margin-top:10px" onclick="undoEmergencyBackup()">'+at("backupUndo")+"</button>":"")
+ +"</div>";
+}
+
+/* --- Globale Suche --- */
+function searchAll(q){
+ const nq=norm(q);if(nq.length<2)return null;
+ const hit=s=>norm(s).includes(nq);
+ const groups=[];
+ const biz=BIZ.filter(b=>hit(bn(b))||hit((S.bizMeta[b]||{}).city)||hit((S.bizMeta[b]||{}).address)||hit((S.bizMeta[b]||{}).resp))
+  .map(b=>({label:bn(b),sub:(S.bizMeta[b]||{}).city||"",act:"openBiz('"+b+"')"}));
+ if(biz.length)groups.push({title:at("gBiz"),items:biz});
+ const entries=S.entries.filter(x=>hit(x.note)||hit(bn(x.biz))||hit(t("cats")[x.cat]||x.cat)||String(x.amount).includes(q.replace(/\D/g,"")||"§"))
+  .slice(0,8).map(x=>({label:(x.type==="inc"?"+":"−")+" "+fcfa(x.amount)+" · "+bn(x.biz),sub:(x.note||"")+" · "+x.date,act:"openEntry('"+x.id+"')"}));
+ if(entries.length)groups.push({title:at("gEntries"),items:entries});
+ const contacts=(S.contacts||[]).filter(c=>hit(c.name)||hit(c.phone)||hit(c.phone2)||hit(c.email)||Object.values(c.roles||{}).some(r=>hit(r)))
+  .slice(0,8).map(c=>({label:c.name,sub:c.phone||"",act:"openContact('"+c.id+"')"}));
+ if(contacts.length)groups.push({title:at("gContacts"),items:contacts});
+ const tasks=(S.tasks||[]).filter(p=>hit(p.text)||hit(p.resp)||hit(p.contact)||hit(p.waiting))
+  .slice(0,8).map(p=>({label:PLAN_ST[p.st][0]+" "+p.text,sub:bn(p.biz)+(p.due?" · "+fmtDate(p.due):""),act:"go('plans')"}));
+ if(tasks.length)groups.push({title:at("gTasks"),items:tasks});
+ const debts=(S.debts||[]).filter(d=>hit(d.who)).slice(0,8)
+  .map(d=>({label:d.who,sub:fcfa(d.amount)+" · "+bn(d.biz),act:"go('debts')"}));
+ if(debts.length)groups.push({title:at("gDebts"),items:debts});
+ const stock=(S.stock||[]).filter(k=>hit(k.name)).slice(0,8)
+  .map(k=>({label:k.name,sub:k.qty+" · "+bn(k.biz||"vieh"),act:"go('debts')"}));
+ if(stock.length)groups.push({title:at("gStock"),items:stock});
+ const animals=[];
+ ["pigs","chickens"].forEach(sp=>{if(hit(t(sp)))animals.push({label:t(sp)+": "+S.animals[sp].count,sub:"🤒 "+S.animals[sp].sick,act:"go('animals')"})});
+ (S.animalEvents||[]).filter(x=>hit(x.note)).slice(0,5)
+  .forEach(x=>animals.push({label:x.note,sub:fmtDate(x.date),act:"go('animals')"}));
+ (S.assets||[]).filter(a=>hit(a.crop)||hit(a.place))
+  .forEach(a=>animals.push({label:bn(a.biz)+" · "+a.crop,sub:a.place,act:"go('assets')"}));
+ if(animals.length)groups.push({title:at("gAnimals"),items:animals.slice(0,8)});
+ return groups;
+}
+function openSearch(){if(role!=="master")return;closeSearch();
+ const div=document.createElement("div");div.id="searchModal";div.className="modalBg";
+ div.innerHTML='<div class="modalCard"><h2>'+at("search")+'</h2>'
+ +'<input id="globalSearch" type="search" placeholder="'+esc(at("searchPh"))+'" oninput="renderSearchResults(this.value)">'
+ +'<div id="searchResults"><p class="mut">'+at("searchHint")+"</p></div>"
+ +'<button class="btn warn" style="margin-top:12px" onclick="closeSearch()">'+at("close")+"</button></div>";
+ document.body.appendChild(div);
+ setTimeout(()=>{const i=document.getElementById("globalSearch");if(i)i.focus()},60);
+}
+function closeSearch(){const m=document.getElementById("searchModal");if(m)m.remove()}
+function searchGo(act){closeSearch();eval(act)}
+function renderSearchResults(q){
+ const box=document.getElementById("searchResults");if(!box)return;
+ const groups=searchAll(q);
+ if(!groups){box.innerHTML='<p class="mut">'+at("searchHint")+"</p>";return}
+ if(!groups.length){box.innerHTML=emptyHTML(aText("searchNone",{q:q}));return}
+ box.innerHTML=groups.map(g=>"<h3 style=\"margin-top:14px\">"+g.title+"</h3>"
+  +g.items.map(x=>'<div class="row clickable" onclick="searchGo(&quot;'+esc(x.act)+'&quot;)"><span><b>'+esc(x.label)+'</b>'
+   +(x.sub?'<div class="mut">'+esc(x.sub)+"</div>":"")+"</span><b>›</b></div>").join("")).join("");
+}
+
+/* --- Mehr: Bericht, Sicherung, Einstellungen --- */
+function vMore(){
+ const tiles=[["assets","🏞️",t("assets")],["animals","🐷",t("animals")],["sanit","🚿",t("sanitTitle").split("—")[0]],["debts","💳",t("debtsStock")],["transfers","💶",t("transfers")],["plans","📋",t("plans")],["contacts","👥",vt("contacts")],["version","🏷️",vt("version")]];
+ const big=localStorage.getItem("elono_font")==="big";
+ return '<button class="btn warn" id="demoBtnMore" onclick="startDemo()">'+wt("demoBtn")+'</button><div style="height:14px"></div>'
+ +'<div class="card" id="moreToolsCard"><h2>'+at("report")+'</h2><p class="mut">'+at("reportHint")+"</p>"
+ +'<button class="btn" onclick="openReport()">'+at("report")+"</button></div>"
+ +backupCardHTML()
+ +'<div class="card"><h2>'+t("moreTitle")+'</h2><div class="tiles">'
+ +tiles.map(x=>'<button class="tile" onclick="go(\''+x[0]+'\')"><span class="ic">'+x[1]+"</span>"+x[2]+"</button>").join("")+"</div></div>"
+ +recurringHTML()
+ +'<div class="card"><h2>'+at("settings")+"</h2><label>"+at("fontSize")+'</label><div class="seg">'
+ +'<button class="'+(!big?"on":"")+'" onclick="setFontSize(\'normal\')">'+at("fontNormal")+"</button>"
+ +'<button class="'+(big?"on":"")+'" onclick="setFontSize(\'big\')">'+at("fontBig")+"</button></div>"
+ +"<h3 style=\"margin-top:16px\">"+at("homeScreen")+"</h3>"
+ +'<p class="mut">'+at("homeIos")+'</p><p class="mut">'+at("homeAndroid")+"</p></div>"
+ +'<div class="card"><h2>'+pt("exampleData")+'</h2><button class="btn sec" onclick="reloadExample()">'+pt("reload")+"</button></div>";
+}
+
+/* --- Loeschen-Knoepfe in den Detailansichten --- */
+function vEntry(){const x=S.entries.find(e=>e.id===entryId);if(!x)return vHome();
+ return '<button class="sbtn" onclick="go(\''+entryBack+'\')">'+vt("back")+'</button><div style="height:10px"></div>'
+ +'<div class="card"><h2>'+(x.type==="inc"?"⬆ "+t("income"):"⬇ "+t("expense"))+" · "+wt("entryDetail")+"</h2>"+money(x.amount)
+ +'<div class="row"><span>'+t("business")+'</span><b class="clickable" onclick="openBiz(\''+x.biz+'\')">'+esc(bn(x.biz))+" ›</b></div>"
+ +'<div class="row"><span>'+t("category")+"</span><b>"+esc(t("cats")[x.cat]||x.cat)+"</b></div>"
+ +'<div class="row"><span>'+t("payment")+"</span><b>"+esc(payName(x.pay))+"</b></div>"
+ +'<div class="row"><span>'+wt("date")+"</span><b>"+esc(x.date)+"</b></div>"
+ +'<div class="row"><span>'+t("note")+"</span><b>"+esc(x.note||"—")+"</b></div>"
+ +delBtn("entry",x.id,at("delEntry"))+"</div>"}
+function vPlans(){
+ return '<div class="card"><h2>📋 '+vt("tasks")+'</h2><div class="mut">'+t("example")+" · "+t("test")+"</div></div>"
+ +((S.tasks||[]).length?S.tasks.map(p=>'<div class="taskcard"><div class="row"><span style="font-size:32px">'+PLAN_ST[p.st][0]+'</span><div style="flex:1"><b>'+esc(p.text)+'</b><div class="mut">'+bn(p.biz)+" · "+t(PLAN_ST[p.st][1])+"</div></div></div>"
+ +'<div class="row"><span>👤 '+vt("responsible")+"</span><b>"+esc(p.resp||"—")+"</b></div>"
+ +'<div class="row"><span>📞 '+vt("contactPerson")+"</span><b>"+esc(p.contact||"—")+"</b></div>"
+ +'<div class="row"><span>⏳ '+vt("waiting")+"</span><b>"+esc(p.waiting||"—")+"</b></div>"
+ +'<div class="row"><span>📅 '+vt("due")+"</span><b>"+esc(p.due?fmtDate(p.due):"—")+"</b></div>"
+ +'<div class="row"><span>➡️ '+vt("nextStep")+"</span><b>"+esc(p.next||"—")+"</b></div>"
+ +'<div class="row"><span>💰 '+vt("costEst")+"</span><b>"+(p.cost?fcfa(p.cost):"—")+"</b></div>"
+ +'<h3 style="margin-top:10px">🕘 '+vt("history")+"</h3>"+(p.history||[]).map(x=>'<div class="row"><span class="mut">'+esc(x.date)+" · "+esc(x.who)+"</span><span>"+esc(x.text)+"</span></div>").join("")
+ +'<input id="hist-'+p.id+'" placeholder="'+vt("addHistory")+'"><div class="seg" style="margin-top:8px"><button onclick="addTaskHistory(\''+p.id+'\')">➕ '+vt("history")+'</button><button onclick="cycleTask(\''+p.id+'\')">'+PLAN_ST[p.st][0]+" → "+vt("status")+"</button></div>"
+ +delBtn("task",p.id,at("delTask"))+"</div>").join(""):emptyHTML(at("emptyTasks")))
+ +'<div class="card"><h2>➕ '+vt("newTask")+"</h2><label>"+vt("taskText")+'</label><input id="ntText"><label>'+t("business")+'</label><select id="ntBiz">'+BIZ.map(b=>'<option value="'+b+'">'+bn(b)+"</option>").join("")+"</select>"
+ +"<label>"+vt("responsible")+'</label><input id="ntResp"><label>'+vt("contactPerson")+'</label><input id="ntContact"><label>'+vt("due")+'</label><input id="ntDue" type="date">'
+ +'<button class="sbtn" style="margin-top:8px" onclick="document.getElementById(\'ntDue\').value=dstr(0)">'+at("todayBtn")+"</button>"
+ +"<label>"+vt("nextStep")+'</label><input id="ntNext"><label>'+vt("costEst")+' (FCFA)</label><input id="ntCost" type="text" inputmode="numeric" oninput="fmtAmountInput(this)">'
+ +'<button class="btn" style="margin-top:14px" onclick="addTask()">'+vt("addTask")+"</button></div>"}
+function addTask(){const text=document.getElementById("ntText").value.trim();
+ if(!text){toast("⚠️ "+vt("taskText"));return}
+ S.tasks.unshift({id:"tk"+Date.now(),text,biz:document.getElementById("ntBiz").value,st:3,resp:document.getElementById("ntResp").value,contact:document.getElementById("ntContact").value,waiting:"",due:document.getElementById("ntDue").value,next:document.getElementById("ntNext").value,cost:Math.round(parseAmount(document.getElementById("ntCost").value)),history:[{date:dstr(0),who:"Master",text:vt("newTask")}]});
+ save();toast(t("saved"));render()}
+const vContact24Base=vContact;
+vContact=function(){const c=S.contacts.find(x=>x.id===curContact)||S.contacts[0];
+ return vContact24Base()+(c?'<div class="card">'+delBtn("contact",c.id,at("delContact"))+"</div>":"")};
+const contactList24Base=contactListHTML;
+contactListHTML=function(){if(!filteredContacts().length)return '<div class="card">'+emptyHTML(at("emptyContacts"))+"</div>";
+ return contactList24Base()};
+function vDebts(){
+ return '<div class="card"><h2>💳 '+t("debts")+" · "+pt("openNow")+"</h2>"
+ +((S.debts||[]).length?S.debts.map(d=>{
+  const paid=(d.payments||[]).reduce((n,p)=>n+p.amount,0),original=d.original||paid+d.amount;
+  return '<div style="border-bottom:1px solid var(--line);padding:10px 0"><div class="row"><div><b>'+esc(d.who)+'</b><div class="mut">'+(d.dir==="us"?t("owesUs"):t("weOwe"))+" · "+bn(d.biz)+"</div></div>"
+  +'<div style="text-align:right"><b>'+fcfa(d.amount)+'</b><div class="eur">'+eur(d.amount)+"</div>"
+  +(d.amount>0?'<button class="sbtn" onclick="payDebt(\''+d.id+'\')">'+t("payPart")+"</button>":"✅")+"</div></div>"
+  +'<div class="row"><span>'+pt("debtOriginal")+"</span><b>"+fcfa(original)+'</b></div><div class="row"><span>'+pt("paid")+"</span><b>"+fcfa(paid)+'</b></div><div class="row"><span>'+pt("remaining")+"</span><b>"+fcfa(d.amount)+"</b></div>"
+  +(d.due?'<div class="row"><span>'+pt("due")+'</span><b class="'+(d.amount>0&&d.due<dstr(0)?"neg":"")+'">'+fmtDate(d.due)+(d.amount>0&&d.due<dstr(0)?" · "+pt("overdue"):"")+"</b></div>":"")
+  +((d.payments||[]).length?"<h3>"+pt("payments")+"</h3>"+d.payments.map(p=>'<div class="row"><span>'+fmtDate(p.date)+"</span><span>"+esc(p.note||"")+"</span><b>"+fcfa(p.amount)+"</b></div>").join(""):"")
+  +delBtn("debt",d.id,at("delDebt"))+"</div>";
+ }).join(""):emptyHTML(at("emptyDebts")))+"</div>"
+ +'<div class="card"><h2>📦 '+t("stock")+" · "+pt("inventory")+"</h2>"
+ +((S.stock||[]).length?S.stock.map(k=>
+  '<div style="border-bottom:1px solid var(--line);padding:10px 0"><div class="row"><div><b>'+esc(k.name)+"</b>"+(k.qty<k.min?'<div class="neg"><b>'+t("low")+"</b></div>":"")
+  +'<div class="mut">'+bn(k.biz||"vieh")+" · "+pt("bought")+": "+(k.bought||0)+" · "+pt("used")+": "+(k.used||0)+"</div></div>"
+  +'<div><button class="sbtn" onclick="stockAct(\''+k.id+'\',-1)">−</button> <b style="font-size:22px">'+k.qty+'</b> <button class="sbtn" onclick="stockAct(\''+k.id+'\',1)">+</button></div></div>'
+  +'<button class="sbtn" onclick="restockStock(\''+k.id+'\')">'+pt("restock")+"</button> "
+  +delBtn("stock",k.id,at("delStock"))+"</div>").join(""):emptyHTML(at("emptyStock")))+"</div>";
+}
+function vTransfers(){
+ return '<div class="card"><h2>'+t("transfers")+'</h2><div class="warnbox">'+t("transfersNote")+"</div>"
+ +((S.transfers||[]).length?S.transfers.map(x=>{const rec=Math.round((x.eur-x.fee)*RATE);
+  return '<div style="border-bottom:1px solid var(--line);padding:8px 0"><div class="row"><div><b>'+x.eur+" €</b> − "+x.fee+' €<div class="mut">'+fmtDate(x.date)+" · "+bn(x.biz)+(x.purpose?"<br>"+pt("purpose")+": "+esc(x.purpose):"")+"<br>"+pt("notProfit")+'</div></div><div style="text-align:right"><b>'+fcfa(rec)+'</b><div class="mut">'+t("received")+"</div></div></div>"
+  +delBtn("transfer",x.id,at("delTransfer"))+"</div>"}).join(""):emptyHTML(at("emptyTransfers")))+"</div>"
+ +'<div class="card"><h2>➕</h2><label>'+t("sentEur")+'</label><input id="trEur" type="number" inputmode="decimal" value="100" oninput="updTransfer()">'
+ +"<label>"+t("fee")+'</label><input id="trFee" type="number" inputmode="decimal" value="5" oninput="updTransfer()">'
+ +"<label>"+t("purpose")+'</label><select id="trBiz">'+BIZ.map(b=>'<option value="'+b+'">'+bn(b)+"</option>").join("")+"</select>"
+ +'<p class="big" id="trRec"></p><button class="btn" onclick="addTransfer()">'+t("addTransfer")+"</button></div>";
+}
+function animalStatsHTML(species,icon){
+ const st=animalStats(species,animalPeriod);
+ return '<div class="card" id="animalStats-'+species+'"><h2>'+icon+" "+t(species)+" · "+pt("animalStats")+"</h2>"
+ +'<div class="mut" style="font-weight:800">'+periodLabel(animalPeriod,st.range)+"</div>"
+ +'<div class="row"><span>'+pt("startCount")+"</span><b>"+st.start+"</b></div>"
+ +'<div class="row"><span>+ '+pt("bornBought")+"</span><b>"+(st.born+st.bought)+" ("+st.born+" + "+st.bought+")</b></div>"
+ +'<div class="row"><span>− '+pt("sold")+"</span><b>"+st.sold+"</b></div>"
+ +'<div class="row"><span>− '+pt("died")+"</span><b>"+st.died+"</b></div>"
+ +'<div class="row"><span>− '+pt("slaughtered")+"</span><b>"+st.slaughtered+"</b></div>"
+ +'<div class="row"><span><b>= '+pt("nowCount")+'</b></span><b style="font-size:24px">'+st.now+"</b></div>"
+ +'<div class="row"><span>🤒 '+pt("sickTreated")+"</span><b>"+st.sick+" / "+st.treated+"</b></div>"
+ +(species==="chickens"?'<div class="row"><span>🥚 '+pt("eggsTotal")+" · "+pt(animalPeriod)+"</span><b>"+eggTotal(animalPeriod)+"</b></div>":"")
+ +'<div class="row"><span>💰 '+pt("salesRevenue")+" · "+pt(animalPeriod)+"</span><b>"+fcfa(st.revenue)+"</b></div>"
+ +"<h3>"+pt("events")+" · "+periodLabel(animalPeriod,st.range)+"</h3>"
+ +(st.events.length?st.events.slice(0,14).map(x=>'<div class="row"><span>'+fmtDate(x.date)+"</span><span>"+esc(x.note)+"</span><span><b>"+x.qty+'</b> <button class="sbtn delbtn small" title="'+esc(at("delEvent"))+'" onclick="deleteItem(\'animalEvent\',\''+x.id+'\')">🗑️</button></span></div>').join(""):emptyHTML(at("emptyEntries")))+"</div>";
+}
+const receiptCard24Base=receiptCard;
+receiptCard=function(){
+ let list="";
+ if(role==="master"){
+  list='<div id="receiptList"><h3 style="margin-top:14px">🧾 '+(S.receipts||[]).length+"</h3>"
+  +((S.receipts||[]).length?S.receipts.map((r,i)=>'<div class="row"><span>'+esc(r.date||"")+" · "+esc(r.note||"")
+    +(r.photo?'<br><img class="preview" style="max-height:120px" src="'+r.photo+'">':"")
+    +'</span>'+delBtn("receipt",String(i),at("delReceipt"))+"</div>").join("")
+    :emptyHTML(at("emptyReceipts")))+"</div>";
+ }
+ return receiptCard24Base()+(list?'<div class="card">'+list+"</div>":"");
+};
+
+/* --- Demo: Faellig-Karte + Bericht/Sicherung/Rueckgaengig --- */
+function demoAttentionStep(){
+ demoSchedule(11000);
+ demoLater(()=>{const el=document.getElementById("attentionCard")||document.getElementById("periodCard");
+  demoMoveTo(el)},demoReduced()?60:700);
+}
+const demoSteps24Base=demoSteps;
+demoSteps=function(){
+ const steps=demoSteps24Base();
+ steps.splice(2,0,{sel:"#attentionCard",prepare:()=>{homePeriod="month";go("home")},
+  text:at("demoAttention"),delay:11000,onShow:demoAttentionStep});
+ steps.splice(steps.length-1,0,{sel:"#moreToolsCard",prepare:()=>go("more"),
+  text:at("demoTools"),delay:12000});
+ return steps;
+};
+applyFontPref();
+
 
 /* ===== Elono Business 2.1.1: Update-Zwang =====
    Prueft version.json (ohne Cache) und laedt bei neuerer Version automatisch
