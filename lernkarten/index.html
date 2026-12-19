@@ -164,7 +164,22 @@ async function explain(word){
     if(lang==="de"){
       const meaning=await meaningDe(base,baseLines);
       const wiki=await wikiSummary("de",base);
-      text=[meaning,wiki&&wiki!==meaning?wiki:""].filter(Boolean).join(" ");
+      const joined=baseLines.join("\n");
+      const genus=(joined.match(/Substantiv,\s*([mfn])\b/)||[])[1];
+      const article=genus==="m"?"der ":genus==="f"?"die ":genus==="n"?"das ":"";
+      const ipa=(joined.match(/IPA:\s*(\[[^\]]+\])/)||[])[1]||"";
+      const section=name=>{const i=baseLines.findIndex(x=>x.replace(/:$/,"")===name);if(i<0)return "";const f=baseLines.slice(i+1).find(x=>/^\[\d+\]/.test(x));return f?f.replace(/^\[\d+\]\s*/,""):"";};
+      const example=section("Beispiele"), synonym=section("Synonyme"), upper=section("Oberbegriffe");
+      const origin=(baseLines[baseLines.findIndex(x=>x.replace(/:$/,"")==="Herkunft")+1]||"").slice(0,160);
+      text=[
+        (article?article+base+" ":"")+(ipa?"("+ipa+")":""),
+        meaning,
+        wiki&&wiki!==meaning?wiki:"",
+        example?"Beispiel: "+example:"",
+        synonym?"Auch genannt: "+synonym:"",
+        upper?"Gehört zu: "+upper:"",
+        origin&&origin.length>10?"Wortherkunft: "+origin:""
+      ].filter(Boolean).join("\n");
     }else if(lang==="en"){
       try{
         const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(base.toLowerCase()));
