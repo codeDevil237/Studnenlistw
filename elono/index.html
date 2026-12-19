@@ -107,6 +107,7 @@ body.demo-lock main{padding-bottom:calc(30dvh + 130px)}
 .demoOfferBox h2{font-size:26px;margin:0 0 10px}
 .demoOfferBox p{font-size:19px}
 @media (prefers-reduced-motion: reduce){#demoSpot,#demoFinger{transition:none}#demoPulse.go{animation:none}#demoBubble.shake{animation:none}}
+.crow{display:flex;gap:12px;align-items:center}.avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px}.avatar.big{width:64px;height:64px;flex-basis:64px;font-size:24px}
 </style>
 </head>
 <body>
@@ -120,7 +121,7 @@ body.demo-lock main{padding-bottom:calc(30dvh + 130px)}
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.1.3</span></h1>
+  <h1>Elono Business <span class="eur">2.2.0</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
   <button class="hbtn" id="langBtn" onclick="showLang()">🌐 <span id="langCode"></span></button>
@@ -353,7 +354,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.1.3";
+const APP_VERSION="2.2.0";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -570,24 +571,145 @@ function getGPS(){if(!navigator.geolocation){toast("⚠️ GPS");return}
  navigator.geolocation.getCurrentPosition(pos=>{
   S.bizMeta[curBiz].gps=pos.coords.latitude.toFixed(6)+","+pos.coords.longitude.toFixed(6);
   save();toast(vt("gpsSaved"));render()},()=>toast("⚠️ GPS"))}
+/* ===== Elono Business 2.2.0: Kontakte komplett ===== */
+const V22T={
+fr:{search:"🔎 Rechercher nom, numéro, rôle…",allBiz:"Toutes les affaires",allRoles:"Tous les rôles",importT:"📇 Importer depuis le téléphone",privacy:"🔒 Seulement sur votre demande : vous choisissez vous-même les contacts. Seuls les contacts choisis arrivent dans l'application, ils restent sur cet appareil et seul le patron les voit. L'application ne lit jamais le répertoire en secret.",picker:"📱 Choisir dans le répertoire (Android)",pickerNo:"Sur iPhone, le navigateur ne peut pas ouvrir le répertoire. Utilisez le partage en fichier ci-dessous.",fileBtn:"📄 Importer un fichier contact (.vcf / .csv)",howto:"iPhone : ouvrir le contact → Partager le contact → enregistrer/envoyer le fichier, puis le choisir ici. Android : ouvrir le contact → Partager/Exporter en .vcf, puis le choisir ici.",preview:"Aperçu de l'import",dup:"⚠️ existe déjà",doImport:"Importer",doMerge:"Fusionner",doSkip:"Ignorer",importSel:"✅ Importer la sélection",assignBiz:"Affaire pour les nouveaux",assignRole:"Rôle pour les nouveaux",imported:"contacts importés",phone2:"2e numéro (optionnel)",phone2Label:"Nom du 2e numéro (ex. MTN / Orange)",email:"E-mail",edit:"✏️ Modifier / numéros",saveContact:"💾 Enregistrer le contact",lastContact:"Dernier contact",logCall:"📞 Appelé",logWa:"💬 WhatsApp écrit",logged:"Noté dans l'historique",shareCard:"📤 Partager comme carte (.vcf)",waHint:"WhatsApp a besoin du numéro international avec + (ex. +237…).",none:"Aucun contact trouvé.",main:"Principal"},
+de:{search:"🔎 Name, Nummer, Rolle suchen…",allBiz:"Alle Geschäfte",allRoles:"Alle Rollen",importT:"📇 Aus dem Telefonbuch importieren",privacy:"🔒 Nur auf deinen Knopfdruck: Du wählst die Kontakte selbst aus. Nur Ausgewählte kommen in die App, sie bleiben auf diesem Gerät und nur Master sieht sie. Die App liest das Telefonbuch niemals heimlich aus.",picker:"📱 Aus Telefonbuch wählen (Android)",pickerNo:"Auf dem iPhone darf der Browser das Telefonbuch nicht öffnen. Nutze unten den Datei-Weg.",fileBtn:"📄 Kontakt-Datei importieren (.vcf / .csv)",howto:"iPhone: Kontakt öffnen → Kontakt teilen → Datei speichern/senden, dann hier auswählen. Android: Kontakt öffnen → Teilen/Exportieren als .vcf, dann hier auswählen.",preview:"Import-Vorschau",dup:"⚠️ gibt es schon",doImport:"Importieren",doMerge:"Zusammenführen",doSkip:"Überspringen",importSel:"✅ Auswahl importieren",assignBiz:"Geschäft für Neue",assignRole:"Rolle für Neue",imported:"Kontakte importiert",phone2:"2. Nummer (optional)",phone2Label:"Bezeichnung 2. Nummer (z. B. MTN / Orange)",email:"E-Mail",edit:"✏️ Bearbeiten / Nummern",saveContact:"💾 Kontakt speichern",lastContact:"Zuletzt Kontakt",logCall:"📞 Angerufen",logWa:"💬 WhatsApp geschrieben",logged:"Im Verlauf notiert",shareCard:"📤 Als Kontaktkarte teilen (.vcf)",waHint:"WhatsApp braucht die internationale Nummer mit + (z. B. +237…).",none:"Kein Kontakt gefunden.",main:"Haupt"},
+en:{search:"🔎 Search name, number, role…",allBiz:"All businesses",allRoles:"All roles",importT:"📇 Import from phone book",privacy:"🔒 Only when you tap: you choose the contacts yourself. Only selected contacts enter the app, they stay on this device and only the master sees them. The app never reads the phone book secretly.",picker:"📱 Choose from phone book (Android)",pickerNo:"On iPhone the browser cannot open the phone book. Use the file route below.",fileBtn:"📄 Import contact file (.vcf / .csv)",howto:"iPhone: open contact → Share Contact → save/send the file, then choose it here. Android: open contact → Share/Export as .vcf, then choose it here.",preview:"Import preview",dup:"⚠️ already exists",doImport:"Import",doMerge:"Merge",doSkip:"Skip",importSel:"✅ Import selection",assignBiz:"Business for new contacts",assignRole:"Role for new contacts",imported:"contacts imported",phone2:"2nd number (optional)",phone2Label:"Label for 2nd number (e.g. MTN / Orange)",email:"Email",edit:"✏️ Edit / numbers",saveContact:"💾 Save contact",lastContact:"Last contact",logCall:"📞 Called",logWa:"💬 Wrote on WhatsApp",logged:"Logged in history",shareCard:"📤 Share as contact card (.vcf)",waHint:"WhatsApp needs the international number with + (e.g. +237…).",none:"No contact found.",main:"Main"}};
+function ct(k){return (V22T[lang||"fr"]||V22T.fr)[k]||k}
+let contactQuery="",contactBizF="",contactRoleF="",importPreview=[];
 function contactName(id){const c=S.contacts.find(x=>x.id===id);return c?c.name:id}
-function vContacts(){return '<div class="card"><h2>👥 '+vt("contacts")+'</h2><div class="mut">'+t("example")+" · "+t("test")+"</div></div>"
- +S.contacts.map(c=>'<div class="card clickable contactcard" onclick="openContact(\''+c.id+'\')"><h3>'+esc(c.name)+' ›</h3><div class="mut">'
-  +Object.entries(c.roles||{}).map(r=>bn(r[0])+": "+esc(r[1])).join(" · ")+"</div></div>").join("")
+function normPhone(p){let s=String(p||"").trim().replace(/[\s().\-]/g,"");if(s.startsWith("00"))s="+"+s.slice(2);return s}
+function phoneDigits(p){return normPhone(p).replace(/[^0-9]/g,"")}
+function waNumber(p){const s=normPhone(p);return s.startsWith("+")&&phoneDigits(s).length>=9?phoneDigits(s):""}
+function contactPhones(c){const a=[];if(c.phone)a.push({label:ct("main"),number:c.phone});if(c.phone2)a.push({label:c.phone2Label||"2",number:c.phone2});return a}
+function initials(name){const w=String(name||"?").replace(/^Beispiel: /,"").trim().split(/\s+/);return ((w[0]||"?")[0]+(w[1]?w[1][0]:"")).toUpperCase()}
+function findDup(name,phone){const d=phoneDigits(phone),n=norm(name);
+ return S.contacts.find(c=>{const cd=[c.phone,c.phone2].map(phoneDigits).filter(Boolean);
+  return (d&&cd.some(x=>x===d||(d.length>=9&&x.slice(-9)===d.slice(-9))))||norm(c.name)===n})}
+function contactRolesList(){const s=new Set();S.contacts.forEach(c=>Object.values(c.roles||{}).forEach(r=>{if(r&&r!=="—")s.add(r)}));return[...s].sort()}
+function filteredContacts(){const q=norm(contactQuery);
+ return S.contacts.filter(c=>{
+  if(contactBizF&&!(c.roles&&c.roles[contactBizF]))return false;
+  if(contactRoleF&&!Object.values(c.roles||{}).includes(contactRoleF))return false;
+  if(!q)return true;
+  const hay=norm(c.name+" "+(c.phone||"")+" "+(c.phone2||"")+" "+(c.email||"")+" "+Object.values(c.roles||{}).join(" "));
+  return hay.includes(q)||phoneDigits(c.phone).includes(q.replace(/[^0-9]/g,""))&&q.replace(/[^0-9]/g,"").length>2;
+ }).sort((a,b)=>a.name.localeCompare(b.name))}
+function contactListHTML(){const list=filteredContacts();
+ if(!list.length)return '<div class="card"><p class="mut">'+ct("none")+"</p></div>";
+ return list.map(c=>'<div class="card clickable contactcard" onclick="openContact(\''+c.id+'\')"><div class="crow"><div class="avatar">'+esc(initials(c.name))+'</div><div style="flex:1"><h3 style="margin:0">'+esc(c.name)+' ›</h3><div class="mut">'
+  +Object.entries(c.roles||{}).map(r=>bn(r[0])+": "+esc(r[1])).join(" · ")
+  +(c.phone?"<br>📞 "+esc(c.phone):"")+(c.phone2?" · "+esc(c.phone2Label||"2")+": "+esc(c.phone2):"")
+  +(c.lastContact?"<br>🕐 "+ct("lastContact")+": "+esc(c.lastContact):"")
+  +"</div></div></div></div>").join("")}
+function vContacts(){const pickerOK=!!(navigator.contacts&&navigator.contacts.select);
+ return '<div class="card"><h2>👥 '+vt("contacts")+'</h2><div class="mut">'+t("example")+" · "+t("test")+'</div>'
+ +'<input id="cSearch" type="search" placeholder="'+ct("search")+'" value="'+esc(contactQuery)+'" oninput="contactQuery=this.value;document.getElementById(\'contactList\').innerHTML=contactListHTML()">'
+ +'<div class="seg" style="margin-top:8px"><select onchange="contactBizF=this.value;document.getElementById(\'contactList\').innerHTML=contactListHTML()"><option value="">'+ct("allBiz")+'</option>'
+ +BIZ.map(b=>'<option value="'+b+'"'+(contactBizF===b?" selected":"")+">"+bn(b)+"</option>").join("")+"</select>"
+ +'<select onchange="contactRoleF=this.value;document.getElementById(\'contactList\').innerHTML=contactListHTML()"><option value="">'+ct("allRoles")+'</option>'
+ +contactRolesList().map(r=>'<option'+(contactRoleF===r?" selected":"")+">"+esc(r)+"</option>").join("")+"</select></div></div>"
+ +'<div id="contactList">'+contactListHTML()+"</div>"
+ +'<div class="card"><h2>'+ct("importT")+'</h2><p class="mut">'+ct("privacy")+"</p>"
+ +(pickerOK?'<button class="btn" onclick="pickFromPhoneBook()">'+ct("picker")+"</button>"
+   :'<p class="mut">ℹ️ '+ct("pickerNo")+"</p>")
+ +'<label class="btn sec" style="margin-top:10px;text-align:center;cursor:pointer">'+ct("fileBtn")
+ +'<input type="file" accept=".vcf,.csv,text/vcard,text/x-vcard,text/csv" style="display:none" onchange="importContactFile(this)"></label>'
+ +'<p class="mut">'+ct("howto")+"</p>"
+ +'<div id="importPreview">'+importPreviewHTML()+"</div></div>"
  +'<div class="card"><h2>➕ '+vt("newPerson")+"</h2><label>"+vt("newPerson")+'</label><input id="npName">'
- +"<label>"+vt("phone")+'</label><input id="npPhone" placeholder="+237…">'
+ +"<label>"+vt("phone")+'</label><input id="npPhone" type="tel" placeholder="+237… / +49…">'
+ +"<label>"+ct("phone2")+'</label><input id="npPhone2" type="tel" placeholder="+237…">'
+ +"<label>"+ct("phone2Label")+'</label><input id="npPhone2Label" placeholder="MTN / Orange">'
+ +"<label>"+ct("email")+'</label><input id="npEmail" type="email">'
  +"<label>"+t("business")+'</label><select id="npBiz">'+BIZ.map(b=>'<option value="'+b+'">'+bn(b)+"</option>").join("")+"</select>"
  +"<label>"+vt("roleText")+'</label><input id="npRole"><label>'+vt("broughtBy")+'</label><input id="npBrought">'
- +'<button class="btn" style="margin-top:14px" onclick="addPerson()">'+vt("addTask")+"</button></div>"}
+ +'<button class="btn" style="margin-top:14px" onclick="addPerson()">➕ '+vt("newPerson")+"</button></div>"}
+function importPreviewHTML(){if(!importPreview.length)return"";
+ return '<h3 style="margin-top:14px">'+ct("preview")+" ("+importPreview.length+")</h3>"
+ +importPreview.map((p,i)=>{const dup=findDup(p.name,p.phone);
+   return '<div class="row" style="align-items:flex-start"><span><b>'+esc(p.name)+"</b>"
+   +(p.phone?"<br>📞 "+esc(p.phone):"")+(p.phone2?"<br>📞 "+esc(p.phone2):"")+(p.email?"<br>✉️ "+esc(p.email):"")
+   +(dup?'<br><span class="mut">'+ct("dup")+": "+esc(dup.name)+"</span>":"")
+   +'</span><select id="impAct'+i+'">'
+   +'<option value="import"'+(dup?"":" selected")+">"+ct("doImport")+"</option>"
+   +(dup?'<option value="merge" selected>'+ct("doMerge")+"</option>":"")
+   +'<option value="skip">'+ct("doSkip")+"</option></select></div>"}).join("")
+ +"<label>"+ct("assignBiz")+'</label><select id="impBiz">'+BIZ.map(b=>'<option value="'+b+'">'+bn(b)+"</option>").join("")+"</select>"
+ +"<label>"+ct("assignRole")+'</label><input id="impRole">'
+ +'<button class="btn" style="margin-top:12px" onclick="applyImport()">'+ct("importSel")+"</button>"}
+async function pickFromPhoneBook(){try{
+  const sel=await navigator.contacts.select(["name","tel","email"],{multiple:true});
+  importPreview=sel.map(x=>({name:(x.name&&x.name[0])||"?",phone:(x.tel&&x.tel[0])||"",phone2:(x.tel&&x.tel[1])||"",email:(x.email&&x.email[0])||""}));
+  render()}catch(e){/* Nutzer hat abgebrochen */}}
+function qpDecode(s){try{const bytes=s.replace(/=\r?\n/g,"").replace(/=([0-9A-Fa-f]{2})/g,(m,h)=>"%"+h);return decodeURIComponent(bytes)}catch(e){return s}}
+/*VCARD-START*/
+function parseVCards(text){
+ const lines=String(text||"").replace(/\r\n/g,"\n").replace(/\n[ \t]/g,"").split("\n");
+ const out=[];let cur=null;
+ lines.forEach(line=>{const idx=line.indexOf(":");if(idx<0)return;
+  const key=line.slice(0,idx).toUpperCase(),val=line.slice(idx+1).trim();
+  const base=key.split(";")[0].split(".").pop();
+  if(base==="BEGIN"&&val.toUpperCase()==="VCARD"){cur={name:"",phone:"",phone2:"",email:""};return}
+  if(base==="END"&&val.toUpperCase()==="VCARD"){if(cur&&(cur.name||cur.phone))out.push(cur);cur=null;return}
+  if(!cur)return;
+  const dec=key.includes("QUOTED-PRINTABLE")?qpDecode(val):val;
+  if(base==="FN")cur.name=dec;
+  else if(base==="N"&&!cur.name)cur.name=dec.split(";").filter(Boolean).reverse().join(" ");
+  else if(base==="TEL"){if(!cur.phone)cur.phone=dec;else if(!cur.phone2)cur.phone2=dec}
+  else if(base==="EMAIL"&&!cur.email)cur.email=dec});
+ return out}
+function parseContactsCSV(text){
+ const rows=String(text||"").trim().split(/\r?\n/).filter(Boolean);if(!rows.length)return[];
+ const delim=rows[0].includes(";")?";":",";
+ const head=rows[0].toLowerCase().split(delim).map(x=>x.trim());
+ const hasHead=head.some(h=>/name|telefon|phone|tel|mail/.test(h));
+ const ni=Math.max(0,head.findIndex(h=>/name/.test(h)));
+ let pi=head.findIndex(h=>/telefon|phone|tel|nummer|mobile/.test(h));if(pi<0)pi=1;
+ let ei=head.findIndex(h=>/mail/.test(h));
+ return rows.slice(hasHead?1:0).map(r=>{const c=r.split(delim).map(x=>x.trim().replace(/^"|"$/g,""));
+  return{name:c[ni]||"",phone:c[pi]||"",phone2:"",email:ei>=0?(c[ei]||""):""}}).filter(x=>x.name||x.phone)}
+/*VCARD-END*/
+function importContactFile(input){const f=input.files&&input.files[0];if(!f)return;
+ const rd=new FileReader();rd.onload=()=>{const txt=String(rd.result||"");
+  importPreview=/BEGIN:VCARD/i.test(txt)?parseVCards(txt):parseContactsCSV(txt);
+  render()};rd.readAsText(f)}
+function applyImport(){const biz=document.getElementById("impBiz").value;
+ const role=document.getElementById("impRole").value.trim();let added=0,merged=0;
+ importPreview.forEach((p,i)=>{const act=document.getElementById("impAct"+i).value;
+  if(act==="skip")return;
+  if(act==="merge"){const dup=findDup(p.name,p.phone);if(dup){
+    if(!dup.phone&&p.phone)dup.phone=p.phone;
+    if(!dup.phone2&&p.phone2)dup.phone2=p.phone2;
+    if(!dup.email&&p.email)dup.email=p.email;
+    if(role){dup.roles=dup.roles||{};if(!dup.roles[biz])dup.roles[biz]=role}
+    merged++;return}}
+  const roles={};if(role)roles[biz]=role;
+  S.contacts.push({id:"c"+Date.now()+"_"+i,name:p.name||"?",phone:p.phone||"",phone2:p.phone2||"",phone2Label:"",email:p.email||"",roles,broughtBy:"",rels:[],notes:"",history:[]});
+  added++});
+ importPreview=[];save();toast("✅ "+(added+merged)+" "+ct("imported"));render()}
 function openContact(id){curContact=id;go("contact")}
+function logContact(id,kind){const c=S.contacts.find(x=>x.id===id);if(!c)return;
+ c.history=c.history||[];c.history.push({date:dstr(0),text:kind==="call"?ct("logCall"):ct("logWa")});
+ c.lastContact=dstr(0);save();toast("✅ "+ct("logged"))}
+function phoneButtons(c){return contactPhones(c).map(ph=>{const wa=waNumber(ph.number);
+ return '<div class="row"><span>📞 '+esc(ph.label)+'</span><b>'+esc(ph.number)+"</b></div>"
+ +'<div class="seg" style="margin:6px 0 10px"><a class="sbtn" style="text-align:center;text-decoration:none;color:inherit" href="tel:'+esc(normPhone(ph.number))+'" onclick="logContact(\''+c.id+'\',\'call\')">'+vt("call")+"</a>"
+ +(wa?'<a class="sbtn" style="text-align:center;text-decoration:none;color:inherit" href="https://wa.me/'+wa+'" target="_blank" rel="noopener" onclick="logContact(\''+c.id+'\',\'wa\')">💬 WhatsApp</a>'
+     :'<span class="sbtn" style="text-align:center;opacity:.55">💬 WhatsApp</span>')
+ +"</div>"+(wa?"":'<p class="mut">ℹ️ '+ct("waHint")+"</p>")}).join("")}
 function vContact(){const c=S.contacts.find(x=>x.id===curContact)||S.contacts[0];if(!c)return vContacts();
  const tasks=S.tasks.filter(p=>p.contact&&norm(p.contact).indexOf(norm(c.name.replace(/^Beispiel: /,"")))>=0);
  const debts=S.debts.filter(d=>norm(d.who).indexOf(norm(c.name.replace(/^Beispiel: /,"")))>=0);
- const wa=c.phone.replace(/[^0-9]/g,"");
  return '<button class="sbtn" onclick="go(\'contacts\')">'+vt("back")+'</button><div style="height:10px"></div>'
- +'<div class="card"><h2>'+esc(c.name)+'</h2><div class="mut">'+vt("dossier")+" · "+t("example")+"</div>"
- +'<div class="seg" style="margin-top:10px"><a class="sbtn" style="text-align:center;text-decoration:none;color:inherit" href="tel:'+esc(c.phone)+'">'+vt("call")+'</a>'
- +'<a class="sbtn" style="text-align:center;text-decoration:none;color:inherit" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">💬 WhatsApp</a></div>'
+ +'<div class="card"><div class="crow"><div class="avatar big">'+esc(initials(c.name))+'</div><div><h2 style="margin:0">'+esc(c.name)+'</h2><div class="mut">'+vt("dossier")+" · "+t("example")
+ +(c.lastContact?"<br>🕐 "+ct("lastContact")+": "+esc(c.lastContact):"")+"</div></div></div>"
+ +phoneButtons(c)
+ +(c.email?'<div class="row"><span>✉️ '+ct("email")+'</span><a href="mailto:'+esc(c.email)+'">'+esc(c.email)+"</a></div>":"")
+ +'<div class="seg" style="margin-top:8px"><button class="sbtn" onclick="logContact(\''+c.id+'\',\'call\');render()">'+ct("logCall")+'</button>'
+ +'<button class="sbtn" onclick="logContact(\''+c.id+'\',\'wa\');render()">'+ct("logWa")+"</button></div>"
+ +'<button class="btn sec" style="margin-top:10px" onclick="shareVCard(\''+c.id+'\')">'+ct("shareCard")+"</button>"
  +"<h3 style=\"margin-top:14px\">"+vt("roles")+"</h3>"+Object.entries(c.roles||{}).map(r=>'<div class="row"><span>'+bn(r[0])+"</span><b>"+esc(r[1])+"</b></div>").join("")
  +'<div class="row" id="broughtRow"><span>'+vt("broughtBy")+"</span>"+(c.broughtBy&&S.contacts.some(x=>x.id===c.broughtBy)
    ?'<button class="relchip" onclick="openContact(\''+c.broughtBy+'\')">'+esc(contactName(c.broughtBy))+" ›</button>"
@@ -596,16 +718,47 @@ function vContact(){const c=S.contacts.find(x=>x.id===curContact)||S.contacts[0]
  +"<h3 style=\"margin-top:14px\">📋 "+vt("linkedTasks")+"</h3>"+(tasks.length?tasks.map(p=>'<div class="row"><span>'+PLAN_ST[p.st][0]+" "+esc(p.text)+"</span><b>"+bn(p.biz)+"</b></div>").join(""):"—")
  +"<h3 style=\"margin-top:14px\">💳 "+vt("linkedDebts")+"</h3>"+(debts.length?debts.map(d=>'<div class="row"><span>'+esc(d.who)+"</span><b>"+fcfa(d.amount)+"</b></div>").join(""):"—")
  +"<h3 style=\"margin-top:14px\">📝 "+vt("notes")+"</h3><p>"+esc(c.notes||"")+"</p>"
- +(c.history||[]).map(x=>'<div class="row"><span class="mut">'+esc(x.date)+"</span><span>"+esc(x.text)+"</span></div>").join("")
- +'<input id="cnNote" placeholder="'+vt("addNote")+'"><button class="btn sec" style="margin-top:8px" onclick="addContactNote(\''+c.id+'\')">➕ '+vt("addNote")+"</button></div>"}
+ +(c.history||[]).slice().reverse().map(x=>'<div class="row"><span class="mut">'+esc(x.date)+"</span><span>"+esc(x.text)+"</span></div>").join("")
+ +'<input id="cnNote" placeholder="'+vt("addNote")+'"><button class="btn sec" style="margin-top:8px" onclick="addContactNote(\''+c.id+'\')">➕ '+vt("addNote")+"</button>"
+ +"<h3 style=\"margin-top:18px\">"+ct("edit")+"</h3>"
+ +"<label>"+vt("newPerson")+'</label><input id="ecName" value="'+esc(c.name)+'">'
+ +"<label>"+vt("phone")+'</label><input id="ecPhone" type="tel" value="'+esc(c.phone||"")+'">'
+ +"<label>"+ct("phone2")+'</label><input id="ecPhone2" type="tel" value="'+esc(c.phone2||"")+'">'
+ +"<label>"+ct("phone2Label")+'</label><input id="ecPhone2Label" value="'+esc(c.phone2Label||"")+'">'
+ +"<label>"+ct("email")+'</label><input id="ecEmail" type="email" value="'+esc(c.email||"")+'">'
+ +'<button class="btn" style="margin-top:12px" onclick="saveContactEdit(\''+c.id+'\')">'+ct("saveContact")+"</button></div>"}
+function saveContactEdit(id){const c=S.contacts.find(x=>x.id===id);if(!c)return;
+ c.name=document.getElementById("ecName").value.trim()||c.name;
+ c.phone=document.getElementById("ecPhone").value.trim();
+ c.phone2=document.getElementById("ecPhone2").value.trim();
+ c.phone2Label=document.getElementById("ecPhone2Label").value.trim();
+ c.email=document.getElementById("ecEmail").value.trim();
+ save();toast(t("saved"));render()}
+function shareVCard(id){const c=S.contacts.find(x=>x.id===id);if(!c)return;
+ const lines=["BEGIN:VCARD","VERSION:3.0","FN:"+c.name];
+ if(c.phone)lines.push("TEL;TYPE=CELL:"+normPhone(c.phone));
+ if(c.phone2)lines.push("TEL;TYPE=CELL:"+normPhone(c.phone2));
+ if(c.email)lines.push("EMAIL:"+c.email);
+ lines.push("END:VCARD");
+ const blob=new Blob([lines.join("\r\n")],{type:"text/vcard"});
+ const fname=c.name.replace(/^Beispiel: /,"").replace(/[^\w\- ]/g,"").trim().replace(/\s+/g,"-")+".vcf";
+ if(navigator.share&&navigator.canShare){const file=new File([blob],fname,{type:"text/vcard"});
+  if(navigator.canShare({files:[file]})){navigator.share({files:[file],title:c.name}).catch(()=>{});return}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function addPerson(){const name=document.getElementById("npName").value.trim();if(!name)return;
  const roles={};roles[document.getElementById("npBiz").value]=document.getElementById("npRole").value||"—";
- S.contacts.push({id:"c"+Date.now(),name,phone:document.getElementById("npPhone").value,roles,
+ S.contacts.push({id:"c"+Date.now(),name,phone:document.getElementById("npPhone").value.trim(),
+  phone2:document.getElementById("npPhone2").value.trim(),phone2Label:document.getElementById("npPhone2Label").value.trim(),
+  email:document.getElementById("npEmail").value.trim(),roles,
   broughtBy:document.getElementById("npBrought").value,rels:[],notes:"",history:[]});
  save();toast(t("saved"));render()}
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.2.0",date:"2026-12-19",fr:"Contacts complets : numéros (2e numéro MTN/Orange), import du répertoire Android ou fichier .vcf/.csv (iPhone : partager le contact), recherche et filtres, avatar, dernier contact, partage en carte .vcf. Seulement les contacts choisis, seulement pour le patron.",
+  de:"Kontakte komplett: Telefonnummern (2. Nummer MTN/Orange), Import aus Android-Telefonbuch oder .vcf/.csv-Datei (iPhone: Kontakt teilen), Suche und Filter, Initialen-Avatar, zuletzt Kontakt, Teilen als .vcf-Karte. Nur ausgewählte Kontakte, nur Master.",
+  en:"Contacts complete: phone numbers (2nd MTN/Orange number), import from Android phone book or .vcf/.csv file (iPhone: share contact), search and filters, initials avatar, last contact, share as .vcf card. Only selected contacts, master only."},
  {v:"2.1.3",date:"2026-12-19",fr:"Carte démo compacte en bas ; la cible reste entièrement visible au-dessus, rien n'est caché.",
   de:"Demo-Karte unten kompakter; das Ziel bleibt komplett darüber sichtbar, nichts wird verdeckt.",
   en:"Compact demo card at the bottom; the target stays fully visible above it, nothing is covered."},
