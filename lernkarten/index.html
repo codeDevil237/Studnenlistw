@@ -54,7 +54,7 @@
 </head>
 <body>
 <main>
-  <h1>👑 Lernkarten 🐍 <span class="small">v1.7.0</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
+  <h1>👑 Lernkarten 🐍 <span class="small">v1.7.1</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
 
   <section class="view" id="view-lernen">
     <div id="score"></div>
@@ -108,8 +108,9 @@
       <h2>🗂 Meine Karten</h2>
       <p class="hint" id="catStatus"></p>
       <div id="cardList"></div>
-      <details><summary>📜 Version &amp; Verlauf (v1.7.0)</summary>
-        <p class="hint">1.7.0 – Intro-Tour mit Spotlight, beim ersten Öffnen und über ❓ Intro<br>
+      <details><summary>📜 Version &amp; Verlauf (v1.7.1)</summary>
+        <p class="hint">1.7.1 – Intro-Spotlight sitzt genauer auf dem gezeigten Element<br>
+        1.7.0 – Intro-Tour mit Spotlight, beim ersten Öffnen und über ❓ Intro<br>
         1.6.0 – Lernen startet mit Stapel-Übersicht: Kategorie oder einzelne Karte auswählen<br>
         1.5.1 – Fortschrittsbalken und leuchtender Knopf beim Erstellen/Importieren<br>
         1.5.0 – Kategorien mit Auto-Sortierung, Rückfrage und Kategorie-Lernen<br>
@@ -728,13 +729,15 @@ function introShow(){
     const el=document.querySelector(step.sel);
     const spot=$("introSpot");
     if(!el){spot.style.display="none";return;}
-    el.scrollIntoView({block:"center",behavior:"smooth"});
-    setTimeout(()=>{
+    el.scrollIntoView({block:"center",behavior:"auto"});
+    const place=()=>{
       const r=el.getBoundingClientRect(),pad=6;
       spot.style.display="block";
-      spot.style.left=(r.left-pad)+"px";spot.style.top=(r.top-pad)+"px";
-      spot.style.width=(r.width+pad*2)+"px";spot.style.height=(r.height+pad*2)+"px";
-    },380);
+      spot.style.left=Math.max(2,r.left-pad)+"px";spot.style.top=Math.max(2,r.top-pad)+"px";
+      spot.style.width=Math.min(innerWidth-4,r.width+pad*2)+"px";spot.style.height=(r.height+pad*2)+"px";
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(place));
+    setTimeout(place,350);
   },60);
 }
 function introEnd(){
