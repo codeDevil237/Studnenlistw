@@ -80,13 +80,19 @@ code{background:#eef3ef;padding:2px 6px;border-radius:6px;font-size:15px;word-br
 .seg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .seg3 button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 4px;font-size:17px;font-weight:800;cursor:pointer;min-height:56px}
 .seg3 button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-#demoSpot{position:fixed;z-index:90;border:4px solid #ffb020;border-radius:18px;box-shadow:0 0 0 9999px rgba(10,20,14,.58);pointer-events:none;display:none;transition:left .45s ease,top .45s ease,width .45s ease,height .45s ease}
+#demoOverlay{position:fixed;inset:0;z-index:90;touch-action:none}
+#demoSpot{position:fixed;z-index:91;border:4px solid #ffb020;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,20,14,.62);pointer-events:none;display:none;transition:left .45s ease,top .45s ease,width .45s ease,height .45s ease}
+body.demo-lock{overflow:hidden;overscroll-behavior:none}
+.demoBar{height:8px;background:var(--green2);border-radius:99px;margin:8px 0 2px;overflow:hidden}.demoBar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s}
+#demoHint{color:var(--amber);font-weight:800;min-height:22px;font-size:16px}
+@keyframes demoShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#demoBubble.shake{animation:demoShake .35s ease}
 #demoFinger{position:fixed;z-index:96;font-size:44px;pointer-events:none;display:none;transition:left .65s ease,top .65s ease,transform .18s ease;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}
 #demoFinger.tap{transform:scale(.78) rotate(-8deg)}
 #demoPulse{position:fixed;z-index:95;width:52px;height:52px;border:5px solid #ffb020;border-radius:50%;pointer-events:none;display:none;opacity:0}
 #demoPulse.go{animation:demoPulse .8s ease-out}
 @keyframes demoPulse{0%{transform:scale(.35);opacity:.95}100%{transform:scale(1.7);opacity:0}}
-#demoBubble{position:fixed;z-index:100;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;background:#fff;border-radius:20px;padding:16px 16px 14px;box-shadow:0 10px 34px rgba(0,0,0,.35);max-height:46vh;overflow:auto}
+#demoBubble{position:fixed;z-index:100;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 34px rgba(0,0,0,.35);max-height:44vh;overflow:auto}
 .demoNoSave{display:inline-block;background:var(--amber2);color:var(--amber);border:1px solid #ecd9ae;font-weight:800;border-radius:999px;padding:3px 12px;font-size:14px}
 .demoStep{color:var(--mut);font-weight:700;font-size:15px;margin-top:8px}
 .demoText{font-size:21px;font-weight:700;line-height:1.35;margin:6px 0 14px}
@@ -98,7 +104,7 @@ code{background:#eef3ef;padding:2px 6px;border-radius:6px;font-size:15px;word-br
 .demoOfferBox{background:#fff;border-radius:22px;padding:24px;max-width:440px;width:100%;text-align:center}
 .demoOfferBox h2{font-size:26px;margin:0 0 10px}
 .demoOfferBox p{font-size:19px}
-@media (prefers-reduced-motion: reduce){#demoSpot,#demoFinger{transition:none}#demoPulse.go{animation:none}}
+@media (prefers-reduced-motion: reduce){#demoSpot,#demoFinger{transition:none}#demoPulse.go{animation:none}#demoBubble.shake{animation:none}}
 </style>
 </head>
 <body>
@@ -112,7 +118,7 @@ code{background:#eef3ef;padding:2px 6px;border-radius:6px;font-size:15px;word-br
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.1.1</span></h1>
+  <h1>Elono Business <span class="eur">2.1.2</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
   <button class="hbtn" id="langBtn" onclick="showLang()">🌐 <span id="langCode"></span></button>
@@ -345,7 +351,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.1.1";
+const APP_VERSION="2.1.2";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -598,6 +604,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.1.2",date:"2026-12-19",fr:"Démo plus claire : cible nette et lumineuse, pas de flou, défilement bloqué, carte fixe en bas, vous touchez « Suivant » vous-même.",
+  de:"Demo klarer: Ziel scharf und hell, kein Verschwommen, Scrollen gesperrt, feste Karte unten, Weiter tippst du selbst.",
+  en:"Clearer demo: target sharp and bright, no blur, scrolling locked, fixed card at the bottom, you tap Next yourself."},
  {v:"2.1.1",date:"2026-12-19",fr:"Mise à jour forcée : l'application charge toujours la version la plus récente, même avec un ancien lien.",
   de:"Update-Zwang: Die App lädt immer die neueste Version, auch bei einem alten Link.",
   en:"Forced update: the app always loads the newest version, even from an old link."},
@@ -616,7 +625,7 @@ function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
 const V21T={
-fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 12 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
+fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 10 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
 insInc:"⬆ Recettes — détails",insExp:"⬇ Dépenses — détails",insProfit:"💰 Bénéfice — détails",d7:"7 jours",d30:"30 jours",dAll:"Tout",byBiz:"Par affaire (toucher = ouvrir)",byCat:"Par catégorie",byPay:"Par paiement",perDay:"Par jour",largest:"Plus gros montants",allEntries:"Toutes les entrées (toucher = détail)",vsPrev:"par rapport à la période avant",margin:"Marge",entryDetail:"Détail de l'entrée",date:"Date",clearFilter:"✖ Toutes les affaires",demoSentence:"Aujourd'hui nourriture achetée 20000 espèces",demoConfirm:"L'application a compris ! Vérifiez la carte, puis touchez Enregistrer.",demoSavedSim:"En vrai, ce serait enregistré maintenant. Dans la démo : rien n'est enregistré.",
 s1:"Bienvenue chez Elono Business ! En haut, vous pouvez changer la langue à tout moment.",
 s2:"Voici toutes les recettes. Touchez dessus pour voir plus.",
@@ -630,7 +639,7 @@ s9:"Les contacts (patron seulement) : touchez un nom pour ouvrir son dossier.",
 s10:"Dans le dossier : son rôle, qui a apporté ce contact, et ses relations — touchez un nom pour sauter vers cette personne.",
 s11:"Photo d'un reçu, même écrit à la main, dans la boîte aux reçus. Et votre Mika peut préparer des entrées avec le bloc d'import.",
 s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : touchez le micro et parlez !"},
-de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 12 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
+de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 10 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
 insInc:"⬆ Einnahmen – Details",insExp:"⬇ Ausgaben – Details",insProfit:"💰 Gewinn – Details",d7:"7 Tage",d30:"30 Tage",dAll:"Alles",byBiz:"Je Geschäft (antippen = öffnen)",byCat:"Je Kategorie",byPay:"Je Zahlungsart",perDay:"Je Tag",largest:"Größte Posten",allEntries:"Alle Einträge (antippen = Details)",vsPrev:"gegenüber dem Zeitraum davor",margin:"Marge",entryDetail:"Eintrag-Details",date:"Datum",clearFilter:"✖ Alle Geschäfte",demoSentence:"Heute Futter gekauft 20000 bar",demoConfirm:"Die App hat es verstanden! Karte prüfen, dann Speichern antippen.",demoSavedSim:"In echt wäre jetzt gespeichert. In der Demo: nichts gespeichert.",
 s1:"Willkommen bei Elono Business! Oben kannst du jederzeit die Sprache wechseln.",
 s2:"Das sind alle Einnahmen. Tippe darauf, um mehr zu sehen.",
@@ -644,7 +653,7 @@ s9:"Die Kontakte (nur Master): Name antippen, Dossier öffnet sich.",
 s10:"Im Dossier: seine Rolle, wer den Kontakt gebracht hat, und seine Beziehungen – Name antippen springt zu dieser Person.",
 s11:"Belegfoto, auch handschriftlich, in den Posteingang. Und deine Mika kann Einträge mit dem Import-Block vorbereiten.",
 s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen und sprechen!"},
-en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 12 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
+en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 10 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
 insInc:"⬆ Income — details",insExp:"⬇ Expenses — details",insProfit:"💰 Profit — details",d7:"7 days",d30:"30 days",dAll:"All",byBiz:"Per business (tap = open)",byCat:"Per category",byPay:"Per payment",perDay:"Per day",largest:"Largest items",allEntries:"All entries (tap = details)",vsPrev:"compared with the period before",margin:"Margin",entryDetail:"Entry details",date:"Date",clearFilter:"✖ All businesses",demoSentence:"Bought feed today 20000 cash",demoConfirm:"The app understood! Check the card, then tap Save.",demoSavedSim:"In real life it would save now. In the demo: nothing is saved.",
 s1:"Welcome to Elono Business! At the top you can change the language anytime.",
 s2:"This is all the income. Tap it to see more.",
@@ -718,12 +727,11 @@ function vEntry(){const x=S.entries.find(e=>e.id===entryId);if(!x)return vHome()
  +'<div class="row"><span>'+wt("date")+"</span><b>"+esc(x.date)+"</b></div>"
  +'<div class="row"><span>'+t("note")+"</span><b>"+esc(x.note||"—")+"</b></div></div>"}
 /* --- Demo-Tour --- */
-let demo={on:false,i:0,auto:true,timers:[],token:0,saved:null};
+let demo={on:false,i:0,auto:false,timers:[],token:0,saved:null};
 function demoReduced(){try{return window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}}
 function demoTimersClear(){demo.timers.forEach(clearTimeout);demo.timers=[]}
 function demoLater(fn,ms){const tok=demo.token;const id=setTimeout(()=>{if(demo.on&&tok===demo.token)fn()},ms);demo.timers.push(id);return id}
 function demoSteps(){return[
- {sel:"#langBtn",prepare:()=>go("home"),text:wt("s1")},
  {sel:"#cardIncome",prepare:()=>go("home"),text:wt("s2")},
  {sel:"#insTotal",prepare:()=>openInsights("inc"),text:wt("s3")},
  {sel:"#micBtn",prepare:()=>{pendingCards=[];dictText="";go("add")},text:wt("s4"),delay:16000,onShow:demoDictateStep},
@@ -731,14 +739,15 @@ function demoSteps(){return[
  {sel:"#sanitCurve",prepare:()=>go("sanit"),text:wt("s6")},
  {sel:"#animal-pigs",prepare:()=>go("animals"),text:wt("s7")},
  {sel:".taskcard",prepare:()=>go("plans"),text:wt("s8")},
- {sel:".contactcard",prepare:()=>go("contacts"),text:wt("s9")},
  {sel:"#broughtRow",prepare:()=>{curContact=(S.contacts[0]||{}).id;go("contact")},text:wt("s10")},
  {sel:"#bridgeCard",prepare:()=>go("add"),text:wt("s11"),delay:9000,onShow:()=>demoLater(()=>demoMoveTo(document.getElementById("receiptCard")),4200)},
  {sel:"#versionCard",prepare:()=>go("version"),text:wt("s12")}]}
 function startDemo(){if(role!=="master"){toast(t("workerInfo"));return}
  demo.saved={view:view,curBiz:curBiz,curContact:curContact,pending:pendingCards.slice(),dictText:dictText};
- demo.on=true;demo.auto=true;demo.i=0;buildDemoOverlay();showDemoStep(0)}
-function endDemo(finished){demoTimersClear();demo.token++;demo.on=false;
+ demo.on=true;demo.auto=false;demo.i=0;document.body.classList.add("demo-lock");document.addEventListener("touchmove",demoBlockScroll,{passive:false});document.addEventListener("wheel",demoBlockScroll,{passive:false});buildDemoOverlay();showDemoStep(0)}
+function demoBlockScroll(e){if(demo.on&&!(e.target.closest&&e.target.closest("#demoBubble")))e.preventDefault()}
+function demoTapHint(){const b=document.getElementById("demoBubble"),h=document.getElementById("demoHint");if(h)h.textContent=wt("demoTapNext");if(b){b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake")}}
+function endDemo(finished){demoTimersClear();demo.token++;demo.on=false;document.body.classList.remove("demo-lock");document.removeEventListener("touchmove",demoBlockScroll);document.removeEventListener("wheel",demoBlockScroll);
  const ov=document.getElementById("demoOverlay");if(ov)ov.remove();
  if(demo.saved){pendingCards=demo.saved.pending;dictText=demo.saved.dictText;curBiz=demo.saved.curBiz;curContact=demo.saved.curContact}
  demo.saved=null;view="home";render();window.scrollTo(0,0);
@@ -752,9 +761,10 @@ function demoSchedule(ms){if(!demo.auto)return;if(demo.autoTimer)clearTimeout(de
 function buildDemoOverlay(){let ov=document.getElementById("demoOverlay");if(ov)ov.remove();
  ov=document.createElement("div");ov.id="demoOverlay";
  ov.innerHTML='<div id="demoSpot"></div><div id="demoPulse"></div><div id="demoFinger">👆</div><div id="demoBubble"></div>';
+ ov.addEventListener("click",e=>{if(!(e.target.closest&&e.target.closest("#demoBubble"))){e.preventDefault();e.stopPropagation();demoTapHint()}});
  document.body.appendChild(ov)}
 function demoBubbleHTML(step,n){return '<div class="demoNoSave">'+wt("demoNoSave")+"</div>"
- +'<div class="demoStep">'+wt("stepOf").replace("{i}",demo.i+1).replace("{n}",n)+"</div>"
+ +'<div class="demoStep">'+wt("stepOf").replace("{i}",demo.i+1).replace("{n}",n)+'</div><div class="demoBar"><i style="width:'+Math.round((demo.i+1)/n*100)+'%"></i></div><div id="demoHint"></div>' 
  +'<div class="demoText" id="demoText">'+esc(step.text)+"</div>"
  +'<div class="demoBtns"><button class="sbtn" onclick="demoBack()" '+(demo.i===0?"disabled":"")+">"+vt("back")+"</button>"
  +'<button class="sbtn" id="demoAutoBtn" onclick="toggleDemoAuto()">'+(demo.auto?wt("pause"):wt("play"))+"</button>"
@@ -763,7 +773,7 @@ function demoBubbleHTML(step,n){return '<div class="demoNoSave">'+wt("demoNoSave
  +'<button id="demoClose" onclick="endDemo(false)" aria-label="X">✖</button>'}
 function showDemoStep(i){const steps=demoSteps();if(i>=steps.length){endDemo(true);return}
  demoTimersClear();demo.token++;demo.i=i;
- if(i!==3){pendingCards=[];dictText=""}
+ if(i!==2){pendingCards=[];dictText=""}
  const step=steps[i];step.prepare&&step.prepare();
  const bub=document.getElementById("demoBubble");if(bub)bub.innerHTML=demoBubbleHTML(step,steps.length);
  const reduced=demoReduced();
@@ -771,10 +781,10 @@ function showDemoStep(i){const steps=demoSteps();if(i>=steps.length){endDemo(tru
   if(step.onShow)step.onShow();else demoSchedule(step.delay)},reduced?60:240)}
 function demoMoveTo(el){if(!el||!demo.on)return;
  try{el.scrollIntoView({block:"center",behavior:demoReduced()?"auto":"smooth"})}catch(e){}
- demoLater(()=>demoPlace(el),demoReduced()?30:300)}
+ demoLater(()=>demoPlace(el),demoReduced()?30:560);demoLater(()=>demoPlace(el),demoReduced()?60:1000)}
 function demoPlace(el){const spot=document.getElementById("demoSpot"),fin=document.getElementById("demoFinger"),pul=document.getElementById("demoPulse");
  if(!spot||!el||!el.getBoundingClientRect)return;
- const r=el.getBoundingClientRect(),pad=6;
+ const r=el.getBoundingClientRect(),pad=4;
  spot.style.left=(r.left-pad)+"px";spot.style.top=(r.top-pad)+"px";
  spot.style.width=(r.width+pad*2)+"px";spot.style.height=(r.height+pad*2)+"px";spot.style.display="block";
  const cx=r.left+r.width/2,cy=r.top+Math.min(r.height/2,60);
@@ -783,7 +793,7 @@ function demoPlace(el){const spot=document.getElementById("demoSpot"),fin=docume
   requestAnimationFrame(()=>{fin.style.left=(cx-14)+"px";fin.style.top=(cy-6)+"px";
    demoLater(()=>{fin.classList.add("tap");if(pul){pul.style.left=(cx-26)+"px";pul.style.top=(cy-26)+"px";pul.style.display="block";
     pul.classList.remove("go");void pul.offsetWidth;pul.classList.add("go")}
-    demoLater(()=>fin.classList.remove("tap"),650)},demoReduced()?30:650)})}}
+    demoLater(()=>{fin.classList.remove("tap");fin.style.display="none"},900)},demoReduced()?30:650)})}}
 function demoSetText(txt){const el=document.getElementById("demoText");if(el)el.textContent=txt}
 function demoDictateStep(){const ta=document.getElementById("dictText");if(!ta){demoSchedule(6000);return}
  demoLater(()=>demoMoveTo(ta),900);
