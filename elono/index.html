@@ -83,8 +83,9 @@ code{background:#eef3ef;padding:2px 6px;border-radius:6px;font-size:15px;word-br
 #demoOverlay{position:fixed;inset:0;z-index:90;touch-action:none}
 #demoSpot{position:fixed;z-index:91;border:4px solid #ffb020;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,20,14,.62);pointer-events:none;display:none;transition:left .45s ease,top .45s ease,width .45s ease,height .45s ease}
 body.demo-lock{overflow:hidden;overscroll-behavior:none}
-.demoBar{height:8px;background:var(--green2);border-radius:99px;margin:8px 0 2px;overflow:hidden}.demoBar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s}
-#demoHint{color:var(--amber);font-weight:800;min-height:22px;font-size:16px}
+body.demo-lock main{padding-bottom:calc(30dvh + 130px)}
+.demoBar{height:5px;background:var(--green2);border-radius:99px;margin:5px 0 0;overflow:hidden}.demoBar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s}
+#demoHint{color:var(--amber);font-weight:800;min-height:16px;font-size:13px;line-height:1.25;margin-top:2px}
 @keyframes demoShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #demoBubble.shake{animation:demoShake .35s ease}
 #demoFinger{position:fixed;z-index:96;font-size:44px;pointer-events:none;display:none;transition:left .65s ease,top .65s ease,transform .18s ease;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}
@@ -92,14 +93,15 @@ body.demo-lock{overflow:hidden;overscroll-behavior:none}
 #demoPulse{position:fixed;z-index:95;width:52px;height:52px;border:5px solid #ffb020;border-radius:50%;pointer-events:none;display:none;opacity:0}
 #demoPulse.go{animation:demoPulse .8s ease-out}
 @keyframes demoPulse{0%{transform:scale(.35);opacity:.95}100%{transform:scale(1.7);opacity:0}}
-#demoBubble{position:fixed;z-index:100;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 34px rgba(0,0,0,.35);max-height:44vh;overflow:auto}
-.demoNoSave{display:inline-block;background:var(--amber2);color:var(--amber);border:1px solid #ecd9ae;font-weight:800;border-radius:999px;padding:3px 12px;font-size:14px}
-.demoStep{color:var(--mut);font-weight:700;font-size:15px;margin-top:8px}
-.demoText{font-size:21px;font-weight:700;line-height:1.35;margin:6px 0 14px}
-.demoBtns{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
-.demoBtns .sbtn{flex:1;min-width:86px}
-.demoNextBtn{flex:1.4;width:auto;min-width:130px;padding:12px}
-#demoClose{position:absolute;top:10px;right:10px;border:none;background:var(--green2);border-radius:50%;width:44px;height:44px;font-size:18px;font-weight:800;cursor:pointer}
+#demoBubble{position:fixed;z-index:100;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;background:#fff;border-radius:18px 18px 0 0;padding:10px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 34px rgba(0,0,0,.35);max-height:30dvh;overflow:auto}
+.demoHead{display:flex;align-items:center;gap:8px;padding-right:38px}
+.demoNoSave{display:inline-block;background:var(--amber2);color:var(--amber);border:1px solid #ecd9ae;font-weight:800;border-radius:999px;padding:2px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64%}
+.demoStep{color:var(--mut);font-weight:700;font-size:13px;white-space:nowrap}
+.demoText{font-size:17px;font-weight:700;line-height:1.3;margin:5px 0 8px}
+.demoBtns{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
+.demoBtns .sbtn{flex:0 1 auto;min-width:0;padding:6px 8px;min-height:40px;font-size:14px;border-radius:10px;white-space:nowrap}
+.demoNextBtn{flex:1 1 auto;width:auto;min-width:104px;height:48px;min-height:48px;padding:8px 12px;font-size:17px;border-radius:12px;margin-left:auto}
+#demoClose{position:absolute;top:8px;right:8px;border:none;background:var(--green2);border-radius:50%;width:32px;height:32px;font-size:14px;font-weight:800;cursor:pointer}
 #demoOffer{position:fixed;inset:0;z-index:110;background:rgba(10,20,14,.58);display:flex;align-items:center;justify-content:center;padding:20px}
 .demoOfferBox{background:#fff;border-radius:22px;padding:24px;max-width:440px;width:100%;text-align:center}
 .demoOfferBox h2{font-size:26px;margin:0 0 10px}
@@ -118,7 +120,7 @@ body.demo-lock{overflow:hidden;overscroll-behavior:none}
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.1.2</span></h1>
+  <h1>Elono Business <span class="eur">2.1.3</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
   <button class="hbtn" id="langBtn" onclick="showLang()">🌐 <span id="langCode"></span></button>
@@ -351,7 +353,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.1.2";
+const APP_VERSION="2.1.3";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -604,6 +606,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.1.3",date:"2026-12-19",fr:"Carte démo compacte en bas ; la cible reste entièrement visible au-dessus, rien n'est caché.",
+  de:"Demo-Karte unten kompakter; das Ziel bleibt komplett darüber sichtbar, nichts wird verdeckt.",
+  en:"Compact demo card at the bottom; the target stays fully visible above it, nothing is covered."},
  {v:"2.1.2",date:"2026-12-19",fr:"Démo plus claire : cible nette et lumineuse, pas de flou, défilement bloqué, carte fixe en bas, vous touchez « Suivant » vous-même.",
   de:"Demo klarer: Ziel scharf und hell, kein Verschwommen, Scrollen gesperrt, feste Karte unten, Weiter tippst du selbst.",
   en:"Clearer demo: target sharp and bright, no blur, scrolling locked, fixed card at the bottom, you tap Next yourself."},
@@ -763,8 +768,8 @@ function buildDemoOverlay(){let ov=document.getElementById("demoOverlay");if(ov)
  ov.innerHTML='<div id="demoSpot"></div><div id="demoPulse"></div><div id="demoFinger">👆</div><div id="demoBubble"></div>';
  ov.addEventListener("click",e=>{if(!(e.target.closest&&e.target.closest("#demoBubble"))){e.preventDefault();e.stopPropagation();demoTapHint()}});
  document.body.appendChild(ov)}
-function demoBubbleHTML(step,n){return '<div class="demoNoSave">'+wt("demoNoSave")+"</div>"
- +'<div class="demoStep">'+wt("stepOf").replace("{i}",demo.i+1).replace("{n}",n)+'</div><div class="demoBar"><i style="width:'+Math.round((demo.i+1)/n*100)+'%"></i></div><div id="demoHint"></div>' 
+function demoBubbleHTML(step,n){return '<div class="demoHead"><span class="demoNoSave">'+wt("demoNoSave")+'</span><span class="demoStep">'+wt("stepOf").replace("{i}",demo.i+1).replace("{n}",n)+"</span></div>"
+ +'<div class="demoBar"><i style="width:'+Math.round((demo.i+1)/n*100)+'%"></i></div><div id="demoHint"></div>' 
  +'<div class="demoText" id="demoText">'+esc(step.text)+"</div>"
  +'<div class="demoBtns"><button class="sbtn" onclick="demoBack()" '+(demo.i===0?"disabled":"")+">"+vt("back")+"</button>"
  +'<button class="sbtn" id="demoAutoBtn" onclick="toggleDemoAuto()">'+(demo.auto?wt("pause"):wt("play"))+"</button>"
@@ -779,15 +784,26 @@ function showDemoStep(i){const steps=demoSteps();if(i>=steps.length){endDemo(tru
  const reduced=demoReduced();
  demoLater(()=>{const el=document.querySelector(step.sel);demoMoveTo(el);
   if(step.onShow)step.onShow();else demoSchedule(step.delay)},reduced?60:240)}
+function demoFreeArea(){const bub=document.getElementById("demoBubble"),hdr=document.querySelector("header");
+ const cardTop=bub?bub.getBoundingClientRect().top:Math.round(window.innerHeight*.7);
+ const top=(hdr?hdr.getBoundingClientRect().bottom:0)+8;
+ return {top:top,bottom:cardTop-12,cardTop:cardTop}}
+function demoDesiredTop(r){const f=demoFreeArea(),freeH=Math.max(60,f.bottom-f.top);
+ if(r.height>=freeH)return f.top; /* Ziel hoeher als freier Bereich: Oberkante zeigen */
+ return f.top+Math.max(0,(freeH-r.height)/3)} /* oberes Drittel, komplett ueber der Karte */
 function demoMoveTo(el){if(!el||!demo.on)return;
- try{el.scrollIntoView({block:"center",behavior:demoReduced()?"auto":"smooth"})}catch(e){}
+ try{const r=el.getBoundingClientRect(),dy=r.top-demoDesiredTop(r);
+  if(Math.abs(dy)>2)window.scrollBy({top:dy,behavior:demoReduced()?"auto":"smooth"})}catch(e){}
  demoLater(()=>demoPlace(el),demoReduced()?30:560);demoLater(()=>demoPlace(el),demoReduced()?60:1000)}
 function demoPlace(el){const spot=document.getElementById("demoSpot"),fin=document.getElementById("demoFinger"),pul=document.getElementById("demoPulse");
  if(!spot||!el||!el.getBoundingClientRect)return;
- const r=el.getBoundingClientRect(),pad=4;
- spot.style.left=(r.left-pad)+"px";spot.style.top=(r.top-pad)+"px";
- spot.style.width=(r.width+pad*2)+"px";spot.style.height=(r.height+pad*2)+"px";spot.style.display="block";
- const cx=r.left+r.width/2,cy=r.top+Math.min(r.height/2,60);
+ let r=el.getBoundingClientRect();const f=demoFreeArea();
+ if(r.bottom>f.bottom||r.top<f.top){try{window.scrollBy(0,r.top-demoDesiredTop(r))}catch(e){}r=el.getBoundingClientRect()}
+ const pad=4,spotTop=Math.max(f.top-pad,r.top-pad);
+ spot.style.left=(r.left-pad)+"px";spot.style.top=spotTop+"px";
+ spot.style.width=(r.width+pad*2)+"px";
+ spot.style.height=Math.max(24,Math.min(r.height+pad*2,f.bottom-spotTop))+"px";spot.style.display="block";
+ const cx=r.left+r.width/2,cy=Math.min(r.top+Math.min(r.height/2,60),f.bottom-30);
  if(fin){fin.style.display="block";
   if(!fin.style.left){fin.style.left=(cx+70)+"px";fin.style.top=(cy+90)+"px"}
   requestAnimationFrame(()=>{fin.style.left=(cx-14)+"px";fin.style.top=(cy-6)+"px";
