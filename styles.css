@@ -36,7 +36,7 @@ textarea{width:100%;padding:12px;margin-top:4px;border:1px solid #d1d5db;border-
 #summary{overflow-x:auto}
 #summary table{font-size:15px}
 
-/* ===== Metall-Design (v20): gebürsteter Stahl, Graphit, Stahlblau ===== */
+/* ===== Metall-Design (v21): gebürsteter Stahl, Graphit, Stahlblau ===== */
 body{background:
   radial-gradient(900px 420px at 50% -120px, rgba(148,163,184,.55), rgba(148,163,184,0) 60%),
   linear-gradient(160deg,#d7dde6 0%,#eef1f5 42%,#cfd6df 100%);
@@ -45,8 +45,7 @@ body{background:
   padding:20px 18px 18px;margin:4px 0 16px;
   background:linear-gradient(135deg,#0b1220 0%,#1f2937 38%,#475569 62%,#111827 100%);
   box-shadow:0 14px 30px rgba(15,23,42,.35),inset 0 1px 0 rgba(255,255,255,.35)}
-.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.14) 45%,transparent 60%)}
+.hero::after{content:none}
 .hero h1{position:relative;z-index:1;margin:12px 0 4px;letter-spacing:.2px;text-shadow:0 2px 6px rgba(0,0,0,.45)}
 .hero .hint{position:relative;z-index:1;color:#cbd5e1}
 .companyLine{position:relative;z-index:1;margin:0 0 8px;color:#e2e8f0;font-weight:700}
@@ -54,7 +53,7 @@ body{background:
   padding:7px 16px;border-radius:14px;border:1px solid #94a3b8;
   background:linear-gradient(180deg,#ffffff 0%,#e5eaf1 55%,#c3ccd8 100%);
   box-shadow:inset 0 1px 0 #fff,inset 0 -2px 5px rgba(71,85,105,.35),0 6px 14px rgba(0,0,0,.35)}
-.brandLogo{display:block;height:44px;width:auto;max-width:min(260px,72vw);object-fit:contain}
+.brandLogo{display:block;height:52px;width:auto;max-width:min(260px,72vw);object-fit:contain}
 .brandFallback{display:none;font-size:26px;font-weight:900;letter-spacing:.4px;color:#111827}
 .brandPlate.logoFallback .brandFallback{display:block}
 .card{background:linear-gradient(150deg,#ffffff 0%,#f1f5f9 58%,#e2e8f0 100%);
@@ -121,3 +120,14 @@ label{min-width:0}
 input,select,textarea{max-width:100%;min-width:0}
 #entryForm .row label{flex:1 1 0}
 @media (max-width:480px){.row{gap:8px}}
+
+/* iPhone: Datums-/Zeitfelder sprengen sonst ihre Karte */
+input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-height:48px;text-align:left}
+@media (max-width:560px){
+  .row{flex-wrap:wrap}
+  .row>*{flex:1 1 150px}
+  .row.spread{flex-wrap:nowrap}
+  .row.spread h2{flex:1 1 auto;text-align:center;min-width:0}
+  #entryForm .row{flex-direction:column;align-items:stretch}
+  .brandLogo{height:44px}
+}
