@@ -205,32 +205,34 @@ async function wikiSummary(lang,title){
     return t.split(/(?<=\.)\s+/).slice(0,2).join(" ").slice(0,420);
   }catch{return "";}
 }
-// Bild zum Begriff von Wikipedia (Artikelbild), deutsch zuerst, dann englisch
-async function fetchCardImage(word){
+// Bild zum Begriff: erst Wikipedia-Suche (findet z. B. Alveolen -> Lungenblaeschen
+// mit Anatomiebild), dann Artikelbild. Logos/Firmen werden aussortiert.
+async function fetchCardImage(word,exclude=[]){
   const {base}=await baseForm(word);
-  const candidates=[...new Set([base,word,word.replace(/n$/,""),word.replace(/en$/,"")].filter(Boolean))];
+  const bad=/logo|lab|labor|company|firma|gmbh|inc\.|band|album|film/i;
+  const ok=(src,title)=>src&&!exclude.includes(src)&&!bad.test(title||"")&&!/logo/i.test(src);
   for(const lang of ["de","en"]){
-    for(const title of candidates){
+    // 1) Suche mit Artikelbildern
+    try{
+      const url="https://"+lang+".wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="
+        +encodeURIComponent(base)+"&gsrlimit=6&prop=pageimages|info&pithumbsize=640&inprop=url&format=json&origin=*";
+      const r=await fetch(url), j=await r.json();
+      const pages=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||99)-(b.index||99));
+      for(const pg of pages){
+        const src=pg.thumbnail?.source;
+        if(ok(src,pg.title))return{src,title:pg.title,page:pg.fullurl||("https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(pg.title))};
+      }
+    }catch{}
+    // 2) Direktartikel zur Grundform
+    for(const title of [...new Set([base,word])]){
       try{
         const r=await fetch("https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title));
         if(!r.ok)continue;
-        const j=await r.json();
-        const thumb=j.thumbnail?.source;
-        if(thumb)return{src:thumb,title:j.title||title,
+        const j=await r.json(), src=j.thumbnail?.source;
+        if(ok(src,j.title))return{src,title:j.title||title,
           page:j.content_urls?.desktop?.page||("https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(title))};
       }catch{}
     }
-    // Notfallweg: Suche im jeweiligen Wikipedia
-    try{
-      const r=await fetch("https://"+lang+".wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&origin=*&search="+encodeURIComponent(base));
-      const j=await r.json(), found=j[1]?.[0];
-      if(found&&!candidates.includes(found)){
-        const r2=await fetch("https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(found));
-        if(r2.ok){const j2=await r2.json();const thumb=j2.thumbnail?.source;
-          if(thumb)return{src:thumb,title:j2.title||found,
-            page:j2.content_urls?.desktop?.page||("https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(found))};}
-      }
-    }catch{}
   }
   return null;
 }
@@ -385,10 +387,13 @@ function render(){
   $("flash").onclick=async e=>{
     if(e.target.closest("[data-imglink]")){e.stopPropagation();return;}
     const idel=e.target.closest("[data-imgdel]");
-    if(idel){e.stopPropagation();c.image=null;save();flipped=true;render();return;}
+    if(idel){e.stopPropagation();idel.textContent="suche anderes Bild …";
+      c.rejectedImages=[...(c.rejectedImages||[]),c.image?.src].filter(Boolean);
+      c.image=await fetchCardImage(c.word,c.rejectedImages);
+      save();flipped=true;render();return;}
     const iload=e.target.closest("[data-imgload]");
     if(iload){e.stopPropagation();iload.textContent="🖼 Bild wird gesucht …";
-      const img=await fetchCardImage(c.word);
+      const img=await fetchCardImage(c.word,c.rejectedImages||[]);
       if(img){c.image=img;save();flipped=true;render();}
       else iload.textContent="Kein Bild bei Wikipedia gefunden";
       return;}
