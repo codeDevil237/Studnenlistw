@@ -53,6 +53,7 @@
       <button id="demo">Beispiel laden</button>
       <button id="export">Karten als Text kopieren</button>
       <button id="clear">Alle Karten löschen</button>
+      <button id="refresh">Erklärungen neu laden</button>
     </p>
     <div id="cardList"></div>
   </section>
@@ -163,10 +164,18 @@ async function explain(word){
         if(r.ok){const j=await r.json();text=j[0]?.meanings?.[0]?.definitions?.[0]?.definition||"";}
       }catch{}
       if(!text){const t=await langTitle(base,"en");if(t)text=await wikiSummary("en",t);}
+      if(!text){try{const r=await fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&origin=*&search="+encodeURIComponent(base));const j=await r.json();if(j[1]?.[0])text=await wikiSummary("en",j[1][0]);}catch{}}
     }else{
       const t=await langTitle(base,lang);
       if(t)text=await wikiSummary(lang,t);
       if(!text)text=await wikiSummary(lang,base);
+      if(!text){
+        try{
+          const r=await fetch("https://"+lang+".wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&origin=*&search="+encodeURIComponent(base));
+          const j=await r.json(); const found=j[1]?.[0];
+          if(found)text=await wikiSummary(lang,found);
+        }catch{}
+      }
     }
     parts.push(LANG_NAMES[lang]+": "+(text||"keine Erklärung gefunden – bitte selbst ergänzen"));
   }
@@ -234,6 +243,13 @@ $("demo").onclick=()=>{
 $("export").onclick=async()=>{
   const t=cards.map(c=>c.word+"\n"+c.explain+(c.translation?"\n"+c.translation:"")).join("\n\n");
   try{await navigator.clipboard.writeText(t);alert("Karten kopiert.");}catch{prompt("Karten kopieren:",t);}
+};
+$("refresh").onclick=async()=>{
+  if(!cards.length)return;
+  $("status").textContent="Erklärungen werden neu geladen …";
+  for(const c of cards){c.explain=await explain(c.word);}
+  save(); flipped=false; render();
+  $("status").textContent="Erklärungen aktualisiert ✔";
 };
 $("clear").onclick=()=>{if(confirm("Alle Karten löschen?")){cards=[];save();render();}};
 render();
