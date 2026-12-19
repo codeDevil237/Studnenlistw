@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lernkarten aus Fotos</title>
+<style>
+  *{box-sizing:border-box} body{font-family:system-ui,sans-serif;background:#f6f7f9;margin:0;padding:16px;color:#111827}
+  main{max-width:760px;margin:0 auto} .card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  h1{font-size:28px} h2{font-size:21px} textarea,input{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;font-family:inherit;margin:6px 0}
+  button{padding:12px 16px;border:1px solid #d1d5db;border-radius:10px;background:#fff;font-size:16px;cursor:pointer;min-height:48px}
+  .primary{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700}
+  .row{display:flex;gap:10px;flex-wrap:wrap} .hint{color:#6b7280}
+  .chip{display:inline-block;margin:4px;padding:8px 12px;border:1px solid #d1d5db;border-radius:999px;background:#fff;cursor:pointer}
+  .chip.sel{background:#2563eb;color:#fff;border-color:#2563eb}
+  .flash{white-space:pre-wrap;border:2px solid #2563eb;border-radius:16px;padding:28px;text-align:center;font-size:24px;min-height:170px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+  .small{font-size:15px;color:#374151} .fileBtn{display:inline-flex;align-items:center;padding:12px 16px;border:1px solid #d1d5db;border-radius:10px;cursor:pointer;min-height:48px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+<main>
+  <h1>📚 Lernkarten aus Fotos</h1>
+  <section class="card">
+    <h2>1. Text einfügen oder fotografieren</h2>
+    <textarea id="text" rows="8" placeholder="Text hier einfügen …"></textarea>
+    <div class="row">
+      <label class="fileBtn">📷 Foto auswählen <input id="photo" type="file" accept="image/*" hidden></label>
+      <button id="analyze" class="primary">Fremdwörter finden</button>
+    </div>
+    <p id="status" class="hint">Das Foto bleibt auf deinem Gerät, die Texterkennung läuft lokal.</p>
+    <img id="preview" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px">
+  </section>
+
+  <section class="card">
+    <h2>2. Wörter auswählen</h2>
+    <p class="hint">Vorgeschlagene schwierige Wörter sind markiert. Tippe Wörter an oder ab, wie du willst.</p>
+    <div id="words"></div>
+    <p class="hint">Erklärungssprachen:</p>
+    <div class="row" id="langs">
+      <label><input type="checkbox" value="de" checked> Deutsch</label>
+      <label><input type="checkbox" value="en"> English</label>
+      <label><input type="checkbox" value="fr" checked> Français</label>
+      <label><input type="checkbox" value="es" checked> Español</label>
+      <label><input type="checkbox" value="tr"> Türkçe</label>
+      <label><input type="checkbox" value="ar"> العربية</label>
+    </div>
+    <p><button id="make" class="primary">Karteikarten erstellen</button></p>
+  </section>
+
+  <section class="card">
+    <h2>3. Karteikarten lernen</h2>
+    <div id="learn"><p class="hint">Noch keine Karten. Erstelle oben welche oder lade ein Beispiel.</p></div>
+    <p class="row">
+      <button id="demo">Beispiel laden</button>
+      <button id="export">Karten als Text kopieren</button>
+      <button id="clear">Alle Karten löschen</button>
+    </p>
+    <div id="cardList"></div>
+  </section>
+</main>
+<script type="module">
+let FSRS=null, scheduler=null;
+import("https://cdn.jsdelivr.net/npm/ts-fsrs@5/+esm").then(m=>{FSRS=m;scheduler=m.fsrs();}).catch(()=>{});
+const newFsrs=()=>{ if(!FSRS)return{due:new Date().toISOString()}; const c=FSRS.createEmptyCard(); return {...c,due:c.due.toISOString(),last_review:c.last_review?c.last_review.toISOString():undefined}; };
+const rateCard=(card,rating)=>{
+  if(FSRS&&scheduler){
+    const cur=card.fsrs?{...card.fsrs,due:new Date(card.fsrs.due),last_review:card.fsrs.last_review?new Date(card.fsrs.last_review):undefined}:FSRS.createEmptyCard();
+    const next=scheduler.next(cur,new Date(),rating).card;
+    card.fsrs={...next,due:next.due.toISOString(),last_review:next.last_review?next.last_review.toISOString():undefined};
+  }else{
+    const days=[0,0.01,1,3,7][rating]||1;
+    card.fsrs={due:new Date(Date.now()+days*86400000).toISOString()};
+  }
+  card.known=rating>=3; card.due=card.fsrs.due;
+};
+const $=id=>document.getElementById(id);
+const COMMON=new Set("der die das und oder ist sind war waren ein eine einen einem einer den dem des von zu mit für auf im am an bei nach vor über unter durch als auch nicht sich es er sie wir ihr ich du man wird werden wurde kann können muss müssen soll sollen haben hat hatte sein ihre seinem seinen dieser diese einem beim vom zur zum dass wenn aber noch nur schon sehr mehr wie so da hier dort dann wann wo was wer warum alle jeder jede kein keine mein dein unser euer".split(" "));
+let selected=new Set(), cards=JSON.parse(localStorage.getItem("lernkarten")||"[]"), idx=0, flipped=false;
+const save=()=>localStorage.setItem("lernkarten",JSON.stringify(cards));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+$("photo").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  $("status").textContent="Bild ausgewählt ✔ Texterkennung startet …";
+  const prev=$("preview"); prev.src=URL.createObjectURL(f); prev.style.display="block";
+  if(!window.Tesseract){$("status").textContent="Texterkennung konnte nicht geladen werden (Internet nötig). Tipp: In der Fotos-App den Text markieren, kopieren und oben einfügen.";return;}
+  try{
+    const worker=await Tesseract.createWorker("deu+eng",1,{
+      workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js",
+      corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5",
+      langPath:"https://tessdata.projectnaptha.com/4.0.0",
+      logger:m=>{if(m.status==="recognizing text")$("status").textContent="Foto wird gelesen … "+Math.round(m.progress*100)+"%";}
+    });
+    const {data}=await worker.recognize(f);
+    await worker.terminate();
+    $("text").value=data.text.trim();
+    if($("text").value){analyze();}else{$("status").textContent="Kein Text im Bild erkannt. Tipp: näher ran, gerade fotografieren, oder Text in der Fotos-App kopieren und einfügen.";}
+  }catch(err){$("status").textContent="Foto konnte nicht gelesen werden ("+(err.message||err)+"). Tipp: Text in der Fotos-App kopieren und oben einfügen.";}
+  e.target.value="";
+});
+
+function analyze(){
+  const words=[...new Set(($("text").value.match(/[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]{2,}/g)||[]))];
+  selected=new Set(words.filter(w=>!COMMON.has(w.toLowerCase())&&(w.length>=8||/(tion|sion|itis|ose|ämie|pathie|logie|therapie|diagnose|symptom|chronisch|akut)/i.test(w))));
+  $("words").innerHTML=words.length?words.map(w=>`<button type="button" class="chip ${selected.has(w)?"sel":""}" data-w="${esc(w)}">${esc(w)}</button>`).join(""):'<p class="hint">Kein Text erkannt.</p>';
+  $("words").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{
+    const w=b.dataset.w; selected.has(w)?selected.delete(w):selected.add(w); b.classList.toggle("sel");
+  });
+  $("status").textContent=words.length+" Wörter gefunden, "+selected.size+" schwierige vorgeschlagen.";
+}
+$("analyze").onclick=analyze;
+
+const LANG_NAMES={de:"Deutsch",en:"English",fr:"Français",es:"Español",tr:"Türkçe",ar:"العربية"};
+async function explainOne(word,lang){
+  try{
+    if(lang==="en"){
+      const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(word.toLowerCase()));
+      if(r.ok){const j=await r.json();const d=j[0]?.meanings?.[0]?.definitions?.[0]?.definition;if(d)return d;}
+    }
+    const url="https://"+lang+".wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&titles="+encodeURIComponent(word);
+    const r=await fetch(url), j=await r.json(), page=Object.values(j.query.pages)[0];
+    const lines=(page.extract||"").split("\n").map(x=>x.trim()).filter(x=>x&&!x.startsWith("="));
+    const meaning=lines.find(x=>/^\[1\]/.test(x))||lines.find(x=>x.length>25&&!/^(Worttrennung|Aussprache|IPA|Hörbeispiele|Reime|Étymologie|Prononciation)/.test(x));
+    return (meaning||"").replace(/^\[1\]\s*/,"").slice(0,400);
+  }catch{return "";}
+}
+async function explain(word){
+  const langs=[...document.querySelectorAll("#langs input:checked")].map(x=>x.value);
+  const parts=[];
+  for(const lang of (langs.length?langs:["de"])){
+    const t=await explainOne(word,lang);
+    parts.push(LANG_NAMES[lang]+": "+(t||"keine Erklärung gefunden"));
+  }
+  return parts.join("\n\n");
+}
+
+$("make").onclick=async()=>{
+  if(!selected.size)return alert("Bitte erst Wörter auswählen.");
+  $("status").textContent="Karteikarten werden erstellt …";
+  for(const w of selected){
+    if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase()))continue;
+    cards.push({word:w,explain:await explain(w),translation:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+  }
+  save(); idx=0; flipped=false; render();
+  $("status").textContent="Karten erstellt ✔";
+};
+
+function render(){
+  if(!cards.length){$("learn").innerHTML='<p class="hint">Noch keine Karten.</p>';$("cardList").innerHTML="";return;}
+  const now=Date.now();
+  const queue=[...cards].sort((a,b)=>new Date(a.due||0)-new Date(b.due||0));
+  const dueCount=cards.filter(x=>new Date(x.due||0)<=now).length;
+  idx=Math.max(0,Math.min(idx,queue.length-1));
+  const c=queue[idx];
+  $("learn").innerHTML=`<div class="flash" id="flash">
+      <div>${flipped?esc(c.explain):"<strong>"+esc(c.word)+"</strong>"}</div>
+      <div class="small">${flipped?(c.translation?"Übersetzung: "+esc(c.translation):""):"Tippen zum Umdrehen"}</div>
+    </div>
+    <p class="hint">Karte ${idx+1} von ${cards.length} · <strong>${dueCount} heute fällig</strong>${c.due?" · nächste Wiederholung: "+new Date(c.due).toLocaleDateString("de-DE"):""}</p>
+    <div class="row">
+      <button id="prev">◀ Zurück</button><button id="next">Weiter ▶</button>
+    </div>
+    ${flipped?`<p class="hint">Wie gut wusstest du es? Die App plant die nächste Wiederholung automatisch (FSRS).</p>
+    <div class="row">
+      <button data-rate="1">Nochmal</button><button data-rate="2">Schwer</button>
+      <button data-rate="3" class="primary">Gut</button><button data-rate="4">Leicht</button>
+    </div>`:""}
+    <label>Übersetzung / eigene Erklärung<input id="trans" value="${esc(c.translation||"")}" placeholder="z. B. Englisch: …"></label>
+    <button id="saveTrans">Speichern</button>`;
+  $("flash").onclick=()=>{flipped=!flipped;render();};
+  $("prev").onclick=()=>{idx=(idx-1+cards.length)%cards.length;flipped=false;render();};
+  $("next").onclick=()=>{idx=(idx+1)%cards.length;flipped=false;render();};
+  document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{rateCard(c,+b.dataset.rate);save();flipped=false;idx=0;render();});
+  $("saveTrans").onclick=()=>{c.translation=$("trans").value;save();flipped=true;render();};
+  $("cardList").innerHTML="<h3>Alle Karten</h3>"+cards.map((x,i)=>`<p><strong>${esc(x.word)}</strong> ${x.known?"✔":""} <button data-del="${i}">Löschen</button></p>`).join("");
+  $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cards.splice(+b.dataset.del,1);save();render();});
+}
+$("demo").onclick=()=>{
+  $("text").value="Die chronische Bronchitis ist eine Entzündung der Atemwege. Symptome sind Husten und Atemnot. Die Therapie richtet sich nach der Diagnose.";
+  analyze();
+};
+$("export").onclick=async()=>{
+  const t=cards.map(c=>c.word+"\n"+c.explain+(c.translation?"\n"+c.translation:"")).join("\n\n");
+  try{await navigator.clipboard.writeText(t);alert("Karten kopiert.");}catch{prompt("Karten kopieren:",t);}
+};
+$("clear").onclick=()=>{if(confirm("Alle Karten löschen?")){cards=[];save();render();}};
+render();
+</script>
+</body>
+</html>
