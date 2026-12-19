@@ -34,7 +34,8 @@ main{max-width:760px;margin:0 auto;padding:14px 14px 110px}
 .sbtn{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:700;cursor:pointer;min-height:48px}
 .modalBg{position:fixed;inset:0;background:rgba(20,30,22,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:12px}
 .modalCard{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:560px;max-height:92dvh;overflow:auto}
-.modalCard h2{font-size:23px;margin:0 0 10px}.guideSteps{font-size:19px;line-height:1.45;margin:12px 0;padding-left:26px}.guideSteps li{margin:0 0 12px}
+.modalCard h2{font-size:23px;margin:0 0 10px}
+body.demo-lock .modalBg{align-items:flex-start;padding-top:64px}body.demo-lock .modalCard{max-height:calc(70dvh - 76px)}.guideSteps{font-size:19px;line-height:1.45;margin:12px 0;padding-left:26px}.guideSteps li{margin:0 0 12px}
 label{display:block;font-weight:700;margin:14px 0 6px}
 input,select,textarea{width:100%;font-size:19px;padding:14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
 textarea{min-height:96px}
@@ -124,7 +125,7 @@ body.demo-lock main{padding-bottom:calc(30dvh + 130px)}
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.2.1</span></h1>
+  <h1>Elono Business <span class="eur">2.2.2</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
   <button class="hbtn" id="langBtn" onclick="showLang()">🌐 <span id="langCode"></span></button>
@@ -357,7 +358,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.2.1";
+const APP_VERSION="2.2.2";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -580,7 +581,7 @@ fr:{search:"🔎 Rechercher nom, numéro, rôle…",allBiz:"Toutes les affaires"
 de:{search:"🔎 Name, Nummer, Rolle suchen…",allBiz:"Alle Geschäfte",allRoles:"Alle Rollen",importT:"📇 Kontakt hinzufügen",privacy:"🔒 Nur auf deinen Knopfdruck: Du wählst die Kontakte selbst aus. Nur Ausgewählte kommen in die App, sie bleiben auf diesem Gerät und nur Master sieht sie. Die App liest das Telefonbuch niemals heimlich aus.",picker:"📱 Aus Telefonbuch wählen",pickerNo:"Auf dem iPhone kann man das Telefonbuch hier nicht direkt öffnen. Nimm den Datei-Weg darunter — er ist Schritt für Schritt erklärt.",fileBtn:"📄 Kontaktdatei importieren (.vcf)",manual:"✍️ Person von Hand eintragen",guideT:"📄 Kontaktdatei importieren",fileExplain:"Eine Kontaktdatei ist eine kleine Datei mit Name und Nummer einer Person. So geht es, Schritt für Schritt:",chooseFile:"📂 Datei auswählen",cancel:"Abbrechen",stepsIos:["📱 Öffne die App „Kontakte“ auf deinem iPhone.","👤 Tippe die Person an.","📤 Tippe auf „Kontakt teilen“.","📁 Tippe auf „In Dateien sichern“.","↩️ Komm zurück in Elono, tippe unten auf den großen Knopf und dann auf die gerade gesicherte Datei."],stepsAnd:["📱 Öffne die App „Kontakte“ auf deinem Android-Handy.","👤 Tippe die Person an.","📤 Tippe auf „Teilen“ oder „Exportieren“.","📄 Sichere den Kontakt als .vcf-Datei.","↩️ Komm zurück in Elono, tippe unten auf den großen Knopf und dann auf die gesicherte Datei."],howto:"iPhone: Kontakt öffnen → Kontakt teilen → Datei speichern/senden, dann hier auswählen. Android: Kontakt öffnen → Teilen/Exportieren als .vcf, dann hier auswählen.",preview:"Import-Vorschau",dup:"⚠️ gibt es schon",doImport:"Importieren",doMerge:"Zusammenführen",doSkip:"Überspringen",importSel:"✅ Auswahl importieren",assignBiz:"Geschäft für Neue",assignRole:"Rolle für Neue",imported:"Kontakte importiert",phone2:"2. Nummer (optional)",phone2Label:"Bezeichnung 2. Nummer (z. B. MTN / Orange)",email:"E-Mail",edit:"✏️ Bearbeiten / Nummern",saveContact:"💾 Kontakt speichern",lastContact:"Zuletzt Kontakt",logCall:"📞 Angerufen",logWa:"💬 WhatsApp geschrieben",logged:"Im Verlauf notiert",shareCard:"📤 Als Kontaktkarte teilen (.vcf)",waHint:"WhatsApp braucht die internationale Nummer mit + (z. B. +237…).",none:"Kein Kontakt gefunden.",main:"Haupt"},
 en:{search:"🔎 Search name, number, role…",allBiz:"All businesses",allRoles:"All roles",importT:"📇 Add a contact",privacy:"🔒 Only when you tap: you choose the contacts yourself. Only selected contacts enter the app, they stay on this device and only the master sees them. The app never reads the phone book secretly.",picker:"📱 Choose from phone book",pickerNo:"On iPhone the phone book cannot be opened directly here. Use the file route below — it is explained step by step.",fileBtn:"📄 Import contact file (.vcf)",manual:"✍️ Enter person by hand",guideT:"📄 Import contact file",fileExplain:"A contact file is a small file with a person's name and number. Here is how, step by step:",chooseFile:"📂 Choose the file",cancel:"Cancel",stepsIos:["📱 Open the “Contacts” app on your iPhone.","👤 Tap the person.","📤 Tap “Share Contact”.","📁 Tap “Save to Files”.","↩️ Come back to Elono, tap the big button below, then tap the file you just saved."],stepsAnd:["📱 Open the “Contacts” app on your Android phone.","👤 Tap the person.","📤 Tap “Share” or “Export”.","📄 Save the contact as a .vcf file.","↩️ Come back to Elono, tap the big button below, then tap the saved file."],howto:"iPhone: open contact → Share Contact → save/send the file, then choose it here. Android: open contact → Share/Export as .vcf, then choose it here.",preview:"Import preview",dup:"⚠️ already exists",doImport:"Import",doMerge:"Merge",doSkip:"Skip",importSel:"✅ Import selection",assignBiz:"Business for new contacts",assignRole:"Role for new contacts",imported:"contacts imported",phone2:"2nd number (optional)",phone2Label:"Label for 2nd number (e.g. MTN / Orange)",email:"Email",edit:"✏️ Edit / numbers",saveContact:"💾 Save contact",lastContact:"Last contact",logCall:"📞 Called",logWa:"💬 Wrote on WhatsApp",logged:"Logged in history",shareCard:"📤 Share as contact card (.vcf)",waHint:"WhatsApp needs the international number with + (e.g. +237…).",none:"No contact found.",main:"Main"}};
 function ct(k){return (V22T[lang||"fr"]||V22T.fr)[k]||k}
-let contactQuery="",contactBizF="",contactRoleF="",importPreview=[],importGuide=false;
+let contactQuery="",contactBizF="",contactRoleF="",importPreview=[],importGuide=false,demoMockAndroid=false;
 function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
 function isAndroid(){return /Android/.test(navigator.userAgent)}
 function showImportGuide(){importGuide=true;render()}
@@ -588,7 +589,7 @@ function hideImportGuide(){importGuide=false;render()}
 function guideStepsHTML(steps){return '<ol class="guideSteps">'+steps.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>"}
 function importGuideHTML(){const body=isIOS()?guideStepsHTML(ct("stepsIos")):isAndroid()?guideStepsHTML(ct("stepsAnd")):guideStepsHTML(ct("stepsIos"))+guideStepsHTML(ct("stepsAnd"));
  return '<div class="modalBg"><div class="modalCard"><h2>'+ct("guideT")+'</h2><p style="font-size:18px;line-height:1.45">'+ct("fileExplain")+"</p>"+body
- +'<label class="btn" style="margin-top:14px;text-align:center;cursor:pointer">'+ct("chooseFile")
+ +'<label class="btn" id="guideChooseBtn" style="margin-top:14px;text-align:center;cursor:pointer">'+ct("chooseFile")
  +'<input type="file" accept=".vcf,.csv,text/vcard,text/x-vcard" style="display:none" onchange="importContactFile(this)"></label>'
  +'<button class="btn sec" style="margin-top:10px" onclick="hideImportGuide()">'+ct("cancel")+"</button></div></div>"}
 function contactName(id){const c=S.contacts.find(x=>x.id===id);return c?c.name:id}
@@ -629,7 +630,7 @@ function vContacts(){const pickerOK=!!(navigator.contacts&&navigator.contacts.se
    :'<p class="mut">ℹ️ '+ct("pickerNo")+"</p>")
  +'<button class="btn sec" style="margin-top:10px" onclick="showImportGuide()">'+ct("fileBtn")+"</button>"
  +'<div id="importPreview">'+importPreviewHTML()+"</div></div>"
- +(importGuide?importGuideHTML():"")
+ +(importGuide?importGuideHTML():"")+(demoMockAndroid?demoAndroidHTML():"")
  +'<div class="card"><h2>'+ct("manual")+"</h2><label>"+vt("newPerson")+'</label><input id="npName">'
  +"<label>"+vt("phone")+'</label><input id="npPhone" type="tel" placeholder="+237… / +49…">'
  +"<label>"+ct("phone2")+'</label><input id="npPhone2" type="tel" placeholder="+237…">'
@@ -768,6 +769,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.2.2",date:"2026-12-19",fr:"La démo montre maintenant l'import de contacts : 🍎 Apple/iPhone avec l'explication pas à pas et 🤖 Android avec un répertoire d'exemple à cocher. Démo en 12 étapes, rien n'est enregistré.",
+  de:"Demo zeigt jetzt den Kontakt-Import: 🍎 Apple/iPhone mit Schritt-für-Schritt-Anleitung und 🤖 Android mit Beispiel-Telefonbuch zum Anhaken. Demo jetzt 12 Schritte, nichts wird gespeichert.",
+  en:"Demo now shows contact import: 🍎 Apple/iPhone with the step-by-step guide and 🤖 Android with an example phone book to tick. Demo now 12 steps, nothing is saved."},
  {v:"2.2.1",date:"2026-12-19",fr:"Import de contacts plus clair sur iPhone : le bouton fichier ouvre d'abord une explication pas à pas (Contacts → Partager le contact → Enregistrer dans Fichiers), ensuite seulement le choix du fichier. Trois chemins clairs : répertoire, fichier contact, écrire à la main.",
   de:"Kontakt-Import auf dem iPhone verständlicher: Der Datei-Knopf öffnet zuerst eine Schritt-für-Schritt-Anleitung (Kontakte → Kontakt teilen → In Dateien sichern), erst danach die Datei-Auswahl. Drei klare Wege: Telefonbuch, Kontaktdatei, von Hand eintragen.",
   en:"Contact import clearer on iPhone: the file button first opens a step-by-step guide (Contacts → Share Contact → Save to Files), only then the file picker. Three clear routes: phone book, contact file, enter by hand."},
@@ -798,7 +802,7 @@ function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
 const V21T={
-fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 10 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
+fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 12 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
 insInc:"⬆ Recettes — détails",insExp:"⬇ Dépenses — détails",insProfit:"💰 Bénéfice — détails",d7:"7 jours",d30:"30 jours",dAll:"Tout",byBiz:"Par affaire (toucher = ouvrir)",byCat:"Par catégorie",byPay:"Par paiement",perDay:"Par jour",largest:"Plus gros montants",allEntries:"Toutes les entrées (toucher = détail)",vsPrev:"par rapport à la période avant",margin:"Marge",entryDetail:"Détail de l'entrée",date:"Date",clearFilter:"✖ Toutes les affaires",demoSentence:"Aujourd'hui nourriture achetée 20000 espèces",demoConfirm:"L'application a compris ! Vérifiez la carte, puis touchez Enregistrer.",demoSavedSim:"En vrai, ce serait enregistré maintenant. Dans la démo : rien n'est enregistré.",
 s1:"Bienvenue chez Elono Business ! En haut, vous pouvez changer la langue à tout moment.",
 s2:"Voici toutes les recettes. Touchez dessus pour voir plus.",
@@ -811,8 +815,11 @@ s8:"Les tâches : qui s'en occupe, on attend qui, prochaine étape et historique
 s9:"Les contacts (patron seulement) : touchez un nom pour ouvrir son dossier.",
 s10:"Dans le dossier : son rôle, qui a apporté ce contact, et ses relations — touchez un nom pour sauter vers cette personne.",
 s11:"Photo d'un reçu, même écrit à la main, dans la boîte aux reçus. Et votre Mika peut préparer des entrées avec le bloc d'import.",
-s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : touchez le micro et parlez !"},
-de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 10 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
+s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : touchez le micro et parlez !",
+sApple:"🍎 Apple / iPhone : importer un contact — Contacts, toucher la personne, « Partager le contact », « Enregistrer dans Fichiers », puis ici choisir le fichier. L'explication vous guide pas à pas.",
+sAndroid:"🤖 Android : importer des contacts — le répertoire s'ouvre, cochez les personnes, touchez Importer. Seules les personnes choisies arrivent dans l'application.",
+demoAndroidT:"🤖 Android — répertoire (exemple)",demoAndroidDone:"Facile ! En vrai, seules les personnes cochées arrivent. Dans la démo : rien n'est enregistré."},
+de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 12 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
 insInc:"⬆ Einnahmen – Details",insExp:"⬇ Ausgaben – Details",insProfit:"💰 Gewinn – Details",d7:"7 Tage",d30:"30 Tage",dAll:"Alles",byBiz:"Je Geschäft (antippen = öffnen)",byCat:"Je Kategorie",byPay:"Je Zahlungsart",perDay:"Je Tag",largest:"Größte Posten",allEntries:"Alle Einträge (antippen = Details)",vsPrev:"gegenüber dem Zeitraum davor",margin:"Marge",entryDetail:"Eintrag-Details",date:"Datum",clearFilter:"✖ Alle Geschäfte",demoSentence:"Heute Futter gekauft 20000 bar",demoConfirm:"Die App hat es verstanden! Karte prüfen, dann Speichern antippen.",demoSavedSim:"In echt wäre jetzt gespeichert. In der Demo: nichts gespeichert.",
 s1:"Willkommen bei Elono Business! Oben kannst du jederzeit die Sprache wechseln.",
 s2:"Das sind alle Einnahmen. Tippe darauf, um mehr zu sehen.",
@@ -825,8 +832,11 @@ s8:"Die Aufgaben: Wer kümmert sich, warten auf wen, nächster Schritt und Verla
 s9:"Die Kontakte (nur Master): Name antippen, Dossier öffnet sich.",
 s10:"Im Dossier: seine Rolle, wer den Kontakt gebracht hat, und seine Beziehungen – Name antippen springt zu dieser Person.",
 s11:"Belegfoto, auch handschriftlich, in den Posteingang. Und deine Mika kann Einträge mit dem Import-Block vorbereiten.",
-s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen und sprechen!"},
-en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 10 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
+s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen und sprechen!",
+sApple:"🍎 Apple / iPhone: Kontakt importieren – Kontakte öffnen, Person antippen, „Kontakt teilen“, „In Dateien sichern“, dann hier die Datei auswählen. Die Anleitung führt dich Schritt für Schritt.",
+sAndroid:"🤖 Android: Kontakte importieren – Telefonbuch öffnet sich, Personen anhaken, Importieren antippen. Nur Ausgewählte kommen in die App.",
+demoAndroidT:"🤖 Android – Telefonbuch (Beispiel)",demoAndroidDone:"So einfach! In echt kommen nur die Angehakten rein. In der Demo: nichts gespeichert."},
+en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 12 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
 insInc:"⬆ Income — details",insExp:"⬇ Expenses — details",insProfit:"💰 Profit — details",d7:"7 days",d30:"30 days",dAll:"All",byBiz:"Per business (tap = open)",byCat:"Per category",byPay:"Per payment",perDay:"Per day",largest:"Largest items",allEntries:"All entries (tap = details)",vsPrev:"compared with the period before",margin:"Margin",entryDetail:"Entry details",date:"Date",clearFilter:"✖ All businesses",demoSentence:"Bought feed today 20000 cash",demoConfirm:"The app understood! Check the card, then tap Save.",demoSavedSim:"In real life it would save now. In the demo: nothing is saved.",
 s1:"Welcome to Elono Business! At the top you can change the language anytime.",
 s2:"This is all the income. Tap it to see more.",
@@ -839,7 +849,10 @@ s8:"The tasks: who is responsible, waiting on whom, next step and conversation h
 s9:"The contacts (master only): tap a name to open the dossier.",
 s10:"In the dossier: their role, who brought this contact, and their relationships — tap a name to jump to that person.",
 s11:"Receipt photo, even handwritten, into the inbox. And your Mika can prepare entries with the import block.",
-s12:"Here are the app version and its history. And now you: tap the microphone and speak!"}};
+s12:"Here are the app version and its history. And now you: tap the microphone and speak!",
+sApple:"🍎 Apple / iPhone: import a contact — open Contacts, tap the person, “Share Contact”, “Save to Files”, then choose the file here. The guide leads you step by step.",
+sAndroid:"🤖 Android: import contacts — the phone book opens, tick the people, tap Import. Only selected people enter the app.",
+demoAndroidT:"🤖 Android — phone book (example)",demoAndroidDone:"Easy! In real life only ticked people enter. In the demo: nothing is saved."}};
 function wt(k){return (V21T[lang||"fr"]||V21T.fr)[k]||k}
 /* --- Drill-down Insights --- */
 let insType="inc",insPeriod=30,insBiz=null,entryId=null,entryBack="insights";
@@ -913,6 +926,8 @@ function demoSteps(){return[
  {sel:"#animal-pigs",prepare:()=>go("animals"),text:wt("s7")},
  {sel:".taskcard",prepare:()=>go("plans"),text:wt("s8")},
  {sel:"#broughtRow",prepare:()=>{curContact=(S.contacts[0]||{}).id;go("contact")},text:wt("s10")},
+ {sel:".modalCard",prepare:()=>{go("contacts");importGuide=true;render()},text:wt("sApple"),delay:12000,onShow:demoAppleStep},
+ {sel:"#demoAndroidCard",prepare:()=>{go("contacts");demoMockAndroid=true;render()},text:wt("sAndroid"),delay:12000,onShow:demoAndroidStep},
  {sel:"#bridgeCard",prepare:()=>go("add"),text:wt("s11"),delay:9000,onShow:()=>demoLater(()=>demoMoveTo(document.getElementById("receiptCard")),4200)},
  {sel:"#versionCard",prepare:()=>go("version"),text:wt("s12")}]}
 function startDemo(){if(role!=="master"){toast(t("workerInfo"));return}
@@ -923,7 +938,7 @@ function demoTapHint(){const b=document.getElementById("demoBubble"),h=document.
 function endDemo(finished){demoTimersClear();demo.token++;demo.on=false;document.body.classList.remove("demo-lock");document.removeEventListener("touchmove",demoBlockScroll);document.removeEventListener("wheel",demoBlockScroll);
  const ov=document.getElementById("demoOverlay");if(ov)ov.remove();
  if(demo.saved){pendingCards=demo.saved.pending;dictText=demo.saved.dictText;curBiz=demo.saved.curBiz;curContact=demo.saved.curContact}
- demo.saved=null;view="home";render();window.scrollTo(0,0);
+ demo.saved=null;importGuide=false;demoMockAndroid=false;view="home";render();window.scrollTo(0,0);
  if(finished)toast(wt("demoDone"))}
 function demoNext(){if(demo.i>=demoSteps().length-1)endDemo(true);else showDemoStep(demo.i+1)}
 function demoBack(){if(demo.i>0)showDemoStep(demo.i-1)}
@@ -947,6 +962,7 @@ function demoBubbleHTML(step,n){return '<div class="demoHead"><span class="demoN
 function showDemoStep(i){const steps=demoSteps();if(i>=steps.length){endDemo(true);return}
  demoTimersClear();demo.token++;demo.i=i;
  if(i!==2){pendingCards=[];dictText=""}
+ importGuide=false;demoMockAndroid=false;
  const step=steps[i];step.prepare&&step.prepare();
  const bub=document.getElementById("demoBubble");if(bub)bub.innerHTML=demoBubbleHTML(step,steps.length);
  const reduced=demoReduced();
@@ -992,6 +1008,20 @@ function demoDictateStep(){const ta=document.getElementById("dictText");if(!ta){
  const tick=()=>{if(!demo.on)return;k++;ta.value=sentence.slice(0,k);dictText=ta.value;
   if(k<sentence.length)demoLater(tick,45);else demoLater(finishTyping,650)};
  demoLater(tick,1500)}
+function demoAndroidHTML(){const rows=[["Marie","+237 690 00 00 01"],["Jean","+237 690 00 00 02"],["Aïcha","+237 690 00 00 03"]];
+ return '<div class="card" id="demoAndroidCard"><h2>'+wt("demoAndroidT")+'</h2>'
+ +rows.map((r,i)=>'<div class="row" style="font-size:19px;padding:10px 0"><span><span id="demoChk'+i+'">☐</span> <b>'+r[0]+'</b></span><span class="mut">'+r[1]+"</span></div>").join("")
+ +'<button class="btn" id="demoAndroidImport" style="margin-top:10px">'+ct("importSel")+"</button></div>"}
+function demoAppleStep(){demoSchedule(12000);
+ demoLater(()=>{const card=document.querySelector(".modalCard");
+  if(card)card.scrollTo({top:card.scrollHeight,behavior:demoReduced()?"auto":"smooth"});
+  demoLater(()=>demoMoveTo(document.getElementById("guideChooseBtn")),demoReduced()?60:750)},demoReduced()?600:4200)}
+function demoAndroidStep(){demoSchedule(12000);
+ const tick=i=>{const c=document.getElementById("demoChk"+i);if(c)c.textContent="☑"};
+ demoLater(()=>{demoMoveTo(document.getElementById("demoChk0"));demoLater(()=>tick(0),demoReduced()?60:800)},demoReduced()?300:1500);
+ demoLater(()=>{demoMoveTo(document.getElementById("demoChk2"));demoLater(()=>tick(2),demoReduced()?60:800)},demoReduced()?700:4200);
+ demoLater(()=>{demoMoveTo(document.getElementById("demoAndroidImport"));
+  demoLater(()=>demoSetText(wt("demoAndroidDone")),demoReduced()?60:1100)},demoReduced()?1100:7000)}
 function showDemoOffer(){if(role!=="master")return;let ov=document.getElementById("demoOffer");if(ov)ov.remove();
  ov=document.createElement("div");ov.id="demoOffer";
  ov.innerHTML='<div class="demoOfferBox"><h2>'+wt("demoOfferT")+"</h2><p>"+wt("demoOfferX")+"</p>"
