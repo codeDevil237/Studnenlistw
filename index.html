@@ -4,17 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stundenliste</title>
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#111827">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stundenliste">
 </head>
 <body>
-<header>
+<header class="hero">
+  <div class="brandPlate"><img class="brandLogo" src="https://securiteam-sicherheit.de/wp-content/uploads/2021/06/SecuriTeam_Logo_quer-1024x249.png" alt="SecuriTeam Sicherheitsdienst" onerror="this.parentElement.classList.add('logoFallback');this.remove()"><span class="brandFallback">SecuriTeam</span></div>
   <h1>🕐 Stundenliste</h1>
+  <p class="companyLine">SecuriTeam-Sicherheitsdienst GmbH · Im Michelsfeld 6, 53227 Bonn</p>
   <p class="hint">Link nur in der Gruppe teilen. Wer den Link und den Gruppen-Code hat, kann eintragen und ändern.</p>
   <p id="modeBanner" class="banner" hidden></p>
 </header>
@@ -27,7 +29,7 @@
 </section>
 
 <main id="app" hidden>
-  <section class="card">
+  <section class="card importCard">
     <h2>⚡ Schnell: Stunden reinkopieren</h2>
     <p class="hint">Der einfachste Weg: Text aus WhatsApp hier einfügen oder Screenshot hochladen, Vorschau prüfen, übernehmen – fertig. Das Bild bleibt auf deinem Gerät.</p>
     <label>Was importierst du?
@@ -50,8 +52,12 @@
     <button id="impDoBtn" class="primary" type="button" hidden>Ausgewählte Einträge übernehmen</button>
   </section>
 
-  <section class="card">
-    <h2 id="formTitle">Oder Schicht einzeln eintragen</h2>
+  <section class="card manualCard" id="manualCard">
+    <button id="manualToggle" class="manualToggle" type="button" aria-expanded="false" aria-controls="manualBody">
+      <span class="manualToggleText"><span id="formTitle" class="manualTitle">Oder Schicht einzeln eintragen</span><span id="manualHint" class="manualHint">Tippen zum Aufklappen</span></span>
+      <span class="lever" aria-hidden="true"><span class="leverKnob">⌄</span></span>
+    </button>
+    <div id="manualBody" class="manualBody" hidden>
     <form id="entryForm">
       <label>Name <input id="fName" list="nameList" required maxlength="40" placeholder="Dein Name"></label>
       <datalist id="nameList"></datalist>
@@ -68,6 +74,7 @@
         <button type="button" id="cancelEdit" hidden>Abbrechen</button>
       </div>
     </form>
+    </div>
   </section>
 
   <section class="card">
@@ -130,8 +137,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="config.js?v=18"></script>
-<script src="logic.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="logic.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

@@ -35,3 +35,82 @@ textarea{width:100%;padding:12px;margin-top:4px;border:1px solid #d1d5db;border-
 .chip input[type=color]{width:26px;height:26px;padding:0;border:none;border-radius:50%;background:none;cursor:pointer}
 #summary{overflow-x:auto}
 #summary table{font-size:15px}
+
+/* ===== Metall-Design (v19): gebürsteter Stahl, Graphit, Stahlblau ===== */
+body{background:
+  radial-gradient(900px 420px at 50% -120px, rgba(148,163,184,.55), rgba(148,163,184,0) 60%),
+  linear-gradient(160deg,#d7dde6 0%,#eef1f5 42%,#cfd6df 100%);
+  min-height:100vh}
+.hero{position:relative;overflow:hidden;color:#f8fafc;border:1px solid #0b1220;border-radius:20px;
+  padding:20px 18px 18px;margin:4px 0 16px;
+  background:linear-gradient(135deg,#0b1220 0%,#1f2937 38%,#475569 62%,#111827 100%);
+  box-shadow:0 14px 30px rgba(15,23,42,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.14) 45%,transparent 60%)}
+.hero h1{position:relative;z-index:1;margin:12px 0 4px;letter-spacing:.2px;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.hero .hint{position:relative;z-index:1;color:#cbd5e1}
+.companyLine{position:relative;z-index:1;margin:0 0 8px;color:#e2e8f0;font-weight:700}
+.brandPlate{position:relative;z-index:1;display:inline-flex;align-items:center;min-height:58px;
+  padding:7px 16px;border-radius:14px;border:1px solid #94a3b8;
+  background:linear-gradient(180deg,#ffffff 0%,#e5eaf1 55%,#c3ccd8 100%);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -2px 5px rgba(71,85,105,.35),0 6px 14px rgba(0,0,0,.35)}
+.brandLogo{display:block;height:44px;width:auto;max-width:min(260px,72vw);object-fit:contain}
+.brandFallback{display:none;font-size:26px;font-weight:900;letter-spacing:.4px;color:#111827}
+.brandPlate.logoFallback .brandFallback{display:block}
+.card{background:linear-gradient(150deg,#ffffff 0%,#f1f5f9 58%,#e2e8f0 100%);
+  border:1px solid #b6c2d2;border-radius:18px;
+  box-shadow:0 10px 22px rgba(15,23,42,.14),inset 0 1px 0 #fff}
+.card>h2{padding-left:12px;border-left:5px solid #64748b;border-radius:2px}
+.importCard{border-top:6px solid #2563eb;
+  background:linear-gradient(150deg,#eff6ff 0%,#ffffff 45%,#dbeafe 130%);
+  box-shadow:0 14px 28px rgba(37,99,235,.22),inset 0 1px 0 #fff}
+.importCard>h2{border-left-color:#2563eb}
+button{background:linear-gradient(180deg,#ffffff,#dbe2ec);border-color:#94a3b8;
+  box-shadow:inset 0 1px 0 #fff,0 3px 8px rgba(15,23,42,.14);font-weight:600}
+button:active{transform:translateY(1px)}
+button.primary{background:linear-gradient(180deg,#3b82f6,#1d4ed8 58%,#1e40af);border-color:#1e3a8a;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 14px rgba(29,78,216,.35)}
+input,select,textarea{border-color:#94a3b8;background:linear-gradient(180deg,#f8fafc,#ffffff);
+  box-shadow:inset 0 2px 5px rgba(15,23,42,.10)}
+input:focus,select:focus,textarea:focus{outline:3px solid rgba(37,99,235,.35);border-color:#2563eb}
+button:focus-visible,.fileBtn:focus-within{outline:3px solid rgba(37,99,235,.55);outline-offset:2px}
+.fileBtn{background:linear-gradient(180deg,#ffffff,#dbe2ec);border-color:#94a3b8;
+  box-shadow:inset 0 1px 0 #fff,0 3px 8px rgba(15,23,42,.14);font-weight:600}
+.chip{background:linear-gradient(180deg,#ffffff,#e2e8f0);border:1px solid #cbd5e1;
+  box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(15,23,42,.10)}
+.entry,.impRow{background:linear-gradient(150deg,#ffffff,#eef2f7);
+  box-shadow:0 5px 12px rgba(15,23,42,.10),inset 0 1px 0 #fff}
+.entry.conflict,.impRow.conflict{background:linear-gradient(150deg,#fff1f2,#ffe4e6)}
+/* Aufklappbare Einzel-Eingabe mit deutlichem Hebel */
+.manualCard{padding:0;overflow:hidden}
+.manualToggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:76px;padding:16px 18px;text-align:left;color:#f8fafc;border:none;border-radius:0;
+  background:linear-gradient(135deg,#111827,#334155 55%,#64748b 130%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer}
+.manualToggle:active{transform:none}
+.manualToggleText{display:block;min-width:0}
+.manualTitle{display:block;font-size:20px;font-weight:800;line-height:1.25}
+.manualHint{display:block;margin-top:3px;color:#cbd5e1;font-size:14px;font-weight:600}
+.lever{flex:0 0 auto;display:flex;align-items:center;width:66px;height:38px;padding:3px;border-radius:999px;
+  border:1px solid #0f172a;background:linear-gradient(180deg,#e5eaf1,#94a3b8);
+  box-shadow:inset 0 2px 6px rgba(15,23,42,.45),inset 0 -1px 0 rgba(255,255,255,.7)}
+.leverKnob{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;
+  font-size:20px;font-weight:900;line-height:1;
+  background:linear-gradient(180deg,#3b82f6,#1e40af);border:1px solid #172554;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 7px rgba(15,23,42,.45);
+  transition:transform .22s ease}
+.manualToggle[aria-expanded="true"] .leverKnob{transform:translateX(28px) rotate(180deg)}
+.manualBody{padding:4px 16px 16px;animation:manualOpen .18s ease-out}
+@keyframes manualOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (max-width:480px){
+  .brandLogo{height:36px}
+  .manualTitle{font-size:18px}
+  .manualToggle{padding:14px}
+}
+@media print{
+  body{background:#fff}
+  .hero{background:#fff;color:#111827;border:none;box-shadow:none;padding:0}
+  .hero::after{display:none}
+  .companyLine{color:#111827}
+  .manualToggle{display:none!important}
+}

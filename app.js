@@ -14,6 +14,21 @@ let pendingConfirm = "";
 
 function groupCode(){ return localStorage.getItem("stundenliste_code") || ""; }
 
+// ---------- Einzel-Eintrag auf-/zuklappen ----------
+// Nur der Kopf mit dem Hebel schaltet um. Tippen/Schreiben im Formular
+// klappt nichts zu, und eingetippte Werte bleiben beim Zu-/Aufklappen erhalten.
+function setManualOpen(open, scroll){
+  const body=$("manualBody"), btn=$("manualToggle");
+  if (!body || !btn) return;
+  body.hidden=!open;
+  btn.setAttribute("aria-expanded", String(open));
+  $("manualHint").textContent=open ? "Tippen zum Zuklappen" : "Tippen zum Aufklappen";
+  try{ localStorage.setItem("stundenliste_manual_open", open ? "1" : "0"); }catch{}
+  if (open && scroll) $("manualCard").scrollIntoView({behavior:"smooth", block:"start"});
+}
+$("manualToggle").addEventListener("click", ()=>setManualOpen($("manualBody").hidden));
+setManualOpen(localStorage.getItem("stundenliste_manual_open")==="1");
+
 // ---------- Daten ----------
 async function rpc(fn, body){
   const r = await fetch(cfg.supabaseUrl.replace(/\/$/,"") + "/rest/v1/rpc/" + fn, {
@@ -207,7 +222,7 @@ $("list").addEventListener("click", async ev => {
     const e = entries.find(x=>x.id===edit); if(!e) return;
     editingId = e.id; $("fName").value=e.name; $("fDate").value=e.date; $("fStart").value=e.start; $("fEnd").value=e.end; $("fNote").value=e.note;
     $("formTitle").textContent="Schicht ändern"; $("submitBtn").textContent="Änderung speichern"; $("cancelEdit").hidden=false;
-    window.scrollTo({top:0,behavior:"smooth"});
+    setManualOpen(true, true);
   }
   if (del && confirm("Eintrag wirklich löschen?")){
     try{ await removeEntry(del); await load(); }catch(err){ alert(err.message); }
