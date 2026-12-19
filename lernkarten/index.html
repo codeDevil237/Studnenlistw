@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lernkarten aus Fotos</title>
 <style>
-  *{box-sizing:border-box} body{font-family:system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -5%,rgba(220,38,38,.28),transparent 60%),radial-gradient(900px 500px at 90% -5%,rgba(37,99,235,.30),transparent 60%),linear-gradient(165deg,#050507,#101014 55%,#07070c);margin:0;padding:16px;color:#f5f0e6;min-height:100vh}
-  main{max-width:760px;margin:0 auto} .card{background:rgba(18,18,24,.88);border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 10px 34px rgba(0,0,0,.55);border:1px solid rgba(245,240,230,.16)}
-  h1{font-size:30px;background:linear-gradient(90deg,#f5f0e6,#ef4444 55%,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent} h2{font-size:21px} textarea,input{width:100%;padding:12px;border:1px solid rgba(245,240,230,.3);border-radius:10px;font-size:16px;font-family:inherit;margin:6px 0;background:#101016;color:#f5f0e6}
+  *{box-sizing:border-box} body{font-family:system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -5%,rgba(220,38,38,.28),transparent 60%),radial-gradient(900px 500px at 90% -5%,rgba(37,99,235,.30),transparent 60%),linear-gradient(165deg,#050507,#101014 55%,#07070c);margin:0;padding:12px 12px 96px;color:#f5f0e6;min-height:100vh}
+  main{max-width:760px;margin:0 auto} .card{background:rgba(18,18,24,.88);border-radius:20px;padding:16px;margin:10px 0;box-shadow:0 10px 34px rgba(0,0,0,.55);border:1px solid rgba(245,240,230,.16)}
+  h1{font-size:22px;margin:4px 0 8px;background:linear-gradient(90deg,#f5f0e6,#ef4444 55%,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent} h2{font-size:21px} textarea,input{width:100%;padding:12px;border:1px solid rgba(245,240,230,.3);border-radius:10px;font-size:16px;font-family:inherit;margin:6px 0;background:#101016;color:#f5f0e6}
   button{padding:12px 16px;border:1px solid rgba(245,240,230,.3);border-radius:10px;background:#17171f;color:#f5f0e6;font-size:16px;cursor:pointer;min-height:48px}
   .primary{background:linear-gradient(90deg,#dc2626,#7c2d12 45%,#2563eb);color:#fff;border-color:transparent;font-weight:700;box-shadow:0 4px 18px rgba(220,38,38,.35),0 4px 18px rgba(37,99,235,.25)}
   .row{display:flex;gap:10px;flex-wrap:wrap} .hint{color:#b8b2a6}
@@ -22,54 +22,74 @@
   .award{font-weight:800;color:#fde68a;text-shadow:0 0 12px rgba(220,38,38,.8),0 0 18px rgba(37,99,235,.8)}
   figure.cardImg{margin:0 0 6px} figure.cardImg img{width:100%;max-height:280px;object-fit:contain;background:#f5f0e6;border-radius:14px;padding:6px}
   figure.cardImg figcaption{font-size:13px;color:#b8b2a6;margin-top:4px} figure.cardImg a{color:#93c5fd}
+  .view{display:none}.view.active{display:block}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(10,10,14,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(245,240,230,.2);z-index:10}
+  nav.tabs button{flex:1;border-radius:14px;font-size:15px;font-weight:600;background:transparent;border-color:transparent;color:#b8b2a6}
+  nav.tabs button.active{background:linear-gradient(90deg,rgba(220,38,38,.85),rgba(37,99,235,.85));color:#fff}
+  .score{padding:10px 12px;margin:0 0 10px}.points{font-size:20px}
+  .rateRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rateRow button{min-height:54px;font-weight:700}
+  details{margin-top:10px}summary{cursor:pointer;color:#b8b2a6;padding:8px 0}
+  .listRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(245,240,230,.12)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
 <main>
-  <h1>👑 Lernkarten aus Fotos 🐍</h1>
-  <section class="card">
-    <h2>1. Text einfügen oder fotografieren</h2>
-    <textarea id="text" rows="8" placeholder="Text hier einfügen …"></textarea>
-    <div class="row">
-      <label class="fileBtn">📷 Foto auswählen <input id="photo" type="file" accept="image/*" hidden></label>
-      <button id="analyze" class="primary">Fremdwörter finden</button>
-    </div>
-    <p id="status" class="hint">Das Foto bleibt auf deinem Gerät, die Texterkennung läuft lokal.</p>
-    <img id="preview" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px">
-  </section>
+  <h1>👑 Lernkarten 🐍</h1>
 
-  <section class="card">
-    <h2>2. Wörter auswählen</h2>
-    <p class="hint">Vorgeschlagene schwierige Wörter sind markiert. Tippe Wörter an oder ab, wie du willst.</p>
-    <div id="words"></div>
-    <p class="hint">Erklärungssprachen:</p>
-    <div class="row" id="langs">
-      <label><input type="checkbox" value="de" checked> Deutsch</label>
-      <label><input type="checkbox" value="en" checked> English</label>
-      <label><input type="checkbox" value="fr" checked> Français</label>
-      <label><input type="checkbox" value="es" checked> Español</label>
-    </div>
-    <p><button id="make" class="primary">Karteikarten erstellen</button></p>
-  </section>
-
-  <section class="card">
-    <h2>3. Karteikarten lernen</h2>
+  <section class="view" id="view-lernen">
     <div id="score"></div>
-    <div id="learn"><p class="hint">Noch keine Karten. Erstelle oben welche oder lade ein Beispiel.</p></div>
-    <p class="row">
-      <button id="demo">Beispiel laden</button>
-      <button id="export">Karten als Text kopieren</button>
-      <button id="clear">Alle Karten löschen</button>
-      <button id="refresh">Erklärungen neu laden</button>
-    </p>
-    <div id="cardList"></div>
-    <h3>🤖 Karten von Mika importieren</h3>
-    <p class="hint">Schick Mika im Chat deine Wörter, sie schreibt dir die Erklärungen. Füge ihre Antwort hier ein (eine Karte pro Zeile: Wort | Erklärung) und tippe auf Importieren.</p>
-    <textarea id="mikaImport" rows="5" placeholder="Bronchitis | Entzündung der Bronchien …"></textarea>
-    <button id="mikaBtn" class="primary">Importieren</button>
+    <div id="learn"><p class="hint">Noch keine Karten. Geh unten auf „Erstellen“.</p></div>
+  </section>
+
+  <section class="view" id="view-erstellen">
+    <div class="card">
+      <h2>📷 Text oder Foto</h2>
+      <textarea id="text" rows="6" placeholder="Text hier einfügen …"></textarea>
+      <div class="row">
+        <label class="fileBtn">📷 Foto auswählen <input id="photo" type="file" accept="image/*" hidden></label>
+        <button id="analyze" class="primary">Fremdwörter finden</button>
+        <button id="demo">Beispiel laden</button>
+      </div>
+      <p id="status" class="hint">Das Foto bleibt auf deinem Gerät, die Texterkennung läuft lokal.</p>
+      <img id="preview" alt="" style="display:none;max-width:100%;border-radius:12px;margin-top:8px">
+      <h3>Wörter auswählen</h3>
+      <p class="hint">Schwierige Wörter sind markiert. Tippe an oder ab, wie du willst.</p>
+      <div id="words"></div>
+      <p class="hint">Erklärungssprachen:</p>
+      <div class="row" id="langs">
+        <label><input type="checkbox" value="de" checked> Deutsch</label>
+        <label><input type="checkbox" value="en" checked> English</label>
+        <label><input type="checkbox" value="fr" checked> Français</label>
+        <label><input type="checkbox" value="es" checked> Español</label>
+      </div>
+      <p><button id="make" class="primary">Karteikarten erstellen</button></p>
+    </div>
+    <div class="card">
+      <h2>🤖 Karten von Mika importieren</h2>
+      <p class="hint">Schick Mika im Chat deine Wörter, sie schreibt dir die Erklärungen. Füge ihre Antwort hier ein (eine Karte pro Zeile: Wort | Erklärung).</p>
+      <textarea id="mikaImport" rows="4" placeholder="Bronchitis | Entzündung der Bronchien …"></textarea>
+      <button id="mikaBtn" class="primary">Importieren</button>
+    </div>
+  </section>
+
+  <section class="view" id="view-karten">
+    <div class="card">
+      <h2>🗂 Meine Karten</h2>
+      <div id="cardList"></div>
+      <p class="row" style="margin-top:14px">
+        <button id="export">Als Text kopieren</button>
+        <button id="refresh">Erklärungen neu laden</button>
+        <button id="clear">Alle löschen</button>
+      </p>
+    </div>
   </section>
 </main>
+<nav class="tabs">
+  <button data-view="lernen">🎴 Lernen</button>
+  <button data-view="erstellen">➕ Erstellen</button>
+  <button data-view="karten">🗂 Karten</button>
+</nav>
 <script type="module">
 let FSRS=null, scheduler=null;
 import("https://cdn.jsdelivr.net/npm/ts-fsrs@5/+esm").then(m=>{FSRS=m;scheduler=m.fsrs();}).catch(()=>{});
@@ -148,19 +168,13 @@ function awardPoints(card,rating){
 function renderScore(){
   const lv=levelInfo();
   const todayCount=stats.today===dayKey()?(stats.todayCount||0):0;
-  const bosses=cards.filter(c=>(c.totalFails||0)>=2).sort((a,b)=>(b.totalFails||0)-(a.totalFails||0)).slice(0,5);
+  const bosses=cards.filter(c=>(c.totalFails||0)>=2).sort((a,b)=>(b.totalFails||0)-(a.totalFails||0)).slice(0,3);
   $("score").innerHTML=`<div class="score">
-    <div class="scoreTop"><span class="points">👑 ${stats.points} <span class="small">Schattenpunkte</span></span><span class="level">${esc(lv.name)}</span></div>
-    <div class="bar"><div style="width:${lv.pct}%"></div></div>
-    <p class="hint" style="margin:0 0 8px">${lv.next?"Noch "+(lv.next[0]-stats.points)+" Punkte bis „"+esc(lv.next[1])+"“":"Höchstes Level erreicht 🐍"}</p>
-    <div class="scoreGrid">
-      <span>🎯 Tagesziel ${Math.min(todayCount,DAY_GOAL)}/${DAY_GOAL}</span>
-      <span>🔥 Serie ${stats.streak||0} ${stats.streak===1?"Tag":"Tage"}</span>
-      <span>⚡ Combo ×${stats.combo||0}</span>
-    </div>
-    <div class="bar" style="margin-top:10px"><div style="width:${Math.min(100,Math.round(todayCount/DAY_GOAL*100))}%"></div></div>
-    ${lastAward?`<p class="award">${esc(lastAward)}</p>`:""}
-    ${bosses.length?`<p class="hint" style="margin-bottom:0">💀 Deine Boss-Karten: ${bosses.map(c=>"<strong>"+esc(c.word)+"</strong> ("+(c.totalFails||0)+"× schwer)").join(" · ")} – besiege sie für den Comeback-Bonus.</p>`:""}
+    <div class="scoreTop"><span class="points">👑 ${stats.points}</span><span class="level">${esc(lv.name)}</span>
+    <span class="small">🎯 ${Math.min(todayCount,DAY_GOAL)}/${DAY_GOAL} · 🔥 ${stats.streak||0} · ⚡ ×${stats.combo||0}</span></div>
+    <div class="bar" style="margin:6px 0 0"><div style="width:${lv.pct}%"></div></div>
+    ${lastAward?`<p class="award" style="margin:6px 0 0">${esc(lastAward)}</p>`:""}
+    ${bosses.length?`<p class="hint" style="margin:6px 0 0">💀 Boss: ${bosses.map(c=>"<strong>"+esc(c.word)+"</strong>").join(" · ")}</p>`:""}
   </div>`;
 }
 
@@ -331,7 +345,7 @@ $("make").onclick=async()=>{
     const sentence=($("text").value.split(/(?<=[.!?])\s+/).find(x=>x.toLowerCase().includes(w.toLowerCase()))||"").trim();
     cards.push({word:w,explain:await explain(w),image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
   }
-  save(); idx=0; flipped=false; render();
+  save(); idx=0; flipped=false; render(); showView("lernen");
   $("status").textContent="Karten erstellt ✔";
 };
 
@@ -361,7 +375,7 @@ function linkify(c){
 }
 function render(){
   renderScore();
-  if(!cards.length){$("learn").innerHTML='<p class="hint">Noch keine Karten.</p>';$("cardList").innerHTML="";return;}
+  if(!cards.length){$("learn").innerHTML='<p class="hint">Noch keine Karten. Geh unten auf „Erstellen“.</p>';$("cardList").innerHTML='<p class="hint">Noch keine Karten.</p>';return;}
   const now=Date.now();
   const queue=[...cards].sort((a,b)=>new Date(a.due||0)-new Date(b.due||0));
   const dueCount=cards.filter(x=>new Date(x.due||0)<=now).length;
@@ -376,13 +390,14 @@ function render(){
     <div class="row">
       <button id="prev">◀ Zurück</button><button id="next">Weiter ▶</button>
     </div>
-    ${flipped?`<p class="hint">Wie gut wusstest du es? Die App plant die nächste Wiederholung automatisch (FSRS).</p>
-    <div class="row">
+    ${flipped?`<p class="hint">Wie gut wusstest du es?</p>
+    <div class="rateRow">
       <button data-rate="1">Nochmal +2</button><button data-rate="2">Schwer +6</button>
       <button data-rate="3" class="primary">Gut +10</button><button data-rate="4">Leicht +12</button>
     </div>`:""}
-    <label>Übersetzung / eigene Erklärung<input id="trans" value="${esc(c.translation||"")}" placeholder="z. B. Englisch: …"></label>
-    <button id="saveTrans">Speichern</button>`;
+    <details><summary>✏️ Eigene Erklärung ergänzen</summary>
+    <input id="trans" value="${esc(c.translation||"")}" placeholder="z. B. Englisch: …">
+    <button id="saveTrans">Speichern</button></details>`;
   const sp=$("speak"); if(sp)sp.onclick=e=>{e.stopPropagation();const u=new SpeechSynthesisUtterance(c.word);u.lang="de-DE";speechSynthesis.speak(u);};
   $("flash").onclick=async e=>{
     if(e.target.closest("[data-imglink]")){e.stopPropagation();return;}
@@ -413,7 +428,7 @@ function render(){
   $("next").onclick=()=>{idx=(idx+1)%cards.length;flipped=false;render();};
   document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{awardPoints(c,+b.dataset.rate);rateCard(c,+b.dataset.rate);save();flipped=false;idx=0;render();});
   $("saveTrans").onclick=()=>{c.translation=$("trans").value;save();flipped=true;render();};
-  $("cardList").innerHTML="<h3>Alle Karten</h3>"+cards.map((x,i)=>`<p><strong>${esc(x.word)}</strong> ${x.known?"✔":""} ${(x.totalFails||0)>=2?"💀 Boss ("+x.totalFails+"× schwer)":""} <button data-del="${i}">Löschen</button></p>`).join("");
+  $("cardList").innerHTML=cards.length?cards.map((x,i)=>`<div class="listRow"><span><strong>${esc(x.word)}</strong> ${x.known?"✔":""} ${(x.totalFails||0)>=2?"💀":""}</span><button data-del="${i}" style="min-height:38px;padding:6px 12px">Löschen</button></div>`).join(""):'<p class="hint">Noch keine Karten.</p>';
   $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cards.splice(+b.dataset.del,1);save();render();});
 }
 $("mikaBtn").onclick=async()=>{
@@ -428,7 +443,7 @@ $("mikaBtn").onclick=async()=>{
     else cards.push({word:w,explain:expl,image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
     added++;
   }
-  save(); idx=0; flipped=false; render();
+  save(); idx=0; flipped=false; render(); if(added)showView("lernen");
   $("status").textContent=added?added+" Karten von Mika importiert ✔":"Keine Karten erkannt. Format: Wort | Erklärung";
   $("mikaImport").value="";
 };
@@ -448,7 +463,14 @@ $("refresh").onclick=async()=>{
   $("status").textContent="Erklärungen aktualisiert ✔";
 };
 $("clear").onclick=()=>{if(confirm("Alle Karten löschen?")){cards=[];save();render();}};
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
 render();
+showView(cards.length?"lernen":"erstellen");
 </script>
 </body>
 </html>
