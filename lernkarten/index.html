@@ -20,6 +20,8 @@
   .bar{height:10px;border-radius:999px;background:rgba(245,240,230,.14);overflow:hidden;margin:6px 0 10px}.bar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,#dc2626,#f59e0b 55%,#2563eb);transition:width .4s}
   .scoreGrid{display:flex;gap:8px;flex-wrap:wrap}.scoreGrid span{border:1px solid rgba(245,240,230,.25);border-radius:999px;padding:6px 10px;background:rgba(0,0,0,.25)}
   .award{font-weight:800;color:#fde68a;text-shadow:0 0 12px rgba(220,38,38,.8),0 0 18px rgba(37,99,235,.8)}
+  figure.cardImg{margin:0 0 6px} figure.cardImg img{width:100%;max-height:280px;object-fit:contain;background:#f5f0e6;border-radius:14px;padding:6px}
+  figure.cardImg figcaption{font-size:13px;color:#b8b2a6;margin-top:4px} figure.cardImg a{color:#93c5fd}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -203,6 +205,35 @@ async function wikiSummary(lang,title){
     return t.split(/(?<=\.)\s+/).slice(0,2).join(" ").slice(0,420);
   }catch{return "";}
 }
+// Bild zum Begriff von Wikipedia (Artikelbild), deutsch zuerst, dann englisch
+async function fetchCardImage(word){
+  const {base}=await baseForm(word);
+  const candidates=[...new Set([base,word,word.replace(/n$/,""),word.replace(/en$/,"")].filter(Boolean))];
+  for(const lang of ["de","en"]){
+    for(const title of candidates){
+      try{
+        const r=await fetch("https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title));
+        if(!r.ok)continue;
+        const j=await r.json();
+        const thumb=j.thumbnail?.source;
+        if(thumb)return{src:thumb.replace(/\/\d+px-/,"/640px-"),title:j.title||title,
+          page:j.content_urls?.desktop?.page||("https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(title))};
+      }catch{}
+    }
+    // Notfallweg: Suche im jeweiligen Wikipedia
+    try{
+      const r=await fetch("https://"+lang+".wikipedia.org/w/api.php?action=opensearch&limit=1&format=json&origin=*&search="+encodeURIComponent(base));
+      const j=await r.json(), found=j[1]?.[0];
+      if(found&&!candidates.includes(found)){
+        const r2=await fetch("https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(found));
+        if(r2.ok){const j2=await r2.json();const thumb=j2.thumbnail?.source;
+          if(thumb)return{src:thumb.replace(/\/\d+px-/,"/640px-"),title:j2.title||found,
+            page:j2.content_urls?.desktop?.page||("https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(found))};}
+      }
+    }catch{}
+  }
+  return null;
+}
 async function wiktLines(lang,word){
   try{
     const url="https://"+lang+".wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&titles="+encodeURIComponent(word);
@@ -296,12 +327,16 @@ $("make").onclick=async()=>{
   for(const w of selected){
     if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase()))continue;
     const sentence=($("text").value.split(/(?<=[.!?])\s+/).find(x=>x.toLowerCase().includes(w.toLowerCase()))||"").trim();
-    cards.push({word:w,explain:await explain(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    cards.push({word:w,explain:await explain(w),image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
   }
   save(); idx=0; flipped=false; render();
   $("status").textContent="Karten erstellt ✔";
 };
 
+function imageBlock(c){
+  if(c.image&&c.image.src)return `<figure class="cardImg"><a href="${esc(c.image.page||"#")}" target="_blank" rel="noopener" data-imglink="1"><img src="${esc(c.image.src)}" alt="Bild zu ${esc(c.word)}" loading="lazy"></a><figcaption>Bild: Wikipedia · ${esc(c.image.title||c.word)} (Bild antippen für den Artikel) <button type="button" data-imgdel="1" style="padding:2px 8px;min-height:28px;border-radius:999px">falsches Bild</button></figcaption></figure>`;
+  return `<p style="margin:0"><button type="button" data-imgload="1" style="padding:6px 12px;min-height:38px;border-radius:999px">🖼 Bild von Wikipedia laden</button></p>`;
+}
 function linkify(c){
   // Pro Sprache ein Mika-Knopf: kopiert eine fertige Anfrage fuer den Chat
   const sections=c.explain.split(/\n\n+/).map(sec=>{
@@ -318,7 +353,7 @@ function linkify(c){
     const w=other.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
     html=html.replace(new RegExp("\\b("+w+")\\b","gi"),'<a href="#" data-jump="'+esc(other.word)+'" style="color:#93c5fd;text-decoration:underline dotted">$1</a>');
   }
-  return html;
+  return imageBlock(c)+html;
 }
 function render(){
   renderScore();
@@ -346,6 +381,15 @@ function render(){
     <button id="saveTrans">Speichern</button>`;
   const sp=$("speak"); if(sp)sp.onclick=e=>{e.stopPropagation();const u=new SpeechSynthesisUtterance(c.word);u.lang="de-DE";speechSynthesis.speak(u);};
   $("flash").onclick=async e=>{
+    if(e.target.closest("[data-imglink]")){e.stopPropagation();return;}
+    const idel=e.target.closest("[data-imgdel]");
+    if(idel){e.stopPropagation();c.image=null;save();flipped=true;render();return;}
+    const iload=e.target.closest("[data-imgload]");
+    if(iload){e.stopPropagation();iload.textContent="🖼 Bild wird gesucht …";
+      const img=await fetchCardImage(c.word);
+      if(img){c.image=img;save();flipped=true;render();}
+      else iload.textContent="Kein Bild bei Wikipedia gefunden";
+      return;}
     const mk=e.target.closest("[data-mika]");
     if(mk){e.stopPropagation();
       const lang=mk.dataset.mika;
@@ -365,7 +409,7 @@ function render(){
   $("cardList").innerHTML="<h3>Alle Karten</h3>"+cards.map((x,i)=>`<p><strong>${esc(x.word)}</strong> ${x.known?"✔":""} ${(x.totalFails||0)>=2?"💀 Boss ("+x.totalFails+"× schwer)":""} <button data-del="${i}">Löschen</button></p>`).join("");
   $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cards.splice(+b.dataset.del,1);save();render();});
 }
-$("mikaBtn").onclick=()=>{
+$("mikaBtn").onclick=async()=>{
   const lines=$("mikaImport").value.split("\n").map(x=>x.trim()).filter(x=>x.includes("|"));
   let added=0;
   for(const line of lines){
@@ -373,8 +417,8 @@ $("mikaBtn").onclick=()=>{
     const w=word.trim(), expl=rest.join("|").trim();
     if(!w||!expl)continue;
     const existing=cards.find(c=>c.word.toLowerCase()===w.toLowerCase());
-    if(existing){existing.explain=expl;}
-    else cards.push({word:w,explain:expl,translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    if(existing){existing.explain=expl;if(!existing.image)existing.image=await fetchCardImage(w);}
+    else cards.push({word:w,explain:expl,image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
     added++;
   }
   save(); idx=0; flipped=false; render();
@@ -392,7 +436,7 @@ $("export").onclick=async()=>{
 $("refresh").onclick=async()=>{
   if(!cards.length)return;
   $("status").textContent="Erklärungen werden neu geladen …";
-  for(const c of cards){c.explain=await explain(c.word);}
+  for(const c of cards){c.explain=await explain(c.word);if(!c.image)c.image=await fetchCardImage(c.word);}
   save(); flipped=false; render();
   $("status").textContent="Erklärungen aktualisiert ✔";
 };
