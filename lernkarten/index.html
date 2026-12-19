@@ -216,7 +216,7 @@ async function fetchCardImage(word){
         if(!r.ok)continue;
         const j=await r.json();
         const thumb=j.thumbnail?.source;
-        if(thumb)return{src:thumb.replace(/\/\d+px-/,"/640px-"),title:j.title||title,
+        if(thumb)return{src:thumb,title:j.title||title,
           page:j.content_urls?.desktop?.page||("https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(title))};
       }catch{}
     }
@@ -227,7 +227,7 @@ async function fetchCardImage(word){
       if(found&&!candidates.includes(found)){
         const r2=await fetch("https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(found));
         if(r2.ok){const j2=await r2.json();const thumb=j2.thumbnail?.source;
-          if(thumb)return{src:thumb.replace(/\/\d+px-/,"/640px-"),title:j2.title||found,
+          if(thumb)return{src:thumb,title:j2.title||found,
             page:j2.content_urls?.desktop?.page||("https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(found))};}
       }
     }catch{}
@@ -334,7 +334,9 @@ $("make").onclick=async()=>{
 };
 
 function imageBlock(c){
-  if(c.image&&c.image.src)return `<figure class="cardImg"><a href="${esc(c.image.page||"#")}" target="_blank" rel="noopener" data-imglink="1"><img src="${esc(c.image.src)}" alt="Bild zu ${esc(c.word)}" loading="lazy"></a><figcaption>Bild: Wikipedia · ${esc(c.image.title||c.word)} (Bild antippen für den Artikel) <button type="button" data-imgdel="1" style="padding:2px 8px;min-height:28px;border-radius:999px">falsches Bild</button></figcaption></figure>`;
+  // Aeltere gespeicherte SVG-Thumbnail-URLs reparieren (Wikimedia braucht .svg.png)
+  const src=c.image&&c.image.src?(/\/thumb\/.*\.svg$/i.test(c.image.src)?c.image.src+".png":c.image.src):"";
+  if(src)return `<figure class="cardImg"><a href="${esc(c.image.page||"#")}" target="_blank" rel="noopener" data-imglink="1"><img src="${esc(src)}" alt="Bild zu ${esc(c.word)}" loading="lazy"></a><figcaption>Bild: Wikipedia · ${esc(c.image.title||c.word)} (Bild antippen für den Artikel) <button type="button" data-imgdel="1" style="padding:2px 8px;min-height:28px;border-radius:999px">falsches Bild</button></figcaption></figure>`;
   return `<p style="margin:0"><button type="button" data-imgload="1" style="padding:6px 12px;min-height:38px;border-radius:999px">🖼 Bild von Wikipedia laden</button></p>`;
 }
 function linkify(c){
