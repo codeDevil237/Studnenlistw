@@ -39,7 +39,7 @@
 </head>
 <body>
 <main>
-  <h1>👑 Lernkarten 🐍</h1>
+  <h1>👑 Lernkarten 🐍 <span class="small">v1.5.0</span></h1>
 
   <section class="view" id="view-lernen">
     <div id="score"></div>
@@ -93,6 +93,14 @@
       <h2>🗂 Meine Karten</h2>
       <p class="hint" id="catStatus"></p>
       <div id="cardList"></div>
+      <details><summary>📜 Version &amp; Verlauf (v1.5.0)</summary>
+        <p class="hint">1.5.0 – Kategorien mit Auto-Sortierung, Rückfrage und Kategorie-Lernen<br>
+        1.4.0 – Drei Ansichten mit unterer Navigation statt langer Seite<br>
+        1.3.0 – Wikipedia-Bilder auf der Karten-Rückseite<br>
+        1.2.0 – Schattenpunkte: Combo, Comeback-Bonus, Tagesziel, Serie, Level, Boss-Karten<br>
+        1.1.0 – FSRS-Lernlogik, vier Erklärungssprachen, Mika-Import<br>
+        1.0.0 – Erste Version: Foto/Text zu Karteikarten</p>
+      </details>
       <p class="row" style="margin-top:14px">
         <button id="export">Als Text kopieren</button>
         <button id="autosort">🏷 Automatisch sortieren</button>
@@ -102,6 +110,18 @@
     </div>
   </section>
 </main>
+<div id="askCat" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="max-width:420px;width:100%">
+    <h2>🏷 Kategorie?</h2>
+    <p>Ich bin unsicher bei <strong id="askWord"></strong>. Wo gehört das Wort hin?</p>
+    <div class="row" id="askBtns"></div>
+    <input id="askCustom" placeholder="oder eigene Kategorie eingeben">
+    <div class="row">
+      <button id="askOk" class="primary">Übernehmen</button>
+      <button id="askSkip">Später (Unsortiert)</button>
+    </div>
+  </div>
+</div>
 <nav class="tabs">
   <button data-view="lernen">🎴 Lernen</button>
   <button data-view="erstellen">➕ Erstellen</button>
@@ -147,11 +167,32 @@ function resolveCategory(word,explain=""){
   if(mode!=="auto"&&mode!=="auto-ask")return mode;
   const guess=classify(word,explain);
   if(guess)return guess;
-  if(mode==="auto-ask"){
-    const answer=prompt("Kategorie für „"+word+"“? Ich bin unsicher.\nZ. B. Medizin, Spanisch, Französisch, Englisch, Schule, Alltag – oder eigene eingeben. Leer lassen = Unsortiert","");
-    if(answer&&answer.trim()){const a=answer.trim();return a[0].toUpperCase()+a.slice(1);}
-  }
-  return "Unsortiert";
+  return "Unsortiert"; // bei auto-ask fragt die App danach in der Oberflaeche nach
+}
+function needsAsk(word,explain,category){
+  const mode=$("catMode")?.value||"auto-ask";
+  const custom=($("catCustom")?.value||"").trim();
+  return mode==="auto-ask"&&!custom&&category==="Unsortiert"&&!classify(word,explain);
+}
+let askQueue=[];
+function askNext(){
+  const card=askQueue[0];
+  const box=$("askCat");
+  if(!card){box.style.display="none";render();return;}
+  $("askWord").textContent="„"+card.word+"“";
+  $("askCustom").value="";
+  $("askBtns").innerHTML=BASE_CATS.filter(c=>c!=="Unsortiert").map(c=>`<button data-askcat="${esc(c)}">${esc(c)}</button>`).join("");
+  $("askBtns").querySelectorAll("[data-askcat]").forEach(b=>b.onclick=()=>answerAsk(b.dataset.askcat));
+  box.style.display="flex";
+}
+function answerAsk(category){
+  const card=askQueue.shift();
+  if(card){card.category=category;delete card.needsCategory;save();}
+  askNext();
+}
+function startAsking(){
+  askQueue=cards.filter(c=>c.needsCategory);
+  if(askQueue.length)askNext();
 }
 function allCategories(){
   return [...new Set([...BASE_CATS,...cards.map(c=>c.category).filter(Boolean)])];
@@ -402,9 +443,10 @@ $("make").onclick=async()=>{
     if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase()))continue;
     const sentence=($("text").value.split(/(?<=[.!?])\s+/).find(x=>x.toLowerCase().includes(w.toLowerCase()))||"").trim();
     const expl=await explain(w);
-    cards.push({word:w,explain:expl,category:resolveCategory(w,expl),image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    const cat=resolveCategory(w,expl);
+    cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
   }
-  save(); idx=0; flipped=false; render(); showView("lernen");
+  save(); idx=0; flipped=false; render(); showView("lernen"); startAsking();
   $("status").textContent="Karten erstellt ✔";
 };
 
@@ -531,11 +573,11 @@ $("mikaBtn").onclick=async()=>{
     const w=word.trim(), expl=rest.join("|").trim();
     if(!w||!expl)continue;
     const existing=cards.find(c=>c.word.toLowerCase()===w.toLowerCase());
-    if(existing){existing.explain=expl;if(!existing.category||existing.category==="Unsortiert")existing.category=resolveCategory(w,expl);if(!existing.image)existing.image=await fetchCardImage(w);}
-    else cards.push({word:w,explain:expl,category:resolveCategory(w,expl),image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    if(existing){existing.explain=expl;if(!existing.category||existing.category==="Unsortiert"){existing.category=resolveCategory(w,expl);existing.needsCategory=needsAsk(w,expl,existing.category)||undefined;}if(!existing.image)existing.image=await fetchCardImage(w);}
+    else{const cat=resolveCategory(w,expl);cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});}
     added++;
   }
-  save(); idx=0; flipped=false; render(); if(added)showView("lernen");
+  save(); idx=0; flipped=false; render(); if(added)showView("lernen"); startAsking();
   $("status").textContent=added?added+" Karten von Mika importiert ✔":"Keine Karten erkannt. Format: Wort | Erklärung";
   $("mikaImport").value="";
 };
@@ -561,6 +603,8 @@ function showView(name){
   window.scrollTo(0,0);
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+$("askOk").onclick=()=>{const a=$("askCustom").value.trim();if(a)answerAsk(a[0].toUpperCase()+a.slice(1));};
+$("askSkip").onclick=()=>answerAsk("Unsortiert");
 render();
 showView(cards.length?"lernen":"erstellen");
 </script>
