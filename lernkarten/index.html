@@ -147,6 +147,13 @@ async function langTitle(deTitle,lang){
     return page.langlinks?.[0]?.["*"]||"";
   }catch{return "";}
 }
+async function translateText(text,lang){
+  try{
+    const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl="+lang+"&dt=t&q="+encodeURIComponent(text));
+    const j=await r.json();
+    return (j[0]||[]).map(x=>x[0]).join("").trim();
+  }catch{return "";}
+}
 async function explain(word){
   const langs=[...document.querySelectorAll("#langs input:checked")].map(x=>x.value);
   const {base,lines}=await baseForm(word);
@@ -177,6 +184,10 @@ async function explain(word){
         }catch{}
       }
     }
+    if(!text&&lang!=="de"){
+      const meaning=await meaningDe(base,baseLines);
+      if(meaning)text=await translateText(meaning,lang);
+    }
     parts.push(LANG_NAMES[lang]+": "+(text||"keine Erklärung gefunden – bitte selbst ergänzen"));
   }
   return parts.join("\n\n");
@@ -186,7 +197,8 @@ $("make").onclick=async()=>{
   $("status").textContent="Karteikarten werden erstellt …";
   for(const w of selected){
     if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase()))continue;
-    cards.push({word:w,explain:await explain(w),translation:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+    const sentence=($("text").value.split(/(?<=[.!?])\s+/).find(x=>x.toLowerCase().includes(w.toLowerCase()))||"").trim();
+    cards.push({word:w,explain:await explain(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
   }
   save(); idx=0; flipped=false; render();
   $("status").textContent="Karten erstellt ✔";
@@ -210,7 +222,8 @@ function render(){
   const c=queue[idx];
   $("learn").innerHTML=`<div class="flash" id="flash">
       <div>${flipped?linkify(c):"<strong style=\"font-size:30px\">"+esc(c.word)+"</strong>"}</div>
-      <div class="small">${flipped?(c.translation?"Übersetzung: "+esc(c.translation):""):"Tippen zum Umdrehen"}</div>
+      <div class="small">${flipped?[(c.context?"📖 Im Text: „"+esc(c.context)+"“":""),(c.translation?"Übersetzung: "+esc(c.translation):"")].filter(Boolean).join("<br>"):"Tippen zum Umdrehen"}</div>
+      <div><button type="button" id="speak">🔊 Wort vorlesen</button></div>
     </div>
     <p class="hint">Karte ${idx+1} von ${cards.length} · <strong>${dueCount} heute fällig</strong>${c.due?" · nächste Wiederholung: "+new Date(c.due).toLocaleDateString("de-DE"):""}</p>
     <div class="row">
@@ -223,6 +236,7 @@ function render(){
     </div>`:""}
     <label>Übersetzung / eigene Erklärung<input id="trans" value="${esc(c.translation||"")}" placeholder="z. B. Englisch: …"></label>
     <button id="saveTrans">Speichern</button>`;
+  const sp=$("speak"); if(sp)sp.onclick=e=>{e.stopPropagation();const u=new SpeechSynthesisUtterance(c.word);u.lang="de-DE";speechSynthesis.speak(u);};
   $("flash").onclick=e=>{
     const j=e.target.closest("[data-jump]");
     if(j){e.preventDefault();const t=cards.findIndex(x=>x.word.toLowerCase()===j.dataset.jump.toLowerCase());
