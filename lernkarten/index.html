@@ -15,6 +15,11 @@
   .chip.sel{background:linear-gradient(90deg,#dc2626,#2563eb);color:#fff;border-color:transparent}
   .flash{white-space:pre-wrap;border:none;border-radius:20px;padding:30px;text-align:left;font-size:18px;line-height:1.55;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:14px;background:linear-gradient(150deg,rgba(220,38,38,.14),rgba(10,10,14,.6) 45%,rgba(37,99,235,.16));box-shadow:inset 0 0 0 1px rgba(245,240,230,.35),0 0 24px rgba(220,38,38,.15),0 0 24px rgba(37,99,235,.15);cursor:pointer;color:#f5f0e6}
   .small{font-size:15px;color:#d6d0c2} .fileBtn{display:inline-flex;align-items:center;padding:12px 16px;border:1px solid #d1d5db;border-radius:10px;cursor:pointer;min-height:48px}
+  .score{border:1px solid rgba(245,240,230,.22);border-radius:16px;padding:14px;margin:0 0 14px;background:linear-gradient(135deg,rgba(220,38,38,.16),rgba(10,10,14,.55) 50%,rgba(37,99,235,.18))}
+  .scoreTop{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}.points{font-size:28px;font-weight:800}.level{font-weight:700;color:#fca5a5}
+  .bar{height:10px;border-radius:999px;background:rgba(245,240,230,.14);overflow:hidden;margin:6px 0 10px}.bar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,#dc2626,#f59e0b 55%,#2563eb);transition:width .4s}
+  .scoreGrid{display:flex;gap:8px;flex-wrap:wrap}.scoreGrid span{border:1px solid rgba(245,240,230,.25);border-radius:999px;padding:6px 10px;background:rgba(0,0,0,.25)}
+  .award{font-weight:800;color:#fde68a;text-shadow:0 0 12px rgba(220,38,38,.8),0 0 18px rgba(37,99,235,.8)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -48,6 +53,7 @@
 
   <section class="card">
     <h2>3. Karteikarten lernen</h2>
+    <div id="score"></div>
     <div id="learn"><p class="hint">Noch keine Karten. Erstelle oben welche oder lade ein Beispiel.</p></div>
     <p class="row">
       <button id="demo">Beispiel laden</button>
@@ -82,6 +88,79 @@ const COMMON=new Set("der die das und oder ist sind war waren ein eine einen ein
 let selected=new Set(), cards=JSON.parse(localStorage.getItem("lernkarten")||"[]"), idx=0, flipped=false;
 const save=()=>localStorage.setItem("lernkarten",JSON.stringify(cards));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---- Schattenpunkte: ehrliches Lernen belohnen, Fehler werden spaetere Beute ----
+const DAY_GOAL=10;
+let stats=Object.assign({points:0,combo:0,bestCombo:0,reviews:0,lastDay:"",streak:0,restWeek:"",today:"",todayCount:0,goalAwarded:""},
+  JSON.parse(localStorage.getItem("lernkarten-stats")||"{}"));
+let lastAward="";
+const saveStats=()=>localStorage.setItem("lernkarten-stats",JSON.stringify(stats));
+const dayKey=(d=new Date())=>d.toLocaleDateString("en-CA");
+const weekKey=()=>{const d=new Date();const monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));return dayKey(monday);};
+const LEVELS=[[0,"Rauch-Azubi"],[100,"Knochenjäger"],[300,"Schlangenflüsterer"],[700,"Schattenpfleger"],[1500,"Träger der Knochenkrone"],[3000,"Schattenlegende"]];
+function levelInfo(){
+  let cur=LEVELS[0],next=null;
+  for(const l of LEVELS){if(stats.points>=l[0])cur=l;else{next=l;break;}}
+  const pct=next?Math.min(100,Math.round((stats.points-cur[0])/(next[0]-cur[0])*100)):100;
+  return {name:cur[1],next,pct};
+}
+function awardPoints(card,rating){
+  const today=dayKey(), notes=[];
+  if(stats.today!==today){stats.today=today;stats.todayCount=0;}
+  // Lernserie: ein Ruhetag pro Woche rettet die Serie
+  if(stats.lastDay!==today){
+    const y=dayKey(new Date(Date.now()-86400000)), y2=dayKey(new Date(Date.now()-2*86400000));
+    if(stats.lastDay===y)stats.streak=(stats.streak||0)+1;
+    else if(stats.lastDay===y2&&stats.restWeek!==weekKey()){stats.streak=(stats.streak||0)+1;stats.restWeek=weekKey();notes.push("Ruhetag genutzt, Serie gerettet 🐍");}
+    else stats.streak=1;
+    stats.lastDay=today;
+  }
+  const wasDue=!card.due||new Date(card.due)<=new Date();
+  const alreadyToday=card.lastScoreDay===today;
+  const base={1:2,2:6,3:10,4:12}[rating]||0;
+  let pts;
+  if(!alreadyToday&&wasDue)pts=base;
+  else if(!alreadyToday){pts=Math.max(1,Math.round(base/2));notes.push("vor Fälligkeit: halbe Punkte");}
+  else if(card.repeatScoreDay!==today){pts=1;card.repeatScoreDay=today;notes.push("Wiederholung heute");}
+  else{pts=0;notes.push("heute schon gezählt");}
+  if(!alreadyToday){card.lastScoreDay=today;stats.todayCount++;}
+  // Comeback-Bonus: fruehere Fehler zahlen sich aus, einmal pro Karte und Tag
+  if(rating>=3&&(card.fails||0)>0&&card.comebackDay!==today){
+    const bonus=Math.min(25,card.fails*5);
+    pts+=bonus;notes.push("Comeback-Bonus +"+bonus+" 💀 Fehler besiegt");
+    card.fails=0;card.comebackDay=today;
+  }
+  if(rating<=2){card.fails=(card.fails||0)+1;card.totalFails=(card.totalFails||0)+1;}
+  // Combo fuer Gut/Leicht in Folge
+  if(rating>=3){stats.combo=(stats.combo||0)+1;}else stats.combo=0;
+  stats.bestCombo=Math.max(stats.bestCombo||0,stats.combo);
+  const comboBonus={3:5,5:15,10:30}[stats.combo]||0;
+  if(comboBonus){pts+=comboBonus;notes.push("Combo ×"+stats.combo+" +"+comboBonus+" ⚡");}
+  if(stats.todayCount>=DAY_GOAL&&stats.goalAwarded!==today){
+    pts+=30;stats.goalAwarded=today;notes.push("Tagesziel erreicht +30 👑");
+  }
+  stats.points+=pts;stats.reviews=(stats.reviews||0)+1;
+  lastAward=(pts>0?"+"+pts+" Schattenpunkte":"Keine Punkte")+(notes.length?" · "+notes.join(" · "):"");
+  saveStats();
+}
+function renderScore(){
+  const lv=levelInfo();
+  const todayCount=stats.today===dayKey()?(stats.todayCount||0):0;
+  const bosses=cards.filter(c=>(c.totalFails||0)>=2).sort((a,b)=>(b.totalFails||0)-(a.totalFails||0)).slice(0,5);
+  $("score").innerHTML=`<div class="score">
+    <div class="scoreTop"><span class="points">👑 ${stats.points} <span class="small">Schattenpunkte</span></span><span class="level">${esc(lv.name)}</span></div>
+    <div class="bar"><div style="width:${lv.pct}%"></div></div>
+    <p class="hint" style="margin:0 0 8px">${lv.next?"Noch "+(lv.next[0]-stats.points)+" Punkte bis „"+esc(lv.next[1])+"“":"Höchstes Level erreicht 🐍"}</p>
+    <div class="scoreGrid">
+      <span>🎯 Tagesziel ${Math.min(todayCount,DAY_GOAL)}/${DAY_GOAL}</span>
+      <span>🔥 Serie ${stats.streak||0} ${stats.streak===1?"Tag":"Tage"}</span>
+      <span>⚡ Combo ×${stats.combo||0}</span>
+    </div>
+    <div class="bar" style="margin-top:10px"><div style="width:${Math.min(100,Math.round(todayCount/DAY_GOAL*100))}%"></div></div>
+    ${lastAward?`<p class="award">${esc(lastAward)}</p>`:""}
+    ${bosses.length?`<p class="hint" style="margin-bottom:0">💀 Deine Boss-Karten: ${bosses.map(c=>"<strong>"+esc(c.word)+"</strong> ("+(c.totalFails||0)+"× schwer)").join(" · ")} – besiege sie für den Comeback-Bonus.</p>`:""}
+  </div>`;
+}
 
 $("photo").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return;
@@ -242,6 +321,7 @@ function linkify(c){
   return html;
 }
 function render(){
+  renderScore();
   if(!cards.length){$("learn").innerHTML='<p class="hint">Noch keine Karten.</p>';$("cardList").innerHTML="";return;}
   const now=Date.now();
   const queue=[...cards].sort((a,b)=>new Date(a.due||0)-new Date(b.due||0));
@@ -259,8 +339,8 @@ function render(){
     </div>
     ${flipped?`<p class="hint">Wie gut wusstest du es? Die App plant die nächste Wiederholung automatisch (FSRS).</p>
     <div class="row">
-      <button data-rate="1">Nochmal</button><button data-rate="2">Schwer</button>
-      <button data-rate="3" class="primary">Gut</button><button data-rate="4">Leicht</button>
+      <button data-rate="1">Nochmal +2</button><button data-rate="2">Schwer +6</button>
+      <button data-rate="3" class="primary">Gut +10</button><button data-rate="4">Leicht +12</button>
     </div>`:""}
     <label>Übersetzung / eigene Erklärung<input id="trans" value="${esc(c.translation||"")}" placeholder="z. B. Englisch: …"></label>
     <button id="saveTrans">Speichern</button>`;
@@ -280,9 +360,9 @@ function render(){
   };
   $("prev").onclick=()=>{idx=(idx-1+cards.length)%cards.length;flipped=false;render();};
   $("next").onclick=()=>{idx=(idx+1)%cards.length;flipped=false;render();};
-  document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{rateCard(c,+b.dataset.rate);save();flipped=false;idx=0;render();});
+  document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{awardPoints(c,+b.dataset.rate);rateCard(c,+b.dataset.rate);save();flipped=false;idx=0;render();});
   $("saveTrans").onclick=()=>{c.translation=$("trans").value;save();flipped=true;render();};
-  $("cardList").innerHTML="<h3>Alle Karten</h3>"+cards.map((x,i)=>`<p><strong>${esc(x.word)}</strong> ${x.known?"✔":""} <button data-del="${i}">Löschen</button></p>`).join("");
+  $("cardList").innerHTML="<h3>Alle Karten</h3>"+cards.map((x,i)=>`<p><strong>${esc(x.word)}</strong> ${x.known?"✔":""} ${(x.totalFails||0)>=2?"💀 Boss ("+x.totalFails+"× schwer)":""} <button data-del="${i}">Löschen</button></p>`).join("");
   $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cards.splice(+b.dataset.del,1);save();render();});
 }
 $("mikaBtn").onclick=()=>{
@@ -306,7 +386,7 @@ $("demo").onclick=()=>{
   analyze();
 };
 $("export").onclick=async()=>{
-  const t=cards.map(c=>c.word+"\n"+c.explain+(c.translation?"\n"+c.translation:"")).join("\n\n");
+  const t="👑 "+stats.points+" Schattenpunkte · Level: "+levelInfo().name+" · Serie: "+(stats.streak||0)+" Tage\n\n"+cards.map(c=>c.word+"\n"+c.explain+(c.translation?"\n"+c.translation:"")).join("\n\n");
   try{await navigator.clipboard.writeText(t);alert("Karten kopiert.");}catch{prompt("Karten kopieren:",t);}
 };
 $("refresh").onclick=async()=>{
