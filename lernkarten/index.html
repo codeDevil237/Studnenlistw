@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lernkarten aus Fotos</title>
 <style>
-  *{box-sizing:border-box} body{font-family:system-ui,sans-serif;background:#f6f7f9;margin:0;padding:16px;color:#111827}
-  main{max-width:760px;margin:0 auto} .card{background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-  h1{font-size:28px} h2{font-size:21px} textarea,input{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;font-family:inherit;margin:6px 0}
+  *{box-sizing:border-box} body{font-family:system-ui,sans-serif;background:linear-gradient(160deg,#eef2ff,#fdf4ff 55%,#ecfeff);margin:0;padding:16px;color:#111827;min-height:100vh}
+  main{max-width:760px;margin:0 auto} .card{background:rgba(255,255,255,.92);border-radius:20px;padding:20px;margin:16px 0;box-shadow:0 8px 30px rgba(79,70,229,.12);border:1px solid #e0e7ff}
+  h1{font-size:30px;background:linear-gradient(90deg,#4f46e5,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent} h2{font-size:21px} textarea,input{width:100%;padding:12px;border:1px solid #d1d5db;border-radius:10px;font-size:16px;font-family:inherit;margin:6px 0}
   button{padding:12px 16px;border:1px solid #d1d5db;border-radius:10px;background:#fff;font-size:16px;cursor:pointer;min-height:48px}
-  .primary{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:700}
+  .primary{background:linear-gradient(90deg,#4f46e5,#7c3aed);color:#fff;border-color:transparent;font-weight:700;box-shadow:0 4px 14px rgba(79,70,229,.35)}
   .row{display:flex;gap:10px;flex-wrap:wrap} .hint{color:#6b7280}
   .chip{display:inline-block;margin:4px;padding:8px 12px;border:1px solid #d1d5db;border-radius:999px;background:#fff;cursor:pointer}
-  .chip.sel{background:#2563eb;color:#fff;border-color:#2563eb}
-  .flash{white-space:pre-wrap;border:2px solid #2563eb;border-radius:16px;padding:28px;text-align:center;font-size:24px;min-height:170px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+  .chip.sel{background:linear-gradient(90deg,#4f46e5,#7c3aed);color:#fff;border-color:transparent}
+  .flash{white-space:pre-wrap;border:none;border-radius:20px;padding:30px;text-align:left;font-size:18px;line-height:1.55;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:14px;background:linear-gradient(150deg,#eef2ff,#fdf4ff);box-shadow:inset 0 0 0 2px #c7d2fe;cursor:pointer}
   .small{font-size:15px;color:#374151} .fileBtn{display:inline-flex;align-items:center;padding:12px 16px;border:1px solid #d1d5db;border-radius:10px;cursor:pointer;min-height:48px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -111,42 +111,69 @@ function analyze(){
 }
 $("analyze").onclick=analyze;
 
-const LANG_NAMES={de:"Deutsch",en:"English",fr:"Français",es:"Español",tr:"Türkçe",ar:"العربية"};
-async function explainOne(word,lang,depth=0){
+const LANG_NAMES={de:"🇩🇪 Deutsch",en:"🇬🇧 English",fr:"🇫🇷 Français",es:"🇪🇸 Español",tr:"🇹🇷 Türkçe",ar:"🇸🇦 العربية"};
+async function wikiSummary(lang,title){
   try{
-    if(lang==="en"){
-      const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(word.toLowerCase()));
-      if(r.ok){const j=await r.json();const d=j[0]?.meanings?.[0]?.definitions?.[0]?.definition;if(d)return d;}
-    }
+    const r=await fetch("https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title));
+    if(!r.ok)return "";
+    const j=await r.json();
+    const t=(j.extract||"").trim();
+    return t.split(/(?<=\.)\s+/).slice(0,2).join(" ").slice(0,420);
+  }catch{return "";}
+}
+async function wiktLines(lang,word){
+  try{
     const url="https://"+lang+".wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&format=json&origin=*&titles="+encodeURIComponent(word);
     const r=await fetch(url), j=await r.json(), page=Object.values(j.query.pages)[0];
-    const lines=(page.extract||"").split("\n").map(x=>x.trim()).filter(x=>x&&!x.startsWith("="));
-    // Bedeutungen-Block bevorzugen
-    let meaning="";
-    const bi=lines.findIndex(x=>/^Bedeutungen:?$/i.test(x));
-    if(bi>=0){const m=lines.slice(bi+1).find(x=>/^\[\d+\]/.test(x));if(m)meaning=m;}
-    if(!meaning)meaning=lines.find(x=>/^\[1\]/.test(x))||lines.find(x=>x.length>25&&!/^(Worttrennung|Aussprache|IPA|Hörbeispiele|Reime|Étymologie|Prononciation)/.test(x))||"";
-    meaning=meaning.replace(/^\[\d+\]\s*/,"");
-    // Form eines anderen Wortes (z. B. chronische -> chronisch): Grundform nachschlagen
-    const formMatch=meaning.match(/des Adjektivs\s+(\S+)|von\s+(\S+)$/);
-    if(depth<1&&/Deklination|Konjugation|Flexion/.test(meaning)&&formMatch){
-      const base=(formMatch[1]||formMatch[2]).replace(/[.,]$/,"");
-      const better=await explainOne(base,lang,depth+1);
-      if(better)return better;
-    }
-    return meaning.slice(0,400);
+    return (page.extract||"").split("\n").map(x=>x.trim()).filter(x=>x&&!x.startsWith("="));
+  }catch{return [];}
+}
+async function baseForm(word){
+  const lines=await wiktLines("de",word);
+  const text=lines.join(" ");
+  const m=text.match(/des Substantivs\s+([A-ZÄÖÜ][\wÄÖÜäöüß-]*)/)||text.match(/des Adjektivs\s+([\wÄÖÜäöüß-]*)/)||text.match(/Plural von\s+([\wÄÖÜäöüß-]*)/);
+  return {base:(m&&m[1]&&m[1]!==word)?m[1]:word, lines};
+}
+async function meaningDe(word,lines){
+  const bi=lines.findIndex(x=>/^Bedeutungen:?$/i.test(x));
+  let m="";
+  if(bi>=0){const f=lines.slice(bi+1).find(x=>/^\[\d+\]/.test(x));if(f)m=f;}
+  if(!m)m=lines.find(x=>/^\[1\]/.test(x))||"";
+  return m.replace(/^\[\d+\]\s*/,"").slice(0,300);
+}
+async function langTitle(deTitle,lang){
+  try{
+    const url="https://de.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang="+lang+"&format=json&origin=*&titles="+encodeURIComponent(deTitle);
+    const r=await fetch(url), j=await r.json(), page=Object.values(j.query.pages)[0];
+    return page.langlinks?.[0]?.["*"]||"";
   }catch{return "";}
 }
 async function explain(word){
   const langs=[...document.querySelectorAll("#langs input:checked")].map(x=>x.value);
+  const {base,lines}=await baseForm(word);
+  const baseLines=base!==word?await wiktLines("de",base):lines;
   const parts=[];
   for(const lang of (langs.length?langs:["de"])){
-    const t=await explainOne(word,lang);
-    parts.push(LANG_NAMES[lang]+": "+(t||"keine Erklärung gefunden"));
+    let text="";
+    if(lang==="de"){
+      const meaning=await meaningDe(base,baseLines);
+      const wiki=await wikiSummary("de",base);
+      text=[meaning,wiki&&wiki!==meaning?wiki:""].filter(Boolean).join(" ");
+    }else if(lang==="en"){
+      try{
+        const r=await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(base.toLowerCase()));
+        if(r.ok){const j=await r.json();text=j[0]?.meanings?.[0]?.definitions?.[0]?.definition||"";}
+      }catch{}
+      if(!text){const t=await langTitle(base,"en");if(t)text=await wikiSummary("en",t);}
+    }else{
+      const t=await langTitle(base,lang);
+      if(t)text=await wikiSummary(lang,t);
+      if(!text)text=await wikiSummary(lang,base);
+    }
+    parts.push(LANG_NAMES[lang]+": "+(text||"keine Erklärung gefunden – bitte selbst ergänzen"));
   }
   return parts.join("\n\n");
 }
-
 $("make").onclick=async()=>{
   if(!selected.size)return alert("Bitte erst Wörter auswählen.");
   $("status").textContent="Karteikarten werden erstellt …";
