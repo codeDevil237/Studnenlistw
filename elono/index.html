@@ -132,7 +132,7 @@ body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .m
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.4.0</span></h1>
+  <h1>Elono Business <span class="eur">2.4.1</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -521,7 +521,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.4.0";
+const APP_VERSION="2.4.1";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -932,6 +932,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.4.1",date:"2026-12-19",fr:"« ✨ C'est nouveau » : après une mise à jour, l'application montre une fois les nouveautés en mots simples, avec bouton démo. Aussi sous « Plus » à relire. Démo en 14 étapes.",
+  de:"„✨ Das ist neu“: Nach einem Update zeigt die App einmal die Neuerungen in einfachen Worten, mit Demo-Knopf. Unter „Mehr“ jederzeit wieder öffnen. Demo jetzt 14 Schritte.",
+  en:"“✨ What's new”: after an update, the app shows the new things once in simple words, with a demo button. Reopen anytime under “More”. Demo now 14 steps."},
  {v:"2.4.0",date:"2026-12-19",fr:"Paquet quotidien : sauvegarde de toutes les données (télécharger/partager/importer avec aperçu), rapport du mois prêt pour WhatsApp, carte « À regarder » sur l'accueil, recherche globale 🔍, grand bouton Annuler après chaque suppression (aussi après rechargement de l'exemple et import de sauvegarde), montants formatés, texte Normal/Grand, aide écran d'accueil. Démo en 13 étapes.",
   de:"Alltagspaket: Sicherung aller Daten (herunterladen/teilen/einspielen mit Vorschau), Monatsbericht fertig für WhatsApp, Karte „Braucht Aufmerksamkeit“ auf Start, globale Suche 🔍, großer Rückgängig-Knopf nach jedem Löschen (auch nach Beispieldaten neu laden und Sicherung einspielen), Beträge mit Tausenderpunkten, Schrift Normal/Groß, Startbildschirm-Hilfe. Demo jetzt 13 Schritte.",
   en:"Everyday package: backup of all data (download/share/import with preview), monthly report ready for WhatsApp, “Needs attention” card on Home, global search 🔍, big Undo button after every deletion (also after reloading example data and importing a backup), amounts with thousand separators, Normal/Large text, home-screen help. Demo now 13 steps."},
@@ -971,7 +974,7 @@ function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
 const V21T={
-fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 13 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
+fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 14 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
 insInc:"⬆ Recettes — détails",insExp:"⬇ Dépenses — détails",insProfit:"💰 Bénéfice — détails",d7:"7 jours",d30:"30 jours",dAll:"Tout",byBiz:"Par affaire (toucher = ouvrir)",byCat:"Par catégorie",byPay:"Par paiement",perDay:"Par jour",largest:"Plus gros montants",allEntries:"Toutes les entrées (toucher = détail)",vsPrev:"par rapport à la période avant",margin:"Marge",entryDetail:"Détail de l'entrée",date:"Date",clearFilter:"✖ Toutes les affaires",demoSentence:"Aujourd'hui nourriture achetée 20000 espèces",demoConfirm:"L'application a compris ! Vérifiez la carte, puis touchez Enregistrer.",demoSavedSim:"En vrai, ce serait enregistré maintenant. Dans la démo : rien n'est enregistré.",
 s1:"Bienvenue chez Elono Business ! En haut, vous pouvez changer la langue à tout moment.",
 s2:"Voici toutes les recettes. Touchez dessus pour voir plus.",
@@ -988,7 +991,7 @@ s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : tou
 sApple:"🍎 Apple / iPhone : importer un contact — Contacts, toucher la personne, « Partager le contact », « Enregistrer dans Fichiers », puis ici choisir le fichier. L'explication vous guide pas à pas.",
 sAndroid:"🤖 Android : importer des contacts — le répertoire s'ouvre, cochez les personnes, touchez Importer. Seules les personnes choisies arrivent dans l'application.",
 demoAndroidT:"🤖 Android — répertoire (exemple)",demoAndroidDone:"Facile ! En vrai, seules les personnes cochées arrivent. Dans la démo : rien n'est enregistré."},
-de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 13 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
+de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 14 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
 insInc:"⬆ Einnahmen – Details",insExp:"⬇ Ausgaben – Details",insProfit:"💰 Gewinn – Details",d7:"7 Tage",d30:"30 Tage",dAll:"Alles",byBiz:"Je Geschäft (antippen = öffnen)",byCat:"Je Kategorie",byPay:"Je Zahlungsart",perDay:"Je Tag",largest:"Größte Posten",allEntries:"Alle Einträge (antippen = Details)",vsPrev:"gegenüber dem Zeitraum davor",margin:"Marge",entryDetail:"Eintrag-Details",date:"Datum",clearFilter:"✖ Alle Geschäfte",demoSentence:"Heute Futter gekauft 20000 bar",demoConfirm:"Die App hat es verstanden! Karte prüfen, dann Speichern antippen.",demoSavedSim:"In echt wäre jetzt gespeichert. In der Demo: nichts gespeichert.",
 s1:"Willkommen bei Elono Business! Oben kannst du jederzeit die Sprache wechseln.",
 s2:"Das sind alle Einnahmen. Tippe darauf, um mehr zu sehen.",
@@ -1005,7 +1008,7 @@ s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen un
 sApple:"🍎 Apple / iPhone: Kontakt importieren – Kontakte öffnen, Person antippen, „Kontakt teilen“, „In Dateien sichern“, dann hier die Datei auswählen. Die Anleitung führt dich Schritt für Schritt.",
 sAndroid:"🤖 Android: Kontakte importieren – Telefonbuch öffnet sich, Personen anhaken, Importieren antippen. Nur Ausgewählte kommen in die App.",
 demoAndroidT:"🤖 Android – Telefonbuch (Beispiel)",demoAndroidDone:"So einfach! In echt kommen nur die Angehakten rein. In der Demo: nichts gespeichert."},
-en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 13 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
+en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 14 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
 insInc:"⬆ Income — details",insExp:"⬇ Expenses — details",insProfit:"💰 Profit — details",d7:"7 days",d30:"30 days",dAll:"All",byBiz:"Per business (tap = open)",byCat:"Per category",byPay:"Per payment",perDay:"Per day",largest:"Largest items",allEntries:"All entries (tap = details)",vsPrev:"compared with the period before",margin:"Margin",entryDetail:"Entry details",date:"Date",clearFilter:"✖ All businesses",demoSentence:"Bought feed today 20000 cash",demoConfirm:"The app understood! Check the card, then tap Save.",demoSavedSim:"In real life it would save now. In the demo: nothing is saved.",
 s1:"Welcome to Elono Business! At the top you can change the language anytime.",
 s2:"This is all the income. Tap it to see more.",
@@ -2085,6 +2088,80 @@ demoSteps=function(){
 applyFontPref();
 
 
+/* ===== Elono Business 2.4.1: "Das ist neu"-Hinweis =====
+   Feste Regel (Bobby, 2026-12-19): Jede neue Funktion kommt in die Demo
+   UND wird beim ersten Oeffnen nach einem Update einmal gezeigt.
+   Release-Checkliste: WHATS_NEW-Eintrag FR/DE/EN + audience + Demo-Schritt. */
+const V241T={
+fr:{title:"✨ C'est nouveau dans la version {v}",demo:"▶ Voir la démo",ok:"✅ Compris",open:"✨ Quoi de nouveau",openHint:"Relire les nouveautés des dernières mises à jour.",version:"Version",demoStep:"Après chaque mise à jour, cette carte « ✨ C'est nouveau » montre les nouveautés une fois. Ici sous « Plus », vous pouvez la relire à tout moment."},
+de:{title:"✨ Das ist neu in Version {v}",demo:"▶ Demo ansehen",ok:"✅ Verstanden",open:"✨ Was ist neu",openHint:"Die Neuerungen der letzten Updates nochmal lesen.",version:"Version",demoStep:"Nach jedem Update zeigt diese Karte „✨ Das ist neu“ einmal die Neuerungen. Hier unter „Mehr“ kannst du sie jederzeit wieder öffnen."},
+en:{title:"✨ What's new in version {v}",demo:"▶ Watch the demo",ok:"✅ Got it",open:"✨ What's new",openHint:"Read the new things from the last updates again.",version:"Version",demoStep:"After every update, this “✨ What's new” card shows the new things once. Here under “More” you can reopen it anytime."}};
+function nt(k){return (V241T[lang||"fr"]||V241T.fr)[k]||k}
+const WHATS_NEW=[
+ {v:"2.4.1",items:[
+  {icon:"✨",audience:"all",fr:"Après une mise à jour, l'application montre une fois ce qui est nouveau — en mots simples, avec la démo.",de:"Nach einem Update zeigt die App einmal, was neu ist – in einfachen Worten, mit Demo dazu.",en:"After an update, the app shows what's new once — in simple words, with the demo."}]},
+ {v:"2.4.0",items:[
+  {icon:"↩️",audience:"all",fr:"Supprimé par erreur ? Le grand bouton « Annuler » restaure tout, pendant environ 10 secondes.",de:"Versehentlich gelöscht? Der große Rückgängig-Knopf stellt alles wieder her, ca. 10 Sekunden lang.",en:"Deleted by mistake? The big Undo button restores everything, for about 10 seconds."},
+  {icon:"⚠️",audience:"master",fr:"La carte « À regarder » sur l'accueil montre ce qui presse : tâches et dettes en retard, stock bas, animal malade.",de:"Die Karte „Braucht Aufmerksamkeit“ auf Start zeigt, was ansteht: überfällige Aufgaben und Schulden, niedriges Lager, krankes Tier.",en:"The “Needs attention” card on Home shows what is pending: overdue tasks and debts, low stock, a sick animal."},
+  {icon:"🔍",audience:"master",fr:"Recherche globale en haut : personnes, affaires, tâches, entrées — un seul champ pour tout.",de:"Globale Suche oben: Personen, Geschäfte, Aufgaben, Einträge – ein Feld für alles.",en:"Global search at the top: people, businesses, tasks, entries — one field for everything."},
+  {icon:"📋",audience:"master",fr:"Rapport du mois prêt pour WhatsApp, en un toucher.",de:"Monatsbericht fertig für WhatsApp, mit einem Tipp.",en:"Monthly report ready for WhatsApp, in one tap."},
+  {icon:"💾",audience:"master",fr:"Sauvegarde de toutes les données dans un fichier, à réimporter si un téléphone casse.",de:"Sicherung aller Daten als Datei – wieder einspielen, falls ein Handy kaputtgeht.",en:"Backup of all data in one file — import it back if a phone breaks."}]}];
+const WN_KEY="elono_last_seen_version";
+const WN_EXISTING=!!localStorage.getItem("elono_lang"); /* Geraet kannte die App schon vor 2.4.1 */
+function whatsNewGroups(since){
+ /* Neueste zuerst, hoechstens 3 Versionen / 10 Punkte, audience-gefiltert */
+ let groups=WHATS_NEW.filter(g=>semverNewer(g.v,since)&&!semverNewer(g.v,APP_VERSION))
+  .map(g=>({v:g.v,items:g.items.filter(i=>i.audience==="all"||role==="master")}))
+  .filter(g=>g.items.length).slice(0,3);
+ let n=0;groups.forEach(g=>{g.items=g.items.slice(0,Math.max(0,10-n));n+=g.items.length});
+ return groups.filter(g=>g.items.length);
+}
+function whatsNewHTML(groups){
+ return groups.map(g=>'<h3 style="margin:14px 0 4px">'+nt("version")+" "+g.v+"</h3>"
+  +g.items.map(i=>'<div class="row" style="align-items:flex-start"><span style="font-size:26px;margin-right:10px">'+i.icon+'</span><span style="flex:1;font-size:18px;line-height:1.35">'+esc(i[lang||"fr"]||i.fr)+"</span></div>").join("")).join("");
+}
+let wnDemoStart=0;
+function showWhatsNew(groups){
+ let ov=document.getElementById("whatsNew");if(ov)ov.remove();
+ wnDemoStart=groups.some(g=>g.v==="2.4.0")?2:Math.max(0,demoSteps().length-2);
+ ov=document.createElement("div");ov.id="whatsNew";ov.className="modalBg";ov.style.zIndex="115";ov.style.alignItems="center";
+ ov.innerHTML='<div class="modalCard"><h2 style="font-size:26px">'+esc(nt("title").replace("{v}",APP_VERSION))+"</h2>"
+  +whatsNewHTML(groups)
+  +(role==="master"?'<button class="btn" style="margin-top:16px" onclick="whatsNewDemo()">'+nt("demo")+"</button>":"")
+  +'<button class="btn '+(role==="master"?"sec":"")+'" style="margin-top:10px" onclick="closeWhatsNew()">'+nt("ok")+"</button></div>";
+ document.body.appendChild(ov);
+}
+function closeWhatsNew(){localStorage.setItem(WN_KEY,APP_VERSION);
+ const ov=document.getElementById("whatsNew");if(ov)ov.remove()}
+function whatsNewDemo(){closeWhatsNew();startDemo();
+ if(wnDemoStart>0)showDemoStep(Math.min(wnDemoStart,demoSteps().length-1))}
+function openWhatsNew(){showWhatsNew(whatsNewGroups("0.0.0"))}
+function maybeShowWhatsNew(){
+ if(!lang||demo.on)return;
+ let last=localStorage.getItem(WN_KEY);
+ if(!last){
+  if(!WN_EXISTING){localStorage.setItem(WN_KEY,APP_VERSION);return} /* Erstinstallation: Sprachauswahl + Demo-Angebot */
+  last="2.3.0"; /* Bestandsgereaet vor 2.4.1: 2.4.0 + 2.4.1 zeigen */
+ }
+ if(!semverNewer(APP_VERSION,last))return;
+ const groups=whatsNewGroups(last);
+ if(!groups.length){localStorage.setItem(WN_KEY,APP_VERSION);return} /* z. B. Mitarbeiter: nur Master-Neuerungen */
+ showWhatsNew(groups);
+}
+/* Erstinstallation: nach Sprachwahl als gesehen markieren, kein Neu-Hinweis */
+const setLang241Base=setLang;
+setLang=function(l){const first=!localStorage.getItem("elono_lang");
+ setLang241Base(l);if(first)localStorage.setItem(WN_KEY,APP_VERSION)};
+/* Unter "Mehr": jederzeit wieder oeffnen */
+const vMore241Base=vMore;
+vMore=function(){return '<div class="card" id="whatsNewCard"><h2>'+nt("open")+'</h2><p class="mut">'+nt("openHint")
+ +'</p><button class="btn sec" onclick="openWhatsNew()">'+nt("open")+"</button></div>"+vMore241Base()};
+/* Demo: eigener Schritt zum Neu-Hinweis (jetzt 14 Schritte) */
+const demoSteps241Base=demoSteps;
+demoSteps=function(){const steps=demoSteps241Base();
+ steps.splice(steps.length-1,0,{sel:"#whatsNewCard",prepare:()=>go("more"),text:nt("demoStep"),delay:11000});
+ return steps};
+
 /* ===== Elono Business 2.1.1: Update-Zwang =====
    Prueft version.json (ohne Cache) und laedt bei neuerer Version automatisch
    auf ?v=<build> neu. Ehrliche Grenze: Versionen VOR 2.1.1 (1.0.0/2.0.0/2.1.0
@@ -2124,6 +2201,7 @@ if(!lang)showLang(); else document.documentElement.lang=lang;
 if(role==="worker")view="add";
 render();
 checkForUpdate(true);
+setTimeout(maybeShowWhatsNew,650);
 </script>
 </body>
 </html>
