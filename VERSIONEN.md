@@ -1,0 +1,33 @@
+# Stunden-App — Versionsverlauf
+
+Schema (Semantic Versioning, von Bobby am 2026-12-19 für alle Projekte
+gewünscht): große Zahl = Umbruch, mittlere = neue Funktion,
+kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
+gegen den Zwischenspeicher und getrennt von der App-Version.
+Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
+
+## 1.3.0 — 2026-12-20 (Prüf-Link ?v=22)
+Kollisionen werden als genaue Überschneidungspaare gezeigt: Datum,
+beide Personen und Schichtzeiten, Bereich/Notiz, exaktes
+Überschneidungsfenster und Dauer, gleiche Person/Doppeleintrag oder
+zwei Personen, dazu ein Zeitstrahl mit rot markiertem Überlappungs-
+segment. Konsistent in der Konfliktliste oben, an den Einträgen, in
+der Warnung vor dem Speichern, in der Importvorschau und in der
+Master-Analyse (Ist und Chef-Plan getrennt). Antippen springt zu den
+betroffenen Einträgen und hebt sie hervor. Tagesgruppen und
+Schichtkarten klarer: große Zeiten, Personenfarbe, Bereich als Chip,
+Brutto/Pause/Netto als Kennzahlen. Versionsnummer + Verlauf in der
+App, einmaliger „Das ist neu“-Hinweis mit kurzer Kollisionserklärung.
+Ablösung Ende = Beginn bleibt keine Kollision, Nachtschichten laufen
+korrekt über Mitternacht. Import-Block bleibt oben.
+
+## Rückwirkend eingeordnet (aus der Bauhistorie)
+- **1.0.0 — 2026-12-16:** Erste Live-Version auf GitHub Pages mit
+  Supabase-Datenbank und Gruppen-Code: Schichten eintragen/importieren,
+  Kollisionen, Pausenabzug nach Arbeitszeitgesetz, Auswertung.
+- **1.1.0 — 2026-12-16/17:** Manuell wählbare Personenfarben, Import aus
+  Text und Screenshots, Chef-Wochenplan nur in Bobbys Master-Analyse.
+- **1.2.0 — 2026-12-19:** Re-Upload-Regel (überschreiben, Identisches
+  still überspringen, nur Abweichung nachfragen), aufklappbare
+  Einzel-Schicht-Rubrik, Metall-Look mit SecuriTeam-Logo und Firmenzeile.
+  Prüf-Link-Stand damals: `?v=21`.

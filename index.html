@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stundenliste</title>
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=22">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -18,6 +18,7 @@
   <h1>🕐 Stundenliste</h1>
   <p class="companyLine">SecuriTeam-Sicherheitsdienst GmbH · Im Michelsfeld 6, 53227 Bonn</p>
   <p class="hint">Link nur in der Gruppe teilen. Wer den Link und den Gruppen-Code hat, kann eintragen und ändern.</p>
+  <p class="versionPill">🏷️ Version 1.3.0</p>
   <p id="modeBanner" class="banner" hidden></p>
 </header>
 
@@ -68,7 +69,7 @@
       </div>
       <div class="presets" id="presets"></div>
       <label>Notiz / Bereich (optional) <input id="fNote" maxlength="80" placeholder="z. B. LH, Vertretung …"></label>
-      <p id="formWarn" class="warn" hidden></p>
+      <div id="formWarn" class="warn" hidden></div>
       <div class="row">
         <button class="primary" type="submit" id="submitBtn">Eintragen</button>
         <button type="button" id="cancelEdit" hidden>Abbrechen</button>
@@ -87,7 +88,8 @@
       <input id="search" type="search" placeholder="Suche Name / Notiz">
       <select id="personFilter"><option value="">Alle Personen</option></select>
     </div>
-    <p class="hint">🎨 Auf „Farbe“ bei einer Person tippen und neue Farbe aussuchen – gilt dann für alle.</p>
+    <div class="listIntro"><p class="hint">🎨 Auf „Farbe“ bei einer Person tippen und neue Farbe aussuchen – gilt dann für alle.</p>
+    <button id="collisionHelpBtn" type="button">⚠️ Kollisionen verstehen</button></div>
     <div id="legend" class="legend"></div>
     <div id="colorPalette"></div>
     <div id="conflicts" class="conflicts" hidden></div>
@@ -134,11 +136,18 @@
       <button id="deleteDemo">Demo-Einträge löschen</button>
     </div>
   </section>
+
+  <section class="card noprint" id="versionCard">
+    <div class="row spread"><h2>🏷️ Version &amp; Verlauf</h2>
+    <button id="whatsNewBtn" type="button">✨ Das ist neu</button></div>
+    <div id="versionInfo"></div>
+  </section>
 </main>
+<div id="infoModal" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="config.js?v=21"></script>
-<script src="logic.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="logic.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

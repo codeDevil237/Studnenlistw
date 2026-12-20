@@ -91,3 +91,22 @@ const cls2=L.classifyImport([{name:"Bobby",date:"2026-12-05",start:"09:00",end:"
 assert.strictEqual(cls2[0].sameDay,true); assert.strictEqual(cls2[0].replaceId,"alt1");
 assert.strictEqual(cls2[0].oldStart,"08:00");
 console.log("Abweichungs-Tests bestanden ✔");
+
+// Exakte Kollisionsfenster: Zeit, Dauer, gleiche Person, Nachtschicht
+const ov1=L.overlapInfo(e(1,"Alex","2026-12-03","12:00","18:00"),e(2,"Sam","2026-12-03","15:00","20:00"));
+assert.deepStrictEqual([ov1.startDate,ov1.startTime,ov1.endDate,ov1.endTime,ov1.durationMin,ov1.samePerson],
+  ["2026-12-03","15:00","2026-12-03","18:00",180,false]);
+assert.strictEqual(L.overlapInfo(e(1,"Alex","2026-12-03","02:00","07:00"),e(2,"Sam","2026-12-03","07:00","14:30")),null);
+const ovNight=L.overlapInfo(e(1,"Alex","2026-12-03","22:00","06:00"),e(2,"Sam","2026-12-03","23:30","01:30"));
+assert.deepStrictEqual([ovNight.startDate,ovNight.startTime,ovNight.endDate,ovNight.endTime,ovNight.durationMin],
+  ["2026-12-03","23:30","2026-12-04","01:30",120]);
+const ovSame=L.overlapInfo(e(1,"Alex","2026-12-03","07:00","15:00"),e(2," alex ","2026-12-03","14:00","16:00"));
+assert.strictEqual(ovSame.samePerson,true); assert.strictEqual(ovSame.durationMin,60);
+const pairs=L.conflictPairs([
+  e("a","Alex","2026-12-03","12:00","18:00"),e("b","Sam","2026-12-03","15:00","20:00"),
+  e("c","Kim","2026-12-03","20:00","22:00")]);
+assert.strictEqual(pairs.length,1); assert.strictEqual(pairs[0].durationMin,180);
+const detailed=L.conflictsDetailedFor(e("x","Alex","2026-12-03","12:00","18:00"),
+  [e("x","Alex","2026-12-03","12:00","18:00"),e("y","Sam","2026-12-03","17:30","19:00")]);
+assert.strictEqual(detailed.length,1); assert.strictEqual(detailed[0].startTime,"17:30");
+console.log("Kollisionsfenster-Tests bestanden ✔");

@@ -11,6 +11,13 @@ let entries = [];
 let customColors = JSON.parse(localStorage.getItem("stundenliste_colors")||"{}");       // geladener Bereich inkl. Puffer für Kollisionen
 let editingId = null;
 let pendingConfirm = "";
+const APP_VERSION = "1.3.0";
+const CHANGELOG = [
+  ["1.3.0","Kollisionen zeigen jetzt exakt, wer sich wann und wie lange überschneidet – mit Zeitstrahl. Tages- und Schichtkarten sind übersichtlicher."],
+  ["1.2.0","Re-Upload: Identisches wird still übersprungen, nur Abweichungen werden nachgefragt. Metall-Look mit SecuriTeam-Logo, Einzel-Eintrag aufklappbar."],
+  ["1.1.0","Personenfarben wählbar, Import aus Text und Screenshots, Chef-Wochenplan nur in der Master-Analyse."],
+  ["1.0.0","Erste Version: Schichten eintragen/importieren, Kollisionen, Pausenabzug und Auswertung."]
+];
 
 function groupCode(){ return localStorage.getItem("stundenliste_code") || ""; }
 
@@ -93,6 +100,89 @@ const badIds = list => new Set([...L.conflictIds(list.filter(e=>(e.kind||"ist")=
 function fmtDay(s){
   return new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"});
 }
+
+function fmtShortDay(s){
+  return new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function durationLabel(min){
+  if (min < 60) return min + " Min.";
+  const h=Math.floor(min/60), m=min%60;
+  return m ? h + " Std. " + m + " Min." : h + " Std.";
+}
+function shiftLabel(e){
+  const iv=L.interval(e);
+  return e.start+"–"+e.end+(iv.overnight?" (+1 Tag)":"");
+}
+function noteChip(e){
+  return e.note ? `<span class="areaChip">📍 ${esc(e.note)}</span>` : "";
+}
+function overlapLabel(pair){
+  return pair.startDate===pair.endDate
+    ? `${fmtShortDay(pair.startDate)} · ${pair.startTime}–${pair.endTime} Uhr`
+    : `${fmtShortDay(pair.startDate)} ${pair.startTime} Uhr – ${fmtShortDay(pair.endDate)} ${pair.endTime} Uhr`;
+}
+function conflictTimeline(pair){
+  const ia=L.interval(pair.a), ib=L.interval(pair.b);
+  let min=Math.min(ia.start,ib.start), max=Math.max(ia.end,ib.end);
+  min=Math.floor((min-30)/60)*60; max=Math.ceil((max+30)/60)*60;
+  const span=Math.max(60,max-min);
+  const pct=v=>Math.max(0,Math.min(100,(v-min)/span*100)).toFixed(2)+"%";
+  const width=(a,b)=>Math.max(1.5,(b-a)/span*100).toFixed(2)+"%";
+  const row=(e,iv)=>`<div class="timelineRow">
+      <div class="timelineName"><span class="dot" style="background:${L.colorFor(e.name,customColors)}"></span><span>${esc(e.name)}</span><small>${shiftLabel(e)}</small></div>
+      <div class="timelineTrack" aria-hidden="true">
+        <span class="timelineShift" style="left:${pct(iv.start)};width:${width(iv.start,iv.end)};background:${L.colorFor(e.name,customColors)}"></span>
+        <span class="timelineOverlap" style="left:${pct(pair.start)};width:${width(pair.start,pair.end)}"></span>
+      </div>
+    </div>`;
+  return `<div class="conflictTimeline" role="img" aria-label="Zeitstrahl: Überschneidung ${esc(overlapLabel(pair))}, ${durationLabel(pair.durationMin)}">
+    ${row(pair.a,ia)}${row(pair.b,ib)}
+    <div class="timelineAxis"><span>${esc(L.fmtDate(min*60000).slice(8,10)+"."+L.fmtDate(min*60000).slice(5,7)+".")}</span><strong>🔴 ${pair.startTime}–${pair.endTime}</strong><span>${durationLabel(pair.durationMin)}</span></div>
+  </div>`;
+}
+function conflictCard(pair, opts={}){
+  const type=pair.samePerson ? "Gleiche Person / Doppeleintrag" : "Zwei Personen gleichzeitig";
+  const plan=pair.a.kind==="plan" || pair.b.kind==="plan";
+  const entryLine=e=>`<div class="conflictPerson">
+      <span class="dot" style="background:${L.colorFor(e.name,customColors)}"></span>
+      <span><strong>${esc(e.name)}</strong>${e.kind==="plan"?' <span class="badge plan">PLAN</span>':""}<br>
+      <span class="conflictShift">${esc(fmtShortDay(e.date))} · ${shiftLabel(e)} Uhr</span> ${noteChip(e)}</span>
+    </div>`;
+  const focusIds=[pair.a.id,pair.b.id].filter(Boolean).join(",");
+  return `<article class="conflictCard">
+    <div class="conflictHead"><span class="conflictIcon" aria-hidden="true">⚠️</span><div>
+      <strong>Überschneidung: ${esc(overlapLabel(pair))}</strong>
+      <div class="conflictSub">${type} · <strong>${durationLabel(pair.durationMin)} doppelt belegt</strong>${plan?" · im Chef-Plan":""}</div>
+    </div></div>
+    <div class="conflictPeople">${entryLine(pair.a)}<div class="conflictVs" aria-hidden="true">×</div>${entryLine(pair.b)}</div>
+    ${conflictTimeline(pair)}
+    ${opts.focus!==false && focusIds ? `<button type="button" class="conflictJump" data-focus-ids="${esc(focusIds)}">👇 Zu den Einträgen springen</button>` : ""}
+  </article>`;
+}
+function conflictMini(pair,currentId){
+  const other=pair.a.id===currentId ? pair.b : pair.a;
+  return `<button type="button" class="entryConflict" data-focus-ids="${esc([pair.a.id,pair.b.id].filter(Boolean).join(","))}">
+    <span>🔴 <strong>${pair.startTime}–${pair.endTime} Uhr</strong> (${durationLabel(pair.durationMin)}) mit <strong>${esc(other.name)}</strong> · ${shiftLabel(other)}</span>
+    <span aria-hidden="true">›</span></button>`;
+}
+function focusEntries(ids){
+  const list=String(ids||"").split(",").filter(Boolean);
+  if (!list.length) return;
+  const find=id=>document.getElementById("entry-"+id);
+  if (!list.some(id=>find(id))){
+    $("search").value=""; $("personFilter").value=""; render();
+  }
+  const els=list.map(find).filter(Boolean);
+  if (!els.length) return;
+  els[0].scrollIntoView({behavior:"smooth",block:"center"});
+  els.forEach(el=>{ el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); });
+  setTimeout(()=>els.forEach(el=>el.classList.remove("flash")),2600);
+}
+document.addEventListener("click",ev=>{
+  const btn=ev.target.closest && ev.target.closest("[data-focus-ids]");
+  if (btn) focusEntries(btn.dataset.focusIds);
+});
+
 function render(){
   const [y,m] = month.split("-").map(Number);
   $("monthTitle").textContent = new Date(y,m-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"});
@@ -103,7 +193,7 @@ function render(){
   $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
   const pf = $("personFilter"), cur = pf.value;
   pf.innerHTML = `<option value="">Alle Personen</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
-  $("legend").innerHTML = persons.map(p=>`<span class="chip"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span>${esc(p)} <button type="button" data-color-btn="${esc(p)}">🎨 Farbe</button></span>`).join("");
+  $("legend").innerHTML = persons.map(p=>`<span class="chip personChip"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span><strong>${esc(p)}</strong> <button type="button" data-color-btn="${esc(p)}">🎨 Farbe</button></span>`).join("");
   $("legend").querySelectorAll("[data-color-btn]").forEach(btn=>btn.onclick=()=>{
     const name=btn.dataset.colorBtn;
     $("colorPalette").innerHTML = `<div class="card" style="margin:8px 0"><strong>Farbe für ${esc(name)}:</strong><div class="row wrap" style="margin-top:8px">` +
@@ -121,32 +211,59 @@ function render(){
     $("customColorPick").onchange=e=>save(e.target.value);
   });
 
-  const monthBad = monthAll.filter(e=>bad.has(e.id));
-  $("conflicts").hidden = !monthBad.length;
-  if (monthBad.length) $("conflicts").innerHTML = `<strong>⚠️ ${monthBad.length} Einträge mit Kollision</strong> – bitte vor dem Abgeben klären:<br>` +
-    monthBad.map(e=>`${esc(fmtDay(e.date))}: ${esc(e.name)} ${e.start}–${e.end}`).join("<br>");
+  const istPairs = L.conflictPairs(entries.filter(e=>(e.kind||"ist")==="ist"))
+    .filter(pair=>pair.a.date.startsWith(month) || pair.b.date.startsWith(month) ||
+      pair.startDate.startsWith(month) || pair.endDate.startsWith(month));
+  const pairsByEntry = new Map();
+  for (const pair of istPairs) for (const e of [pair.a,pair.b]){
+    if (!pairsByEntry.has(e.id)) pairsByEntry.set(e.id,[]);
+    pairsByEntry.get(e.id).push(pair);
+  }
+  $("conflicts").hidden = !istPairs.length;
+  if (istPairs.length) $("conflicts").innerHTML =
+    `<div class="conflictsTitle"><strong>⚠️ ${istPairs.length} ${istPairs.length===1?"Kollision":"Kollisionen"} in diesem Monat</strong>
+     <span>Rot markiert ist genau die Zeit, in der sich zwei Schichten überschneiden. Antippen springt zu den Einträgen.</span></div>` +
+    istPairs.map(pair=>conflictCard(pair)).join("");
 
   const q = $("search").value.trim().toLowerCase();
   const shown = monthAll.filter(e => (!pf.value || e.name===pf.value) && (!q || (e.name+" "+e.note).toLowerCase().includes(q)))
                    .sort((a,b)=> (a.date+a.start).localeCompare(b.date+b.start));
   let html = "", lastDay = "";
+  const shownByDay = {};
+  for (const e of shown) (shownByDay[e.date] = shownByDay[e.date] || []).push(e);
   for (const e of shown){
-    if (e.date !== lastDay){ html += `<h3 class="day">${esc(fmtDay(e.date))}</h3>`; lastDay = e.date; }
+    if (e.date !== lastDay){
+      const dayEntries=shownByDay[e.date];
+      const dayNet=dayEntries.reduce((sum,x)=>sum+L.netMinutes(L.interval(x).durationMin),0);
+      const dayConflicts=dayEntries.filter(x=>pairsByEntry.has(x.id)).length;
+      html += `<div class="dayHead"><h3 class="day">${esc(fmtDay(e.date))}</h3>
+        <span class="dayMeta">${dayEntries.length} ${dayEntries.length===1?"Schicht":"Schichten"} · ${L.hours(dayNet)} Std. netto${dayConflicts?` · <strong class="dayConflict">⚠️ ${dayConflicts} mit Kollision</strong>`:""}</span></div>`;
+      lastDay = e.date;
+    }
     const iv = L.interval(e);
     const badges = [
-      bad.has(e.id) ? `<span class="badge red">Kollision</span>` : "",
       iv.durationMin > 960 ? `<span class="badge red">über 16 Std.</span>` : iv.durationMin > 720 ? `<span class="badge yellow">über 12 Std.</span>` : "",
       (e.kind==="plan" ? `<span class="badge plan">PLAN</span>` : "") + (e.demo ? `<span class="badge demo">Demo</span>` : "")
     ].join(" ");
     const created = e.createdAt ? new Date(e.createdAt).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
     const edited = e.updatedAt && e.createdAt && e.updatedAt !== e.createdAt ? " · bearbeitet" : "";
-    html += `<div class="entry ${bad.has(e.id)?"conflict":""}" style="border-left-color:${L.colorFor(e.name,customColors)}">
-      <div><strong>${esc(e.name)}</strong> ${badges}<br>
-      ${e.start}–${e.end}${iv.overnight?" (+1 Tag)":""} · ${L.hours(iv.durationMin)} Std. brutto${L.breakDeduction(iv.durationMin)?` − ${L.breakDeduction(iv.durationMin)} Min. Pause = <strong>${L.hours(L.netMinutes(iv.durationMin))} Std. netto</strong>${iv.durationMin>540?` <span class="meta">(Pause darf z. B. 15 + 30 Min. aufgeteilt werden)</span>`:""}`:""}
-      ${e.note?`<br>${esc(e.note)}`:""}
-      <div class="meta">eingetragen ${esc(created)}${edited}</div></div>
-      <div class="actions"><button data-edit="${e.id}">Ändern</button><button data-del="${e.id}">Löschen</button></div>
-    </div>`;
+    const myPairs = pairsByEntry.get(e.id) || [];
+    html += `<article class="entry ${myPairs.length?"conflict":""}" id="entry-${esc(e.id)}" style="--person:${L.colorFor(e.name,customColors)}">
+      <div class="entryMain">
+        <div class="entryHead"><span class="dot entryDot" style="background:${L.colorFor(e.name,customColors)}"></span>
+          <strong class="entryName">${esc(e.name)}</strong>${badges}${noteChip(e)}</div>
+        <div class="entryTime">${e.start}<span aria-hidden="true">–</span>${e.end}${iv.overnight?' <span class="overnight">+1 Tag</span>':""}</div>
+        <div class="metricGrid" aria-label="Stunden">
+          <span><small>Brutto</small><strong>${L.hours(iv.durationMin)} Std.</strong></span>
+          <span><small>Pause</small><strong>${L.breakDeduction(iv.durationMin)?"−"+L.breakDeduction(iv.durationMin)+" Min.":"–"}</strong></span>
+          <span class="metricNet"><small>Netto</small><strong>${L.hours(L.netMinutes(iv.durationMin))} Std.</strong></span>
+        </div>
+        ${iv.durationMin>540?`<div class="meta">Pause darf z. B. 15 + 30 Min. aufgeteilt werden.</div>`:""}
+        ${myPairs.length?`<div class="entryConflicts"><strong>⚠️ Überschneidung${myPairs.length>1?"en":""}:</strong>${myPairs.map(pair=>conflictMini(pair,e.id)).join("")}</div>`:""}
+        <div class="meta">eingetragen ${esc(created)}${edited}</div>
+      </div>
+      <div class="actions"><button data-edit="${e.id}">✏️ Ändern</button><button data-del="${e.id}">🗑️ Löschen</button></div>
+    </article>`;
   }
   $("list").innerHTML = html || `<p class="empty">Noch keine Einträge in diesem Monat.</p>`;
 
@@ -176,7 +293,8 @@ function render(){
       <table><tr><th>Tag</th><th>Zeit</th><th>Brutto</th><th>Pause</th><th>Netto</th></tr>${rows}
       <tr><td colspan="2"><strong>Summe</strong></td><td><strong>${L.hours(byPerson[name].min)} Std.</strong></td><td>−${L.hours(byPerson[name].pause)}</td><td><strong>${L.hours(byPerson[name].net)} Std.</strong></td></tr></table></div>`;
   });
-  $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>`${esc(fmtDay(d))}: <strong>${L.hours(byDay[d])} Std. netto</strong>`).join("<br>") || `<p class="empty">Keine Daten.</p>`;
+  $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>
+    `<div class="daySummaryRow"><span>${esc(fmtShortDay(d))}</span><strong>${L.hours(byDay[d])} Std. netto</strong></div>`).join("") || `<p class="empty">Keine Daten.</p>`;
 }
 
 // ---------- Aktionen ----------
@@ -194,18 +312,23 @@ $("entryForm").addEventListener("submit", async ev => {
   const entry = {id: editingId || uid(), name:$("fName").value.trim(), date:$("fDate").value,
     start:$("fStart").value, end:$("fEnd").value, note:$("fNote").value.trim(),
     demo: old ? old.demo : false, kind: old ? (old.kind||"ist") : "ist", createdAt: old ? old.createdAt : now, updatedAt: now};
-  const conf = L.conflictsFor(entry, entries);
+  const conf = L.conflictsDetailedFor(entry,
+    entries.filter(e=>(e.kind||"ist")===(entry.kind||"ist")));
   const dur = L.interval(entry).durationMin;
   const warnings = [];
-  if (conf.length) warnings.push("⚠️ Kollision mit " + conf.map(c=>`${c.name} (${fmtDay(c.date)} ${c.start}–${c.end})`).join(", "));
   if (dur > 960) warnings.push("⚠️ Schicht über 16 Stunden – stimmt das?");
   else if (dur > 720) warnings.push("Schicht über 12 Stunden.");
   const sig = JSON.stringify(entry);
-  if (warnings.length && pendingConfirm !== sig){
+  if ((conf.length || warnings.length) && pendingConfirm !== sig){
     pendingConfirm = sig;
     $("formWarn").hidden = false;
-    $("formWarn").textContent = warnings.join(" ") + " Nochmal tippen zum Trotzdem-Speichern.";
+    $("formWarn").innerHTML =
+      (conf.length ? `<strong>⚠️ Diese Schicht überschneidet sich:</strong>` +
+        conf.map(pair=>conflictCard(pair)).join("") : "") +
+      warnings.map(w=>`<p>${esc(w)}</p>`).join("") +
+      `<p><strong>Bitte prüfen.</strong> Nochmal tippen zum Trotzdem-Speichern.</p>`;
     $("submitBtn").textContent = "Trotzdem speichern";
+    $("formWarn").scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
   try{
@@ -301,18 +424,27 @@ async function showImportPreview(){
   const allForConf = [...check.filter(e=>(e.kind||"ist")===$("impKind").value), ...importCandidates.filter(c=>!c.dup)];
   $("impPreview").innerHTML =
     (importCandidates.length ? importCandidates.map((c,i)=>{
-      const conf = !c.dup && L.conflictsFor(c, allForConf).length > 0;
+      const confPairs = c.dup ? [] : L.conflictsDetailedFor(c,
+        allForConf.filter(e=>e.id!==c.replaceId));
+      const conf = confPairs.length > 0;
       const dup = c.dup;
-      return `<label class="impRow ${conf?"conflict":""}" style="border-left-color:${L.colorFor(c.name,customColors)}">
+      return `<div class="impItem ${conf?"conflict":""}" style="--person:${L.colorFor(c.name,customColors)}">
+        <label class="impRow">
         <input type="checkbox" data-imp="${i}" ${dup?"":"checked"}>
-        <span><strong>${esc(c.name)}</strong> · ${esc(fmtDay(c.date))}<br>${c.start}–${c.end} · ${L.hours(L.interval(c).durationMin)} Std.${c.note?" · "+esc(c.note):""}
-        ${conf?` <span class="badge red">Kollision</span>`:""}${dup?` <span class="badge yellow">schon vorhanden – wird übersprungen</span>`:""}${c.sameDay?` <span class="badge yellow">Abweichung: vorher ${c.oldStart}–${c.oldEnd}, neu ${c.start}–${c.end}</span>`:""}</span></label>`;
+        <span class="impMain"><span class="entryHead"><span class="dot" style="background:${L.colorFor(c.name,customColors)}"></span><strong>${esc(c.name)}</strong>${noteChip(c)}</span>
+        <span class="impWhen">${esc(fmtShortDay(c.date))}</span>
+        <span class="impTime">${shiftLabel(c)} Uhr · ${L.hours(L.interval(c).durationMin)} Std. brutto · ${L.hours(L.netMinutes(L.interval(c).durationMin))} Std. netto</span>
+        ${conf?` <span class="badge red">⚠️ Kollision</span>`:""}${dup?` <span class="badge yellow">schon vorhanden – wird übersprungen</span>`:""}${c.sameDay?` <span class="badge yellow">Abweichung: vorher ${c.oldStart}–${c.oldEnd}, neu ${c.start}–${c.end}</span>`:""}</span></label>
+        ${confPairs.map(pair=>conflictCard(pair,{focus:false})).join("")}
+      </div>`;
     }).join("") : `<p class="empty">Keine Einträge erkannt. Prüfe Name, Datum und Zeiten im Text.</p>`) +
     (errors.length ? `<p class="warn">Nicht erkannt: ${errors.map(esc).join(" | ")}</p>` : "");
   $("impDoBtn").hidden = !importCandidates.length;
   const nDup=importCandidates.filter(c=>c.dup).length, nSame=importCandidates.filter(c=>c.sameDay).length;
+  const nConf = importCandidates.filter(c=>!c.dup &&
+    L.conflictsDetailedFor(c, allForConf.filter(e=>e.id!==c.replaceId)).length).length;
   $("impStatus").textContent = importCandidates.length ?
-    importCandidates.length + " Einträge erkannt" + (nDup?`, ${nDup} schon vorhanden und werden übersprungen`:"") + (nSame?`, ${nSame} Abweichungen zu vorhandenen Tagen`:"") + " – bitte prüfen." : "";
+    importCandidates.length + " Einträge erkannt" + (nConf?`, ${nConf} mit Kollision (rot markiert)`:"") + (nDup?`, ${nDup} schon vorhanden und werden übersprungen`:"") + (nSame?`, ${nSame} Abweichungen zu vorhandenen Tagen`:"") + " – bitte prüfen." : "";
 }
 $("impPreviewBtn").onclick = showImportPreview;
 $("impDoBtn").onclick = async () => {
@@ -360,7 +492,10 @@ function renderPlanAdmin(){
   const plan = entries.filter(e=>e.kind==="plan" && e.date.startsWith(month))
                       .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   el.innerHTML = plan.length ? plan.map(e=>
-    `<div class="impRow" style="border-left-color:${L.colorFor(e.name,customColors)}"><span style="flex:1"><strong>${esc(e.name)}</strong> · ${esc(fmtDay(e.date))}<br>${e.start}–${e.end}${e.note?" · "+esc(e.note):""}</span><button data-plandel="${e.id}">Löschen</button></div>`
+    `<div class="impRow planRow" style="--person:${L.colorFor(e.name,customColors)}"><span style="flex:1">
+      <span class="entryHead"><span class="dot" style="background:${L.colorFor(e.name,customColors)}"></span><strong>${esc(e.name)}</strong><span class="badge plan">PLAN</span>${noteChip(e)}</span>
+      <span class="impWhen">${esc(fmtShortDay(e.date))}</span><span class="impTime">${shiftLabel(e)} Uhr</span></span>
+      <button data-plandel="${e.id}">🗑️ Löschen</button></div>`
   ).join("") : `<p class="empty">Keine Plan-Einträge in diesem Monat.</p>`;
   el.querySelectorAll("[data-plandel]").forEach(b=>b.onclick=async()=>{
     if (!confirm("Plan-Eintrag löschen?")) return;
@@ -398,8 +533,6 @@ $("anaBtn").onclick = () => {
     const dayIst = ist.filter(e=>e.date===date);
     if (!dayPlan.length && !dayIst.length) continue;
     const lines = [];
-    for (const e of [...dayPlan, ...dayIst]) if (bad.has(e.id))
-      lines.push(`⚠️ Kollision: ${esc(e.name)} ${e.start}–${e.end}${e.kind==="plan"?" (Plan)":""}`);
     if (dayPlan.length){
       for (const pe of dayPlan){
         const gaps = L.planGaps(pe, ist);
@@ -408,20 +541,27 @@ $("anaBtn").onclick = () => {
           gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])).join(", "));
       }
       for (const ie of dayIst)
-        if (!dayPlan.some(pe=>L.overlaps(L.interval(ie),L.interval(pe))))
+        if (!dayPlan.some(pe=>L.overlaps(ie,pe)))
           lines.push(`Ist ohne Plan: ${esc(ie.name)} ${ie.start}–${ie.end}`);
     } else {
       const gaps = L.uncovered(ist, date, from, to);
       totalGap += gaps.reduce((s,g)=>s+g[1]-g[0],0);
       if (gaps.length) lines.push("Offen: " + gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])).join(", "));
     }
-    html += `<div class="impRow ${lines.length?"conflict":""}"><span><strong>${esc(fmtDay(date))}</strong><br>` +
-      (lines.length ? lines.join("<br>") : "✅ Plan erfüllt, keine Kollision") + `</span></div>`;
+      html += `<div class="anaDay ${lines.length?"hasOpen":""}"><strong>${esc(fmtDay(date))}</strong>` +
+      (lines.length ? `<div>${lines.join("<br>")}</div>` : `<div>✅ Keine offenen Plan-Zeiten an diesem Tag</div>`) + `</div>`;
   }
   const all = monthEntries();
   const totalMin = all.reduce((s,e)=>s+L.interval(e).durationMin,0);
+  const inMonth=pair=>pair.a.date.startsWith(month)||pair.b.date.startsWith(month)||
+    pair.startDate.startsWith(month)||pair.endDate.startsWith(month);
+  const istPairs=L.conflictPairs(ist).filter(inMonth);
+  const planPairs=L.conflictPairs(plan).filter(inMonth);
   $("anaResult").innerHTML =
     `<p><strong>${all.length} Ist-Schichten · ${L.hours(totalMin)} Std. · ${plan.filter(e=>e.date.startsWith(month)).length} Plan-Schichten · ${L.hours(totalGap)} Std. offen</strong></p>` +
+    (istPairs.length?`<h3>⚠️ Kollisionen Ist (${istPairs.length})</h3>`+istPairs.map(pair=>conflictCard(pair)).join(""):"") +
+    (planPairs.length?`<h3>⚠️ Kollisionen im Chef-Plan (${planPairs.length})</h3>`+planPairs.map(pair=>conflictCard(pair,{focus:false})).join(""):"") +
+    (!istPairs.length&&!planPairs.length?`<p class="okBox">✅ Keine Kollisionen in Ist oder Chef-Plan in diesem Monat.</p>`:"") +
     (html || `<p class="empty">Keine Einträge in diesem Monat.</p>`);
 };
 $("setGroupCodeBtn").onclick = async () => {
@@ -436,6 +576,66 @@ $("setGroupCodeBtn").onclick = async () => {
 };
 showAdmin();
 
+
+// ---------- Version, Hilfe, „Das ist neu“ ----------
+function exampleConflictCard(){
+  const a={id:"demo-a",name:"Alex",date:today(),start:"12:00",end:"18:00",note:"LH",kind:"ist"};
+  const b={id:"demo-b",name:"Sam",date:today(),start:"15:00",end:"20:00",note:"LH",kind:"ist"};
+  return conflictCard({a,b,...L.overlapInfo(a,b)},{focus:false});
+}
+function showInfoModal(html){
+  let ov=$("infoModal");
+  if (!ov){ ov=document.createElement("div"); ov.id="infoModal"; document.body.appendChild(ov); }
+  ov.className="modalBg"; ov.hidden=false;
+  ov.innerHTML=`<div class="modalCard" role="dialog" aria-modal="true">
+    <button type="button" class="modalClose" data-close-info aria-label="Schließen">✖</button>${html}</div>`;
+  ov.onclick=ev=>{ if (ev.target===ov || ev.target.closest("[data-close-info]")) closeInfoModal(); };
+}
+function closeInfoModal(){ const ov=$("infoModal"); if (ov) ov.hidden=true; }
+function showCollisionHelp(){
+  showInfoModal(`<h2>⚠️ Kollisionen verstehen</h2>
+    <p>Eine Kollision heißt: Zwei Schichten überschneiden sich. Die App zeigt jetzt genau, <strong>wer</strong> betroffen ist, <strong>wann</strong> die Überschneidung beginnt und endet und <strong>wie lange</strong> sie dauert.</p>
+    ${exampleConflictCard()}
+    <ul class="helpList">
+      <li>🔴 Das rote Stück im Zeitstrahl ist die doppelt belegte Zeit.</li>
+      <li>👇 „Zu den Einträgen springen“ bringt dich direkt zu den beiden Schichten.</li>
+      <li>✅ Ablösung zur gleichen Uhrzeit, z. B. 07:00 Ende und 07:00 Beginn, ist keine Kollision.</li>
+      <li>🌙 Nachtschichten über Mitternacht werden mit beiden Daten gezeigt.</li>
+    </ul>
+    <button type="button" class="primary modalOk" data-close-info>Verstanden</button>`);
+}
+function showWhatsNew(){
+  showInfoModal(`<div class="whatsNewBadge">✨ Das ist neu</div>
+    <h2>Stundenliste ${APP_VERSION}</h2>
+    <ul class="helpList">
+      <li>⚠️ <strong>Kollisionen exakt sehen:</strong> beide Personen, ihre Schichten, rotes Überschneidungsfenster und Dauer.</li>
+      <li>👇 <strong>Antippen springt</strong> direkt zu den betroffenen Einträgen.</li>
+      <li>🗓️ <strong>Tage und Schichten klarer:</strong> große Zeiten, Bereich als Chip, Brutto/Pause/Netto auf einen Blick.</li>
+    </ul>
+    ${exampleConflictCard()}
+    <div class="row wrap">
+      <button type="button" class="primary" id="whatsNewHelp">▶ Kollisionen kurz erklären</button>
+      <button type="button" data-close-info>✅ Verstanden</button>
+    </div>`);
+  const btn=$("whatsNewHelp"); if (btn) btn.onclick=showCollisionHelp;
+}
+function maybeShowWhatsNew(){
+  try{
+    if (localStorage.getItem("stundenliste_last_seen_version")===APP_VERSION) return;
+    localStorage.setItem("stundenliste_last_seen_version",APP_VERSION);
+  }catch{}
+  setTimeout(showWhatsNew,450);
+}
+function renderVersion(){
+  const el=$("versionInfo"); if (!el) return;
+  el.innerHTML=`<div class="versionHead"><strong>🏷️ Stundenliste ${APP_VERSION}</strong>
+    <span>Große Zahl = Umbruch · mittlere = neue Funktion · kleine = Fix/Verbesserung</span></div>`+
+    CHANGELOG.map(([v,text])=>`<div class="versionRow"><strong>${v}</strong><span>${esc(text)}</span></div>`).join("");
+  const help=$("collisionHelpBtn"); if (help) help.onclick=showCollisionHelp;
+  const neu=$("whatsNewBtn"); if (neu) neu.onclick=showWhatsNew;
+}
+renderVersion();
+
 // ---------- Start ----------
 async function start(){
   if (shared && !groupCode()){ $("codeBox").hidden=false; $("app").hidden=true; return; }
@@ -448,7 +648,7 @@ async function start(){
     }
   }
   resetForm();
-  try{ await load(); }
+  try{ await load(); maybeShowWhatsNew(); }
   catch(err){
     if (shared && /falscher Gruppen-Code|401|403/.test(err.message)){
       localStorage.removeItem("stundenliste_code"); alert("Gruppen-Code falsch. Bitte erneut eingeben."); start();
@@ -457,4 +657,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=22").catch(()=>{});

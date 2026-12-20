@@ -14,8 +14,37 @@
     return {start, end, durationMin: end-start, overnight: minutes(e.end) <= minutes(e.start)};
   }
   function overlaps(a,b){ const x=interval(a), y=interval(b); return x.start < y.end && y.start < x.end; }
+  function dateTimeFromMinutes(absMin){
+    const day=Math.floor(absMin/1440), minute=absMin-day*1440;
+    return {date:fmtDate(day*dayMs), time:String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0"), minute};
+  }
+  // Exaktes Überschneidungsfenster zweier Schichten (absolute Minuten).
+  // Ablösung Ende = Beginn ergibt null, Nachtschichten laufen über Mitternacht.
+  function overlapInfo(a,b){
+    const x=interval(a), y=interval(b);
+    const start=Math.max(x.start,y.start), end=Math.min(x.end,y.end);
+    if (end<=start) return null;
+    const from=dateTimeFromMinutes(start), to=dateTimeFromMinutes(end);
+    return {start,end,durationMin:end-start,
+      startDate:from.date,startTime:from.time,endDate:to.date,endTime:to.time,
+      samePerson:String(a.name||"").trim().toLowerCase()===String(b.name||"").trim().toLowerCase()};
+  }
+  function conflictPairs(entries){
+    const pairs=[];
+    for (let i=0;i<entries.length;i++) for (let j=i+1;j<entries.length;j++){
+      const info=overlapInfo(entries[i],entries[j]);
+      if (info) pairs.push({a:entries[i],b:entries[j],...info});
+    }
+    return pairs.sort((p,q)=>p.start-q.start || String(p.a.name).localeCompare(String(q.a.name),"de"));
+  }
   function conflictsFor(entry, entries){
     return entries.filter(e => e.id !== entry.id && overlaps(entry,e));
+  }
+  function conflictsDetailedFor(entry, entries){
+    return entries.filter(e => e.id !== entry.id)
+      .map(other=>{ const info=overlapInfo(entry,other); return info ? {a:entry,b:other,...info} : null; })
+      .filter(Boolean)
+      .sort((p,q)=>p.start-q.start);
   }
   function conflictIds(entries){
     const ids = new Set();
@@ -146,6 +175,6 @@
       return {...c, dup, sameDay: !!old && !dup, replaceId: (!dup&&old)?old.id:null, oldStart: old?old.start:null, oldEnd: old?old.end:null};
     });
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,conflictsFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);
