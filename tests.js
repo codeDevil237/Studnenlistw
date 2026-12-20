@@ -145,3 +145,21 @@ for (const lane of lanes)
 assert(!lanes.some(l=>l.some(x=>x.id==="a") && l.some(x=>x.id==="b"))); // Überlappung getrennt
 assert(lanes.some(l=>l.some(x=>x.id==="c") && l.length>1)); // Ablösung darf Spur teilen
 console.log("Lesbarkeits-/Spuren-Tests bestanden ✔");
+
+// 1.5.0: Schnell-Korrektur nur Ist-Einträge der Person im Monat, nie Chef-Plan
+const corrData=[
+  {...e("p1","Alex","2026-12-03","07:00","15:00"),kind:"ist"},
+  {...e("p2","Alex","2026-12-03","14:00","16:00"),kind:"ist"}, // kollidiert mit p1
+  {...e("p3","Alex","2026-12-04","22:00","06:00"),kind:"ist"},
+  {...e("plan1","Alex","2026-12-03","07:00","15:00"),kind:"plan"},
+  {...e("other","Sam","2026-12-03","07:00","15:00"),kind:"ist"},
+  {...e("next","Alex","2027-01-03","07:00","15:00"),kind:"ist"}
+];
+const corr=L.correctionEntries(corrData," alex ","2026-12");
+assert.deepStrictEqual(corr.map(x=>x.id),["p1","p2","p3"]);
+assert(!corr.some(x=>x.kind==="plan"));
+const coll=L.collidingIds(corrData);
+assert(coll.has("p1") && coll.has("p2") && coll.has("other"));
+assert(!coll.has("plan1") && !coll.has("p3"));
+assert.deepStrictEqual(corr.filter(x=>coll.has(x.id)).map(x=>x.id),["p1","p2"]);
+console.log("Schnell-Korrektur-Tests bestanden ✔");

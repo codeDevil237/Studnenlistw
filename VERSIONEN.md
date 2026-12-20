@@ -6,6 +6,22 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.5.0 — 2026-12-20 (Prüf-Link ?v=25)
+Schnell-Korrektur pro Person: In der Kollisionsliste und in der
+Zusammenfassung öffnet „Einträge von [Name] korrigieren“ alle
+Ist-Einträge der Person im gewählten Monat. Mehrfachauswahl mit
+„Nur kollidierende auswählen“, „Alle auswählen“ und „Auswahl
+aufheben“, einzelnes Ändern über den bestehenden Bearbeiten-Dialog,
+„Ausgewählte löschen“ und „Alle Einträge von [Name] in diesem Monat
+löschen“. Vor jedem Löschen Vorschau mit Anzahl und Zeiträumen plus
+deutliche Bestätigung; danach 15 Sekunden Rückgängig-Button, der die
+gelöschten Einträge wiederherstellt. Chef-Plan-Einträge werden dabei
+niemals angezeigt oder gelöscht. Dazu schmale Datumsleiste links je
+Tag (Tag groß, Monat/Wochentag klein, lesbar statt senkrecht
+verdreht) und Farb-Fortsetzung der Nachtschicht über Mitternacht mit
+↦ am Abend und ↪ am Folgetag in derselben Personenfarbe.
+Einmaliger „Das ist neu“-Hinweis, Hilfe angepasst.
+
 ## 1.4.1 — 2026-12-20 (Prüf-Link ?v=24)
 Lesbarkeits-Korrektur nach Bobbys Handy-Screenshot: Die Tagesansicht
 ist jetzt eine ruhige Liste fast volle Bildschirmbreite. Je Schicht

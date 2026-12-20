@@ -82,6 +82,19 @@
       .filter(Boolean)
       .sort((p,q)=>p.start-q.start);
   }
+  // Schnell-Korrektur: nur Ist-Einträge einer Person im gewählten Monat,
+  // chronologisch. Chef-Plan-Einträge kommen hier niemals hinein.
+  function correctionEntries(entries, name, month){
+    const key=String(name||"").trim().toLowerCase();
+    return entries.filter(e=>(e.kind||"ist")==="ist" &&
+      String(e.name||"").trim().toLowerCase()===key &&
+      String(e.date||"").startsWith(month))
+      .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  }
+  // IDs der Einträge, die mit mindestens einer anderen Ist-Schicht kollidieren.
+  function collidingIds(entries){
+    return conflictIds(entries.filter(e=>(e.kind||"ist")==="ist"));
+  }
   function conflictIds(entries){
     const ids = new Set();
     for (let i=0;i<entries.length;i++) for (let j=i+1;j<entries.length;j++)
@@ -211,6 +224,6 @@
       return {...c, dup, sameDay: !!old && !dup, replaceId: (!dup&&old)?old.id:null, oldStart: old?old.start:null, oldEnd: old?old.end:null};
     });
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

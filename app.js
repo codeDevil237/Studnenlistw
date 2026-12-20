@@ -11,8 +11,9 @@ let entries = [];
 let customColors = JSON.parse(localStorage.getItem("stundenliste_colors")||"{}");       // geladener Bereich inkl. Puffer für Kollisionen
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.5.0";
 const CHANGELOG = [
+  ["1.5.0","Schnell-Korrektur pro Person: alle Einträge einer Person im Monat ansehen, nur kollidierende oder alle auswählen, mit Vorschau und Bestätigung löschen und per Rückgängig wiederherstellen. Dazu schmale Datumsleiste links und Farb-Fortsetzung der Nachtschicht über Mitternacht."],
   ["1.4.1","Tagesansicht lesbar gemacht: ruhige Liste fast volle Breite, je Schicht voller Name und normale Uhrzeiten als Text, darunter nur ein dünner Farbbalken ohne Emoji. Nichts wird abgeschnitten, Nachtschicht-Fortsetzung klar beschriftet, freie Tage schlank."],
   ["1.4.0","Kompakte Tages-Timeline: Jeder Tag als schlanke Zeile mit farbigen Schichtbalken von 00 bis 24 Uhr. Antippen zeigt Details; Kollisionen bleiben rot markiert und exakt erklärt."],
   ["1.3.0","Kollisionen zeigen jetzt exakt, wer sich wann und wie lange überschneidet – mit Zeitstrahl. Tages- und Schichtkarten sind übersichtlicher."],
@@ -238,10 +239,18 @@ function render(){
     pairsByEntry.get(e.id).push(pair);
   }
   $("conflicts").hidden = !istPairs.length;
-  if (istPairs.length) $("conflicts").innerHTML =
+  if (istPairs.length){
+    const involved=[...new Set(istPairs.flatMap(pair=>[pair.a.name,pair.b.name]))]
+      .sort((a,b)=>a.localeCompare(b,"de"));
+    $("conflicts").innerHTML =
     `<div class="conflictsTitle"><strong>⚠️ ${istPairs.length} ${istPairs.length===1?"Kollision":"Kollisionen"} in diesem Monat</strong>
-     <span>Rot markiert ist genau die doppelt belegte Zeit. Antippen zeigt die genaue Erklärung.</span></div>` +
+     <span>Rot markiert ist genau die doppelt belegte Zeit. Antippen zeigt die genaue Erklärung. Fehler gemacht? Hier kannst du die Einträge einer Person schnell korrigieren oder entfernen.</span></div>` +
+    `<div class="correctBtnRow">` + involved.map(name=>
+      `<button type="button" class="correctPersonBtn" data-correct-person="${esc(name)}">
+        <span class="dot" style="background:${L.colorFor(name,customColors)}"></span>
+        Einträge von ${esc(name)} korrigieren</button>`).join("") + `</div>` +
     istPairs.map(pair=>conflictCompact(pair)).join("");
+  }
 
   const q = $("search").value.trim().toLowerCase();
   const filtered = entries.filter(e => (e.kind||"ist")==="ist" &&
@@ -264,8 +273,9 @@ function render(){
     const dayPairs = istPairs.filter(pair=>pair.startDate<=date && pair.endDate>=date &&
       segments.some(x=>x.e.id===pair.a.id || x.e.id===pair.b.id));
     const dObj = new Date(date+"T12:00:00");
-    const dayLabel = dObj.toLocaleDateString("de-DE",{day:"numeric",month:"short"});
-    const weekday = dObj.toLocaleDateString("de-DE",{weekday:"short"});
+    const dayNum = dObj.getDate()+".";
+    const monthShort = dObj.toLocaleDateString("de-DE",{month:"short"}).replace(".","");
+    const weekday = dObj.toLocaleDateString("de-DE",{weekday:"short"}).replace(".","");
     // Jede Schicht ist eine eigene ruhige Zeile: Name + normale Uhrzeiten
     // als Text, darunter nur ein dünner Farbbalken ohne Text/Emoji.
     // So wird nichts abgeschnitten und nichts verdeckt sich.
@@ -295,17 +305,17 @@ function render(){
         </button>
         <button type="button" class="shiftTrackBtn" ${myPairs.length?conflictAttr:`data-entry-detail="${esc(e.id)}"`}
           aria-label="${myPairs.length?"Kollision genau erklären":"Details anzeigen"}: ${esc(e.name)}, ${esc(plainTime)}">
-          <span class="shiftTrack" aria-hidden="true"><span class="shiftBar ${myPairs.length?"hasConflict":""}" style="left:${left}%;width:${width}%">${overlaps}</span></span>
+          <span class="shiftTrack" aria-hidden="true"><span class="shiftBar ${myPairs.length?"hasConflict":""} ${seg.continuesAfter?"contAfter":""} ${seg.continuesBefore?"contBefore":""}" style="left:${left}%;width:${width}%">${overlaps}</span>${seg.continuesBefore?'<span class="contArrow contArrowBefore">↪</span>':""}${seg.continuesAfter?'<span class="contArrow contArrowAfter">↦</span>':""}</span>
         </button>
       </div>`;
     }).join("");
     html += `<section class="dayTimeline ${dayPairs.length?"hasConflict":""} ${segments.length?"":"isEmpty"}" data-day="${date}">
-      <div class="dayTimelineHead">
-        <div class="dayDate"><strong>${esc(dayLabel)}</strong><small>${esc(weekday)}</small></div>
+      <div class="dateRail" aria-label="${esc(fmtDay(date))}"><strong>${esc(dayNum)}</strong><small>${esc(monthShort)} · ${esc(weekday)}</small></div>
+      <div class="dayContent">
         <div class="dayTimelineMeta">${segments.length?`${starting.length} ${starting.length===1?"Schicht":"Schichten"} · ${L.hours(dayNet)} Std. netto`:"— frei —"}
           ${dayPairs.length?`<button type="button" class="dayConflictBtn" data-open-conflict="${esc(registerConflict(dayPairs[0]))}">⚠️ ${dayPairs.length===1?"Kollision":dayPairs.length+" Kollisionen"}</button>`:""}</div>
+        ${segments.length?`<div class="shiftRows">${rowsHTML}</div>`:""}
       </div>
-      ${segments.length?`<div class="shiftRows">${rowsHTML}</div>`:""}
     </section>`;
   }
   $("list").innerHTML = datesToShow.length ? html : `<p class="empty">Keine Einträge gefunden.</p>`;
@@ -323,7 +333,7 @@ function render(){
   $("summary").innerHTML = persons.length ?
     `<p class="hint">ℹ️ Auf das Info-Symbol bei einer Person tippen für die Tages-Nachkontrolle: jeder gearbeitete Tag mit Brutto- und Netto-Stunden.</p>
      <table><tr><th>Person</th><th>Schichten</th><th>Brutto</th><th>Pause</th><th>Netto</th></tr>` +
-    persons.filter(p=>byPerson[p]).map(p=>`<tr><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong> <button type="button" data-info-person="${esc(p)}" title="Tage von ${esc(p)} anzeigen" aria-label="Info zu ${esc(p)}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button></td><td>${byPerson[p].n}</td><td>${L.hours(byPerson[p].min)}</td><td>−${L.hours(byPerson[p].pause)}</td><td><strong>${L.hours(byPerson[p].net)} Std.</strong></td></tr>`).join("") + `</table>
+    persons.filter(p=>byPerson[p]).map(p=>`<tr><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong> <button type="button" data-info-person="${esc(p)}" title="Tage von ${esc(p)} anzeigen" aria-label="Info zu ${esc(p)}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">Korrigieren</button></td><td>${byPerson[p].n}</td><td>${L.hours(byPerson[p].min)}</td><td>−${L.hours(byPerson[p].pause)}</td><td><strong>${L.hours(byPerson[p].net)} Std.</strong></td></tr>`).join("") + `</table>
      <div id="personInfo"></div>`
     : `<p class="empty">Keine Daten.</p>`;
   $("summary").querySelectorAll("[data-info-person]").forEach(btn=>btn.onclick=()=>{
@@ -623,6 +633,122 @@ $("setGroupCodeBtn").onclick = async () => {
 showAdmin();
 
 
+// ---------- Schnell-Korrektur pro Person (1.5.0) ----------
+// Fehler schnell wegmachen: alle Ist-Einträge einer Person im Monat,
+// Auswahl, Vorschau + Bestätigung vor dem Löschen, danach Rückgängig.
+// Chef-Plan-Einträge werden hier niemals angezeigt oder gelöscht.
+let undoSnapshot = null;
+let undoTimer = null;
+function showUndoToast(count){
+  let toast=$("undoToast");
+  if (!toast){ toast=document.createElement("div"); toast.id="undoToast"; document.body.appendChild(toast); }
+  toast.className="undoToast"; toast.hidden=false;
+  toast.innerHTML=`<span>${count} ${count===1?"Eintrag":"Einträge"} gelöscht.</span>
+    <button type="button" id="undoDeleteBtn">↩ Rückgängig</button>
+    <button type="button" id="undoCloseBtn" aria-label="Hinweis schließen">✖</button>`;
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(()=>{ toast.hidden=true; undoSnapshot=null; },15000);
+  $("undoCloseBtn").onclick=()=>{ toast.hidden=true; undoSnapshot=null; clearTimeout(undoTimer); };
+  $("undoDeleteBtn").onclick=async()=>{
+    const restore=undoSnapshot; if (!restore || !restore.length) return;
+    undoSnapshot=null; clearTimeout(undoTimer); toast.hidden=true;
+    try{
+      for (const e of restore) await persist({...e,kind:"ist"});
+      await load();
+      alert(restore.length+" "+(restore.length===1?"Eintrag":"Einträge")+" wiederhergestellt ✔");
+    }catch(err){ alert("Wiederherstellen nicht möglich: "+err.message); }
+  };
+}
+function openEditForm(e){
+  closeInfoModal(); editingId=e.id;
+  $("fName").value=e.name; $("fDate").value=e.date; $("fStart").value=e.start; $("fEnd").value=e.end; $("fNote").value=e.note||"";
+  $("formTitle").textContent="Schicht ändern"; $("submitBtn").textContent="Änderung speichern"; $("cancelEdit").hidden=false;
+  setManualOpen(true,true);
+}
+function showPersonCorrection(name){
+  const list=L.correctionEntries(entries,name,month);
+  const colliding=L.collidingIds(entries);
+  const monthLabel=new Date(month+"-15T12:00:00").toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+  const nColl=list.filter(e=>colliding.has(e.id)).length;
+  const rows=list.map(e=>{
+    const isColl=colliding.has(e.id);
+    return `<div class="correctRow ${isColl?"hasConflict":""}" style="--person:${L.colorFor(e.name,customColors)}">
+      <label class="correctRowMain">
+        <input type="checkbox" data-correct-check="${esc(e.id)}" data-colliding="${isColl?"1":"0"}">
+        <span class="correctRowText"><strong>${esc(fmtShortDay(e.date))}</strong>
+          <span>${shiftLabel(e)} Uhr</span>${e.note?`<small>${esc(e.note)}</small>`:""}
+          ${isColl?'<span class="badge red">⚠️ Kollision</span>':""}</span>
+      </label>
+      <button type="button" class="correctEditBtn" data-correct-edit="${esc(e.id)}">✏️ Ändern</button>
+    </div>`;
+  }).join("");
+  showInfoModal(`<h2>Einträge von ${esc(name)} korrigieren</h2>
+    <p class="hint">${esc(monthLabel)} · ${list.length} ${list.length===1?"Eintrag":"Einträge"}${nColl?` · davon ${nColl} mit Kollision`:""}. Chef-Plan-Einträge werden hier nicht angefasst.</p>
+    ${list.length?`
+    <div class="correctToolbar">
+      <button type="button" id="correctSelectColliding" ${nColl?"":"disabled"}>Nur kollidierende auswählen (${nColl})</button>
+      <button type="button" id="correctSelectAll">Alle auswählen</button>
+      <button type="button" id="correctSelectNone">Auswahl aufheben</button>
+    </div>
+    <div class="correctList">${rows}</div>
+    <div id="correctConfirm" hidden></div>
+    <div class="correctActions">
+      <button type="button" class="dangerBtn" id="correctDeleteSelected" disabled>Ausgewählte löschen</button>
+      <button type="button" class="dangerBtn dangerOutline" id="correctDeleteAll">Alle Einträge von ${esc(name)} in diesem Monat löschen</button>
+      <button type="button" data-close-info>Abbrechen</button>
+    </div>`:`<p class="empty">Keine Einträge von ${esc(name)} in diesem Monat.</p>
+    <button type="button" class="primary modalOk" data-close-info>Verstanden</button>`}`);
+  if (!list.length) return;
+  const checks=()=>[...document.querySelectorAll("[data-correct-check]")];
+  const selected=()=>checks().filter(cb=>cb.checked)
+    .map(cb=>list.find(e=>e.id===cb.dataset.correctCheck)).filter(Boolean);
+  const refresh=()=>{
+    const n=selected().length;
+    const btn=$("correctDeleteSelected");
+    btn.disabled=!n;
+    btn.textContent=n?`Ausgewählte löschen (${n})`:"Ausgewählte löschen";
+  };
+  checks().forEach(cb=>cb.onchange=()=>{ $("correctConfirm").hidden=true; refresh(); });
+  $("correctSelectColliding").onclick=()=>{ checks().forEach(cb=>cb.checked=cb.dataset.colliding==="1"); $("correctConfirm").hidden=true; refresh(); };
+  $("correctSelectAll").onclick=()=>{ checks().forEach(cb=>cb.checked=true); $("correctConfirm").hidden=true; refresh(); };
+  $("correctSelectNone").onclick=()=>{ checks().forEach(cb=>cb.checked=false); $("correctConfirm").hidden=true; refresh(); };
+  document.querySelectorAll("[data-correct-edit]").forEach(btn=>btn.onclick=()=>{
+    const e=list.find(x=>x.id===btn.dataset.correctEdit); if (e) openEditForm(e);
+  });
+  const askDelete=targets=>{
+    if (!targets.length) return;
+    const box=$("correctConfirm");
+    box.hidden=false;
+    box.innerHTML=`<div class="correctConfirmBox" role="alert">
+      <strong>⚠️ Wirklich ${targets.length} ${targets.length===1?"Eintrag":"Einträge"} von ${esc(name)} löschen?</strong>
+      <ul>${targets.map(e=>`<li>${esc(fmtShortDay(e.date))} · ${shiftLabel(e)} Uhr${e.note?" · "+esc(e.note):""}</li>`).join("")}</ul>
+      <p>Danach kannst du das Löschen noch kurz per „Rückgängig“ zurückholen.</p>
+      <div class="row wrap">
+        <button type="button" class="dangerBtn" id="correctDeleteYes">Ja, ${targets.length} löschen</button>
+        <button type="button" id="correctDeleteNo">Nein, behalten</button>
+      </div></div>`;
+    box.scrollIntoView({behavior:"smooth",block:"center"});
+    $("correctDeleteNo").onclick=()=>{ box.hidden=true; };
+    $("correctDeleteYes").onclick=async()=>{
+      const snapshot=targets.map(e=>({...e,kind:"ist"}));
+      try{
+        for (const e of targets) await removeEntry(e.id);
+        undoSnapshot=snapshot;
+        closeInfoModal();
+        await load();
+        showUndoToast(snapshot.length);
+      }catch(err){ alert("Löschen nicht möglich: "+err.message); }
+    };
+  };
+  $("correctDeleteSelected").onclick=()=>askDelete(selected());
+  $("correctDeleteAll").onclick=()=>askDelete([...list]);
+  refresh();
+}
+document.addEventListener("click",ev=>{
+  const btn=ev.target.closest && ev.target.closest("[data-correct-person]");
+  if (btn) showPersonCorrection(btn.dataset.correctPerson);
+});
+
 // ---------- Version, Hilfe, „Das ist neu“ ----------
 function exampleConflictCard(){
   const a={id:"demo-a",name:"Alex",date:today(),start:"12:00",end:"18:00",note:"LH",kind:"ist"};
@@ -682,7 +808,8 @@ function showCollisionHelp(){
       <li>🗓️ In der Tagesliste steht jede Schicht als eigene Zeile mit vollem Namen und Uhrzeiten; darunter zeigt ein dünner Farbbalken von 00 bis 24 Uhr die Lage. Antippen zeigt alle Details.</li>
       <li>🌙 Nachtschicht: Abends steht z. B. „22:00–06:00 +1 Tag ↦“, am Folgetag morgens „↪ bis 06:00“.</li>
       <li>✅ Ablösung zur gleichen Uhrzeit, z. B. 07:00 Ende und 07:00 Beginn, ist keine Kollision.</li>
-      <li>🌙 Nachtschichten über Mitternacht werden mit beiden Daten gezeigt.</li>
+      <li>🌙 Nachtschichten über Mitternacht werden mit beiden Daten gezeigt. Die Farbe läuft mit ↦ am Abend und ↪ am Folgetag weiter.</li>
+      <li>🧹 <strong>Fehler schnell wegmachen:</strong> In der Kollisionsliste oder Zusammenfassung auf „Einträge von … korrigieren“ tippen. Dort nur kollidierende oder alle Einträge der Person auswählen, Vorschau prüfen, löschen – und bei Bedarf per „Rückgängig“ zurückholen. Chef-Plan-Einträge bleiben unberührt.</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>Verstanden</button>`);
 }
@@ -690,10 +817,10 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">✨ Das ist neu</div>
     <h2>Stundenliste ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>🗓️ <strong>Lesbare Tagesliste:</strong> Jede Schicht ist eine eigene Zeile mit vollem Namen und normalen Uhrzeiten – nichts wird mehr abgeschnitten.</li>
-      <li>🎨 Darunter zeigt nur ein <strong>dünner Farbbalken</strong> von 00 bis 24 Uhr, wann die Schicht liegt. Keine Emojis in den Balken.</li>
-      <li>🌙 <strong>Nachtschicht klar beschriftet:</strong> abends „22:00–06:00 +1 Tag“, morgens „↪ bis 06:00“.</li>
-      <li>⚠️ <strong>Kollisionen bleiben rot markiert</strong> und lassen sich weiterhin exakt erklären.</li>
+      <li>🧹 <strong>Schnell-Korrektur pro Person:</strong> Hat jemand viele falsche Einträge oder Kollisionen? In der Kollisionsliste oder Zusammenfassung auf „Einträge von … korrigieren“ tippen, nur kollidierende oder alle auswählen, Vorschau prüfen und löschen. Danach gibt es kurz einen <strong>Rückgängig</strong>-Knopf.</li>
+      <li>🗓️ <strong>Schmale Datumsleiste links:</strong> Tag, Monat und Wochentag stehen kompakt am Rand, die Schichten behalten fast die volle Breite.</li>
+      <li>🌙 <strong>Farb-Fortsetzung über Mitternacht:</strong> Die Nachtschicht-Farbe läuft mit ↦ am Abend und ↪ am Folgetag weiter, z. B. 22:00–06:00.</li>
+      <li>⚠️ <strong>Kollisionen bleiben rot markiert</strong> und lassen sich weiterhin exakt erklären. Chef-Plan-Einträge werden bei der Korrektur nie angefasst.</li>
     </ul>
     ${exampleConflictCard()}
     <div class="row wrap">
@@ -740,4 +867,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=24").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=25").catch(()=>{});
