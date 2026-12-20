@@ -102,7 +102,7 @@ const seed = [
 ];
 localStorage.setItem("stundenliste_entries", JSON.stringify(seed));
 localStorage.setItem("stundenliste_seeded","1");
-localStorage.setItem("stundenliste_last_seen_version","1.6.1");
+localStorage.setItem("stundenliste_last_seen_version","1.7.0");
 const ddmm = d => String(d).padStart(2,"0")+"."+String(now.getMonth()+1).padStart(2,"0");
 const sheetText = ["Alex",
   ddmm(1)+" 07:00-15:00", ddmm(2)+" 23:00-07:00",
@@ -194,6 +194,35 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(summaryHtml.includes("width:100.0000%"), "Größter Netto-Balken = 100 %");
   assert(summaryHtml.includes("30"), "Netto-Summe Seed 30 Std.");
   assert(elById("daySummary").innerHTML.length > 0, "Tages-Summen vorhanden");
+
+  // --- 1.7.0: LBH · Lebenshilfe in Tagesansicht/Legende/Hilfe ---
+  // Seed Tag 3: Fortsetzung bis 06:00, Schicht 07:00–15:00 => LBH 06:00–07:00
+  const lbhList = elById("list").innerHTML;
+  assert(lbhList.includes("lbhRow"), "LBH-Zeile vorhanden");
+  assert(lbhList.includes(I18N.DICT.de.lbhName), "LBH-Beschriftung");
+  assert(lbhList.includes("06:00–07:00"), "LBH-Uhrzeiten");
+  assert(lbhList.includes("left:25.0000%;width:4.1667%"), "LBH-Balken exakt proportional");
+  assert(lbhList.includes("background:#000000"), "LBH schwarz");
+  assert(elById("legend").innerHTML.includes("lbhChip"), "LBH in Legende");
+  assert(elById("legend").innerHTML.includes(I18N.DICT.de.lbhLegend), "LBH-Legendentext");
+  assert(elById("summary").innerHTML.includes(I18N.DICT.de.lbhNotCounted), "LBH zählt nicht mit");
+  assert(!elById("summary").innerHTML.split("netChart")[1].includes("LBH"), "LBH nicht im Netto-Chart");
+  const monthGaps = context.monthLbhGaps();
+  assert.strictEqual(monthGaps.length,1,"Genau eine LBH-Lücke im Seed-Monat");
+  assert.deepStrictEqual([monthGaps[0].startMin,monthGaps[0].endMin],[360,420]);
+  context.showWhatsNew();
+  const whatsHtml = elById("infoModal").innerHTML;
+  assert(whatsHtml.includes("1.7.0"), "What's New 1.7.0");
+  assert(whatsHtml.includes("13:30–22:00"), "What's New LBH-Beispiel");
+  assert(whatsHtml.includes("left:56.2500%;width:35.4167%"), "LBH-Beispiel exakt 35,4167 %");
+  context.showCollisionHelp();
+  assert(elById("infoModal").innerHTML.includes("LBH"), "Hilfe erklärt LBH");
+  context.showLbhInfo();
+  assert(elById("infoModal").innerHTML.includes(I18N.DICT.de.lbhExplainTitle), "LBH-Erklärung");
+  context.setLanguage("tr"); await tick();
+  assert(elById("list").innerHTML.includes("LBH · Lebenshilfe"), "LBH-Name bleibt in TR");
+  assert(elById("legend").innerHTML.includes(I18N.DICT.tr.lbhLegend), "LBH-Legende TR");
+  context.setLanguage("de"); await tick();
 
   // --- Screenshot-Import mit Bild-Abgleich ---
   elById("impKind").value = "ist";

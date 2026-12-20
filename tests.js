@@ -312,3 +312,59 @@ assert.deepStrictEqual(
   L.understaffed([e(1,"Alex","2026-12-03","22:00","06:00")],"2026-12-04",0,480,1),
   [[360,480,0]]);
 console.log("Statistik-/Chart-Tests bestanden ✔");
+
+// 1.7.0: LBH · Lebenshilfe – Lücken zwischen Team-Schichten, schwarz reserviert
+// Nachtschicht 22–06 + Früh 06–13:30 + Nachtschicht ab 22:00
+// => LBH 13:30–22:00 = 8,5 Std. = 510 Min. = 35,4167 % der 24h-Leiste
+const lbhTeam=[
+  e(1,"Alex","2026-12-03","22:00","06:00"),
+  e(2,"Sam","2026-12-04","06:00","13:30"),
+  e(3,"Alex","2026-12-04","22:00","06:00")
+];
+const lbh1=L.lbhGaps(lbhTeam,"2026-12-04");
+assert.strictEqual(lbh1.length,1);
+assert.deepStrictEqual([lbh1[0].startMin,lbh1[0].endMin,lbh1[0].durationMin],[810,1320,510]);
+assert(Math.abs(lbh1[0].leftPct-56.25)<1e-9);
+assert(Math.abs(lbh1[0].widthPct-510/1440*100)<1e-9); // 35,4167 %
+// Lückenlose Abdeckung => keine LBH-Zeile
+assert.deepStrictEqual(L.lbhGaps([
+  e(1,"Alex","2026-12-03","22:00","06:00"),
+  e(2,"Sam","2026-12-04","06:00","14:30"),
+  e(3,"Kim","2026-12-04","14:30","22:00"),
+  e(4,"Alex","2026-12-04","22:00","06:00")
+],"2026-12-04"),[]);
+// Leerer Tag und nur eine Schicht: kein LBH (nicht vor erster/nach letzter)
+assert.deepStrictEqual(L.lbhGaps(lbhTeam,"2026-12-10"),[]);
+assert.deepStrictEqual(L.lbhGaps([e(1,"Sam","2026-12-04","06:00","13:30")],"2026-12-04"),[]);
+// Mehrere Lücken, Überlappungen zählen als Abdeckung
+assert.deepStrictEqual(L.lbhGaps([
+  e(1,"A","2026-12-04","06:00","10:00"),
+  e(2,"B","2026-12-04","09:00","12:00"),
+  e(3,"C","2026-12-04","14:00","18:00"),
+  e(4,"D","2026-12-04","20:00","22:00")
+],"2026-12-04").map(g=>[g.startMin,g.endMin]),[[720,840],[1080,1200]]);
+// Chef-Plan deckt keine LBH-Lücke ab und erzeugt selbst kein LBH
+assert.strictEqual(L.lbhGaps([...lbhTeam,
+  {...e(9,"Plan","2026-12-04","13:30","22:00"),kind:"plan"}],"2026-12-04").length,1);
+assert.deepStrictEqual(L.lbhGaps([
+  {...e(9,"Plan","2026-12-04","07:00","15:00"),kind:"plan"}],"2026-12-04"),[]);
+// Schwarz/Fast-Schwarz reserviert, nicht in der Palette, Anzeige fällt zurück
+assert.strictEqual(L.LBH_COLOR,"#000000");
+assert(!L.PALETTE.some(c=>L.isReservedColor(c)),"Palette enthält Schwarz");
+for (const c of ["#000","#000000","black","#111827","rgb(0, 0, 0)","#0a0a0a"])
+  assert(L.isReservedColor(c),c+" muss reserviert sein");
+for (const c of ["#2563eb","#dc2626","#334155","#7c3aed"])
+  assert(!L.isReservedColor(c),c+" darf wählbar bleiben");
+assert.notStrictEqual(L.colorFor("Alex",{alex:"#000000"}),"#000000");
+assert.strictEqual(L.colorFor("Alex",{alex:"#ff00aa"}),"#ff00aa");
+// LBH wird nie als Team-Stunden gezählt
+const lbhStats=L.summarizeEntries(lbhTeam.filter(x=>x.date==="2026-12-04"));
+assert(!("LBH" in lbhStats.byPerson) && !("LBH · Lebenshilfe" in lbhStats.byPerson));
+assert.strictEqual(lbhStats.totals.shifts,2);
+assert.deepStrictEqual(
+  L.lbhGapsForDates(lbhTeam,["2026-12-03","2026-12-04"]).map(g=>[g.date,g.startMin,g.endMin]),
+  [["2026-12-04",810,1320]]);
+for (const key of ["lbhName","lbhLegend","lbhExplain","help11","blackReserved","whatsNew170","cl170"])
+  for (const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key],lang.code+" "+key);
+assert.strictEqual(I18N.DICT.de.lbhName,"LBH · Lebenshilfe");
+console.log("LBH-Tests bestanden ✔");

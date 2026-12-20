@@ -6,6 +6,29 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.7.0 — 2026-12-20 (Prüf-Link ?v=28)
+LBH · Lebenshilfe: Lücken zwischen Team-Schichten stehen als
+schwarze Zeile mit Uhrzeiten und exakt proportionalem 24h-Balken
+in der Tagesansicht, z. B. nach Nachtschicht 22:00–06:00 und
+Frühschicht 06:00–13:30 als „LBH 13:30–22:00“ (8,5 Std. =
+35,4167 % der Leiste) bis zur nächsten Nachtschicht. LBH ist die
+Abkürzung für Lebenshilfe; der Auftraggeber füllt diese Lücken
+mit Mitarbeitern der Lebenshilfe. Bewusst konservativ: Nur
+Lücken zwischen erster und letzter Team-Schicht des Tages werden
+als LBH markiert, vor der ersten und nach der letzten Schicht
+steht kein LBH, Tage ganz ohne Team-Schicht bleiben „frei“.
+Nachtschicht-Fortsetzungen aus dem Vortag zählen als Abdeckung,
+Chef-Plan-Einträge nicht. Schwarz (und Fast-Schwarz) ist fest
+für LBH reserviert: nicht in der Personen-Farbpalette, freie
+Farbwahl lehnt Schwarz ab, früher schwarz gewählte Personen
+bekommen ihre Palettenfarbe angezeigt. Legende und Hilfe erklären
+LBH, Antippen einer LBH-Zeile öffnet die Erklärung. Master-
+Analyse benennt offene Zeiten als LBH (ohne Doppelzählung),
+CSV-/Text-Export weist LBH-Lücken getrennt und ohne
+Stundenwerte aus; LBH zählt nie zu Personen-Summen oder
+Netto-Gesamt. Alle Texte in 7 Sprachen, einmaliger
+„Das ist neu“-Hinweis mit LBH-Beispiel.
+
 ## 1.6.1 — 2026-12-20 (Prüf-Link ?v=27)
 Exakte 24-Stunden-Zeitleiste: Balken prozentual korrekt nach
 left = Startminute/1440 und width = Segmentdauer/1440, ohne

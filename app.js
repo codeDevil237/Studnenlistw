@@ -11,9 +11,9 @@ let entries = [];
 let customColors = JSON.parse(localStorage.getItem("stundenliste_colors")||"{}");       // geladener Bereich inkl. Puffer für Kollisionen
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.6.1";
+const APP_VERSION = "1.7.0";
 const CHANGELOG = [
-  ["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
+  ["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
   ["1.3.0","cl130"],["1.2.0","cl120"],["1.1.0","cl110"],["1.0.0","cl100"]
 ];
 
@@ -180,6 +180,39 @@ function overlapLabel(pair){
 }
 const timelineScaleHTML = () => `<span class="timelineScale" aria-hidden="true"><i style="left:0%">00</i><i style="left:25%">06</i><i style="left:50%">12</i><i style="left:75%">18</i><i style="left:100%">24</i></span>`;
 const pctStyle = geo => `left:${geo.leftPct.toFixed(4)}%;width:${geo.widthPct.toFixed(4)}%`;
+// Minuten eines Tages als Uhrzeit; Tagesende bleibt 24:00 (nicht 00:00).
+const fmtDayMin = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+// LBH-Zeile: Lücke zwischen Team-Schichten, schwarz, exakt proportional.
+// LBH = Lebenshilfe; der Auftraggeber füllt die Lücke mit deren
+// Mitarbeitern. Kein Team-Eintrag, wird nirgends als Stunden gezählt.
+function lbhRowHTML(gap, date){
+  const range = fmtDayMin(gap.startMin)+"–"+fmtDayMin(gap.endMin);
+  return `<div class="shiftRow lbhRow" style="--person:${L.LBH_COLOR}">
+    <button type="button" class="shiftRowMain lbhRowMain" data-lbh-info
+      aria-label="${esc(fmtDay(date))}: ${esc(t("lbhLegend"))}, ${esc(clockRange(range))}, ${esc(durationLabel(gap.durationMin))}">
+      <span class="shiftRowText"><span class="dot" style="background:${L.LBH_COLOR}"></span><strong class="shiftRowName">${esc(t("lbhName"))}</strong></span>
+      <span class="shiftRowTime">${range}</span>
+    </button>
+    <button type="button" class="shiftTrackBtn" data-lbh-info aria-label="${esc(t("lbhLegend"))}: ${esc(clockRange(range))}">
+      <span class="shiftTrack" aria-hidden="true"><span class="shiftBar lbhBar" style="${pctStyle(gap)}"></span></span>
+    </button>
+  </div>`;
+}
+// Alle LBH-Lücken des gewählten Monats (Ist-Schichten inkl.
+// Nachtschicht-Fortsetzung aus dem Vormonat als Abdeckung).
+function monthLbhGaps(){
+  const [yy,mm] = month.split("-").map(Number);
+  const days = new Date(yy,mm,0).getDate();
+  const dates = Array.from({length:days},(_,i)=>month+"-"+String(i+1).padStart(2,"0"));
+  return L.lbhGapsForDates(entries.filter(e=>(e.kind||"ist")==="ist"), dates);
+}
+function showLbhInfo(){
+  showInfoModal(`<h2>${esc(t("lbhExplainTitle"))}</h2><p>${t("lbhExplain")}</p>
+    <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
+}
+document.addEventListener("click",ev=>{
+  if (ev.target.closest && ev.target.closest("[data-lbh-info]")) showLbhInfo();
+});
 function conflictTimeline(pair){
   const ia=L.interval(pair.a), ib=L.interval(pair.b);
   const firstDay=Math.floor(pair.start/1440), lastDay=Math.floor((pair.end-1)/1440);
@@ -274,13 +307,17 @@ function render(){
   $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
   const pf = $("personFilter"), cur = pf.value;
   pf.innerHTML = `<option value="">${esc(t("allPersons"))}</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
-  $("legend").innerHTML = persons.map(p=>`<span class="chip personChip"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span><strong>${esc(p)}</strong> <button type="button" data-color-btn="${esc(p)}">${esc(t("color"))}</button></span>`).join("");
+  $("legend").innerHTML = persons.map(p=>`<span class="chip personChip"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span><strong>${esc(p)}</strong> <button type="button" data-color-btn="${esc(p)}">${esc(t("color"))}</button></span>`).join("") +
+    `<span class="chip lbhChip"><span class="dot" style="background:${L.LBH_COLOR}"></span><strong>${esc(t("lbhLegend"))}</strong></span>`;
   $("legend").querySelectorAll("[data-color-btn]").forEach(btn=>btn.onclick=()=>{
     const name=btn.dataset.colorBtn;
     $("colorPalette").innerHTML = `<div class="card" style="margin:8px 0"><strong>${esc(t("colorFor",{name}))}</strong><div class="row wrap" style="margin-top:8px">` +
       L.PALETTE.map(c=>`<button type="button" data-swatch="${c}" style="background:${c};width:44px;height:44px;border-radius:50%;border:3px solid ${L.colorFor(name,customColors)===c?"#111":"#fff"};box-shadow:0 1px 4px rgba(0,0,0,.3)" aria-label="${c}"></button>`).join("") +
-      `</div><label style="margin-top:10px">${esc(t("ownColor"))} <input type="color" id="customColorPick" value="${L.colorFor(name,customColors)}"></label></div>`;
+      `</div><label style="margin-top:10px">${esc(t("ownColor"))} <input type="color" id="customColorPick" value="${L.colorFor(name,customColors)}"></label>
+      <p class="hint" style="margin:8px 0 0">${esc(t("blackReservedHint"))}</p></div>`;
     const save=async color=>{
+      // Schwarz/Fast-Schwarz ist für LBH reserviert, keine Person darf es wählen.
+      if (L.isReservedColor(color)){ alert(t("blackReserved")); render(); return; }
       customColors[name.trim().toLowerCase()]=color;
       localStorage.setItem("stundenliste_colors",JSON.stringify(customColors));
       $("colorPalette").innerHTML="";
@@ -340,7 +377,9 @@ function render(){
     // Jede Schicht ist eine eigene ruhige Zeile: Name + normale Uhrzeiten
     // als Text, darunter nur ein dünner Farbbalken ohne Text/Emoji.
     // So wird nichts abgeschnitten und nichts verdeckt sich.
-    const rowsHTML = segments.map(({e,seg})=>{
+    const lbh = L.lbhGaps(entries, date);
+    const lbhMin = lbh.reduce((sum,g)=>sum+g.durationMin,0);
+    const shiftRowsHTML = segments.map(({e,seg})=>{
       const geo=L.dayTimelineGeometry(seg.startMin,seg.endMin);
       const myPairs=(pairsByEntry.get(e.id)||[]).filter(pair=>{
         const base=L.parseDate(date)/60000;
@@ -358,7 +397,7 @@ function render(){
         : `${e.start}–${e.end}${seg.continuesAfter?' <small>'+esc(t("plusOneDay"))+' ↦</small>':""}`;
       const plainTime = seg.continuesBefore ? t("plainUntil",{end:e.end,start:e.start}) : t("plainRange",{start:e.start,end:e.end})+(seg.continuesAfter?", "+t("nextDay"):"");
       const conflictAttr = myPairs.length ? ` data-open-conflict="${esc(registerConflict(myPairs[0]))}"` : "";
-      return `<div class="shiftRow ${myPairs.length?"hasConflict":""}" data-entry-segment="${esc(e.id)}" style="--person:${L.colorFor(e.name,customColors)}">
+      return {startMin:seg.startMin, html:`<div class="shiftRow ${myPairs.length?"hasConflict":""}" data-entry-segment="${esc(e.id)}" style="--person:${L.colorFor(e.name,customColors)}">
         <button type="button" class="shiftRowMain" data-entry-detail="${esc(e.id)}"
           aria-label="${esc(fmtDay(date))}: ${esc(e.name)}, ${esc(plainTime)}, ${typeName[L.shiftType(e)]}${myPairs.length?", "+t("withCollision"):""}. ${t("detailsShow")}">
           <span class="shiftRowText"><span class="dot" style="background:${L.colorFor(e.name,customColors)}"></span><strong class="shiftRowName">${esc(e.name)}</strong>${myPairs.length?' <span class="barWarn" aria-hidden="true">⚠️</span>':""}</span>
@@ -368,12 +407,15 @@ function render(){
           aria-label="${myPairs.length?t("collisionExplain"):t("detailsShow")}: ${esc(e.name)}, ${esc(plainTime)}">
           <span class="shiftTrack" aria-hidden="true"><span class="shiftBar ${myPairs.length?"hasConflict":""} ${seg.continuesAfter?"contAfter":""} ${seg.continuesBefore?"contBefore":""}" style="${pctStyle(geo)}">${overlaps}</span></span>
         </button>
-      </div>`;
-    }).join("");
+      </div>`};
+    });
+    const rowsHTML = [...shiftRowsHTML,
+      ...lbh.map(gap=>({startMin:gap.startMin, html:lbhRowHTML(gap, date)}))]
+      .sort((a,b)=>a.startMin-b.startMin).map(x=>x.html).join("");
     html += `<section class="dayTimeline ${dayPairs.length?"hasConflict":""} ${segments.length?"":"isEmpty"}" data-day="${date}">
       <div class="dateRail" aria-label="${esc(fmtDay(date))}"><strong>${esc(dayNum)}</strong><small>${esc(monthShort)} · ${esc(weekday)}</small></div>
       <div class="dayContent">
-        <div class="dayTimelineMeta">${segments.length?esc(starting.length?tp("shiftsNetDay",starting.length,{hours:fmtHours(dayNet)}):t("continuationOnly")):esc(t("free"))}
+        <div class="dayTimelineMeta">${segments.length?esc(starting.length?tp("shiftsNetDay",starting.length,{hours:fmtHours(dayNet)}):t("continuationOnly")):esc(t("free"))}${lbhMin?` <span class="lbhMeta">${esc(t("lbhDayMeta",{hours:fmtHours(lbhMin)}))}</span>`:""}
           ${dayPairs.length?`<button type="button" class="dayConflictBtn" data-open-conflict="${esc(registerConflict(dayPairs[0]))}">${esc(tp("collisionCount",dayPairs.length))}</button>`:""}</div>
         ${segments.length?`<div class="shiftRows">${rowsHTML}</div>`:""}
       </div>
@@ -397,7 +439,7 @@ function render(){
     </div>`;
   }).join("");
   $("summary").innerHTML = persons.length ?
-    `<p class="hint">${esc(t("summaryHint"))}</p>
+    `<p class="hint">${esc(t("summaryHint"))}<br>${esc(t("lbhNotCounted"))}</p>
      <table><tr><th>${esc(t("person"))}</th><th>${esc(t("shifts"))}</th><th>${esc(t("gross"))}</th><th>${esc(t("break"))}</th><th>${esc(t("net"))}</th></tr>` +
     persons.filter(p=>byPerson[p]).map(p=>`<tr><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong> <button type="button" data-info-person="${esc(p)}" title="${esc(t("infoTitle",{name:p}))}" aria-label="${esc(t("infoAria",{name:p}))}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">${esc(t("correct"))}</button></td><td>${byPerson[p].shifts}</td><td>${fmtHours(byPerson[p].grossMin)}</td><td>−${fmtHours(byPerson[p].breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(byPerson[p].netMin)}))}</strong></td></tr>`).join("") + `</table>
      <div class="netChart" role="img" aria-label="${esc(t("netChartTitle"))}">
@@ -499,6 +541,11 @@ $("exportCsv").onclick = () => {
   const rows = [[t("name"),t("date"),t("start"),t("end"),t("csvGross"),t("csvBreak"),t("csvNet"),t("noteArea")]];
   monthEntries().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
     .forEach(e=>{const d=L.interval(e).durationMin;rows.push([e.name,e.date,e.start,e.end,fmtNum(d/60,4),L.breakDeduction(d),fmtNum(L.netMinutes(d)/60,4),e.note]);});
+  // LBH-Lücken getrennt ausweisen, ohne Brutto/Pause/Netto-Werte,
+  // damit sie in keiner Summe als Team-Stunden landen.
+  for (const gap of monthLbhGaps())
+    rows.push([t("lbhName"),gap.date,fmtDayMin(gap.startMin),fmtDayMin(gap.endMin),"","","",
+      t("lbhExportNote",{hours:fmtHours(gap.durationMin)})]);
   const csv = "\ufeff" + rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
   a.download="stundenliste-"+month+".csv"; a.click(); URL.revokeObjectURL(a.href);
@@ -515,6 +562,15 @@ $("copyText").onclick = async () => {
     totals[e.name]=(totals[e.name]||0)+L.netMinutes(d);
   }
   text += "\n" + t("sumsNet") + "\n" + Object.entries(totals).map(([n,m])=>`${n}: ${t("netHours",{hours:fmtHours(m)})}`).join("\n");
+  const lbhGaps = monthLbhGaps();
+  if (lbhGaps.length){
+    text += "\n\n" + t("lbhCopyTitle");
+    let lbhDay = "";
+    for (const gap of lbhGaps){
+      if (gap.date!==lbhDay){ text += "\n" + fmtDay(gap.date) + "\n"; lbhDay = gap.date; }
+      text += `${fmtDayMin(gap.startMin)}–${fmtDayMin(gap.endMin)} LBH (${fmtHours(gap.durationMin)} Std.)\n`;
+    }
+  }
   try{ await navigator.clipboard.writeText(text); alert(t("copiedWhatsapp")); }
   catch{ prompt(t("copyTextPrompt"), text); }
 };
@@ -968,7 +1024,7 @@ $("anaBtn").onclick = () => {
     if (dayPlan.length){
       for (const pe of dayPlan){
         const gaps = L.planGaps(pe, ist);
-        if (gaps.length) lines.push(esc(t("openAccordingPlan",{name:pe.name,range:pe.start+"–"+pe.end,gaps:gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])).join(", ")})));
+        if (gaps.length) lines.push(esc(t("lbhOpenPlan",{name:pe.name,range:pe.start+"–"+pe.end,gaps:gaps.map(g=>fmtDayMin(g[0])+"–"+fmtDayMin(g[1])).join(", ")})));
       }
       // Offene Planzeit als Vereinigung: überlappende Plan-Schichten
       // zählen dieselbe offene Zeit nicht doppelt.
@@ -977,9 +1033,12 @@ $("anaBtn").onclick = () => {
         if (!dayPlan.some(pe=>L.overlaps(ie,pe)))
           lines.push(esc(t("istWithoutPlan",{name:ie.name,range:ie.start+"–"+ie.end})));
     } else if (!hasPlanSegment) {
-      const gaps = L.uncovered(ist, date, from, to);
+      const winEnd = Math.min(to,1440);
+      const gaps = L.lbhGaps(ist, date)
+        .map(g=>[Math.max(g.startMin,from),Math.min(g.endMin,winEnd)])
+        .filter(g=>g[1]>g[0]);
       totalGap += gaps.reduce((s,g)=>s+g[1]-g[0],0);
-      if (gaps.length) lines.push(esc(t("openTimes",{gaps:gaps.map(g=>fmtMin(g[0])+"–"+fmtMin(g[1])).join(", ")})));
+      if (gaps.length) lines.push(esc(t("lbhOpenTimes",{gaps:gaps.map(g=>fmtDayMin(g[0])+"–"+fmtDayMin(g[1])).join(", ")})));
     }
     html += `<div class="anaDay ${lines.length?"hasOpen":""}"><strong>${esc(fmtDay(date))}</strong>` +
       (lines.length ? `<div>${lines.join("<br>")}</div>` : `<div>${esc(t("noOpenPlanDay"))}</div>`) + `</div>`;
@@ -991,7 +1050,7 @@ $("anaBtn").onclick = () => {
   const istPairs=L.conflictPairs(ist).filter(inMonth);
   const planPairs=L.conflictPairs(plan).filter(inMonth);
   $("anaResult").innerHTML =
-    `<p><strong>${esc(t("anaSummary",{ist:all.length,hours:fmtHours(totalMin),plan:plan.filter(e=>e.date.startsWith(month)).length,open:fmtHours(totalGap)}))}</strong></p>` +
+    `<p><strong>${esc(t("anaSummaryLbh",{ist:all.length,hours:fmtHours(totalMin),plan:plan.filter(e=>e.date.startsWith(month)).length,open:fmtHours(totalGap)}))}</strong></p>` +
     (istPairs.length?`<h3>${esc(t("collisionsIst",{n:istPairs.length}))}</h3>`+istPairs.map(pair=>conflictCard(pair)).join(""):"") +
     (planPairs.length?`<h3>${esc(t("collisionsBoss",{n:planPairs.length}))}</h3>`+planPairs.map(pair=>conflictCard(pair,{focus:false})).join(""):"") +
     (!istPairs.length&&!planPairs.length?`<p class="okBox">${esc(t("noCollisionsMonth"))}</p>`:"") +
@@ -1187,7 +1246,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1195,13 +1254,9 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>${t("whatsNew161")}</li><li>${t("whatsNew161b")}</li>
+      <li>${t("whatsNew170")}</li><li>${t("whatsNew170b")}</li>
     </ul>
-    <div class="impItem impCorrected"><div class="impMain">
-      <span class="impWhen">${esc(t("example"))}</span>
-      <span class="impChange"><span class="impOld">${esc(t("impOld",{range:"22:00–06:00"}))}</span><span class="impArrow" aria-hidden="true">→</span><span class="impNew">${esc(t("impNew",{range:"23:00–07:00"}))}</span></span>
-      <span class="impNote">${esc(t("impCorrectedNote"))}</span>
-    </div></div>
+    ${lbhRowHTML({startMin:810,endMin:1320,durationMin:510,...L.dayTimelineGeometry(810,1320)}, today())}
     <div class="row wrap">
       <button type="button" class="primary" id="whatsNewHelp">${esc(t("explainCollisions"))}</button>
       <button type="button" data-close-info>✅ ${esc(t("understood"))}</button>
@@ -1246,4 +1301,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=27").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=28").catch(()=>{});

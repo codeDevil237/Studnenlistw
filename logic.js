@@ -1,6 +1,25 @@
 // Reine Logik der Stundenliste – im Browser und in Tests nutzbar.
 (function (root) {
+  // Schwarz ist fest für LBH (Lebenshilfe) reserviert und steht
+  // deshalb nicht in der Personen-Farbpalette.
+  const LBH_COLOR = "#000000";
   const PALETTE = ["#2563eb","#dc2626","#059669","#d97706","#7c3aed","#db2777","#0891b2","#65a30d","#ea580c","#4f46e5","#0d9488","#b45309","#be185d","#15803d","#1d4ed8","#a21caf","#c2410c","#0369a1","#4d7c0f","#9333ea"];
+  // Schwarz und Fast-Schwarz sind für LBH reserviert, keine Person
+  // darf diese Farbe wählen (sonst wäre sie von LBH nicht zu trennen).
+  function isReservedColor(color){
+    const c=String(color||"").trim().toLowerCase();
+    if (c==="black") return true;
+    let rgb=null;
+    const hex=c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (hex){
+      const h=hex[1].length===3 ? hex[1].split("").map(x=>x+x).join("") : hex[1];
+      rgb=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));
+    } else {
+      const m=c.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+      if (m) rgb=[+m[1],+m[2],+m[3]];
+    }
+    return !!rgb && Math.max(...rgb)<=48;
+  }
   const dayMs = 86400000;
   function parseDate(s){ const [y,m,d]=s.split("-").map(Number); return Date.UTC(y,m-1,d); }
   function fmtDate(ms){ const d=new Date(ms); return d.toISOString().slice(0,10); }
@@ -122,7 +141,9 @@
   }
   function colorFor(name, custom){
     const key=name.trim().toLowerCase();
-    if (custom && custom[key]) return custom[key];
+    // Früher gewähltes Schwarz wird nicht mehr angezeigt: Die Person
+    // bekommt ihre feste Palettenfarbe, LBH bleibt allein schwarz.
+    if (custom && custom[key] && !isReservedColor(custom[key])) return custom[key];
     let h=0; const s=key;
     for (let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i)) >>> 0;
     return PALETTE[h % PALETTE.length];
@@ -197,6 +218,30 @@
     for(const [a,b] of ivs){ if(a>cur) gaps.push([cur-base,a-base]); cur=Math.max(cur,b); }
     if(cur<we) gaps.push([cur-base,we-base]);
     return gaps; // [startMin,endMin] relativ zum Tag
+  }
+  // LBH-Lücken eines Tages: Zeiten zwischen der ersten und der
+  // letzten Team-Schicht, die keine Team-Schicht abdeckt. Diese
+  // Lücken füllt der Auftraggeber mit Mitarbeitern der Lebenshilfe
+  // (LBH). Bewusst konservativ: Vor der ersten und nach der letzten
+  // Team-Schicht wird nichts als LBH markiert, und ein Tag ganz ohne
+  // Team-Schicht bekommt keine LBH-Zeile (er bleibt „frei“).
+  // Nachtschicht-Fortsetzungen aus dem Vortag zählen als Abdeckung.
+  // Nur Ist-Einträge zählen; Chef-Plan-Einträge werden ignoriert.
+  function lbhGaps(entries, date){
+    const ist=entries.filter(e=>(e.kind||"ist")==="ist");
+    const segs=ist.map(e=>daySegment(e,date)).filter(Boolean)
+      .sort((a,b)=>a.startMin-b.startMin || a.endMin-b.endMin);
+    if (!segs.length) return [];
+    const first=segs[0].startMin;
+    const last=Math.max(...segs.map(x=>x.endMin));
+    return uncovered(ist, date, first, last).map(([startMin,endMin])=>({
+      date,startMin,endMin,durationMin:endMin-startMin,
+      ...dayTimelineGeometry(startMin,endMin)}));
+  }
+  // LBH-Lücken für mehrere Tage, chronologisch. LBH ist keine
+  // Team-Person und wird nirgends als Team-Stunden gezählt.
+  function lbhGapsForDates(entries, dates){
+    return dates.flatMap(date=>lbhGaps(entries,date));
   }
   // Zeiten, in denen weniger als minPersons gleichzeitig eingetragen sind
   function understaffed(entries, date, winStart, winEnd, minPersons){
@@ -343,6 +388,6 @@
     }
     return missing.sort((a,b)=>(a.date+a.start+normName(a.name)).localeCompare(b.date+b.start+normName(b.name)));
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,proportionalBar,unionMinutes,planOpenMinutes,normName,classifyImport,importMissingEntries};
+  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,proportionalBar,unionMinutes,planOpenMinutes,normName,classifyImport,importMissingEntries};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

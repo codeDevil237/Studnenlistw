@@ -501,3 +501,12 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 .netChartScale span{color:#64748b;font-size:12px;font-weight:800}
 .netChartScale span:nth-child(2){text-align:right}
 @media (max-width:560px){.netChart{grid-template-columns:minmax(74px,28%) minmax(0,1fr) auto;gap:7px}}
+
+/* ===== 1.7.0: LBH · Lebenshilfe (schwarz reserviert) ===== */
+.lbhChip{border-color:#000;background:#f8fafc}
+.lbhRow{border-left-color:#000;background:rgba(15,23,42,.045)}
+.lbhRow .shiftRowName{letter-spacing:.01em}
+.lbhBar{background:#000!important}
+.lbhMeta{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;
+  background:#000;color:#fff;font-size:12px;font-weight:900}
+@media print{.lbhRow,.lbhBar,.lbhMeta{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
