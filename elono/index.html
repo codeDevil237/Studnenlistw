@@ -134,7 +134,7 @@ body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .m
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.6.1</span></h1>
+  <h1>Elono Business <span class="eur">2.6.2</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -525,7 +525,7 @@ function addTransfer(){const eurV=+document.getElementById("trEur").value||0,fee
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
  S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.6.1";
+const APP_VERSION="2.6.2";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -936,6 +936,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.6.2",date:"2026-12-20",fr:"🧾 Petit correctif : toucher une entrée ouvre de nouveau ses détails sans erreur (catégorie et sous-catégorie affichées), et le retour fonctionne.",
+  de:"🧾 Kleine Korrektur: Einen Eintrag antippen öffnet wieder fehlerfrei seine Details (Kategorie und Unterkategorie werden angezeigt), Zurück funktioniert.",
+  en:"🧾 Small fix: tapping an entry opens its details again without an error (category and subcategory shown), and Back works."},
  {v:"2.6.1",date:"2026-12-20",fr:"📊 Statistiques vérifiées et corrigées : les barres sont exactement proportionnelles (zéro = pas de barre), les catégories du rapport séparent recettes et dépenses, les dettes montrent séparément « on nous doit » et « nous devons », le stock montre le début (début + acheté − utilisé = reste) et le résultat de saison déduit le transport de la récolte.",
   de:"📊 Statistiken geprüft und korrigiert: Balken sind exakt proportional (Null = kein Balken), die Bericht-Kategorien trennen Einnahmen und Ausgaben, Schulden zeigen getrennt „schuldet uns“ und „schulden wir“, das Lager zeigt den Anfang (Anfang + gekauft − verbraucht = Rest) und das Saison-Ergebnis zieht den Ernte-Transport ab.",
   en:"📊 Statistics checked and corrected: bars are exactly proportional (zero = no bar), report categories separate income and expenses, debts show “owes us” and “we owe” separately, stock shows the start (start + bought − used = remaining) and the season result deducts harvest transport."},
@@ -2119,6 +2122,8 @@ de:{title:"✨ Das ist neu in Version {v}",demo:"▶ Demo ansehen",ok:"✅ Verst
 en:{title:"✨ What's new in version {v}",demo:"▶ Watch the demo",ok:"✅ Got it",open:"✨ What's new",openHint:"Read the new things from the last updates again.",version:"Version",demoStep:"After every update, this “✨ What's new” card shows the new things once. Here under “More” you can reopen it anytime."}};
 function nt(k){return (V241T[lang||"fr"]||V241T.fr)[k]||k}
 const WHATS_NEW=[
+ {v:"2.6.2",items:[
+  {icon:"🧾",audience:"all",fr:"Corrigé : touchez une entrée pour voir ses détails — cela fonctionne de nouveau, avec le bouton retour.",de:"Korrigiert: Tippe auf einen Eintrag, um seine Details zu sehen – das funktioniert wieder, inklusive Zurück-Knopf.",en:"Fixed: tap an entry to see its details — it works again, including the Back button."}]},
  {v:"2.6.1",items:[
   {icon:"📊",audience:"all",fr:"Chiffres corrigés : les barres sont exactement proportionnelles — zéro ne montre plus de petite barre.",de:"Zahlen korrigiert: Die Balken sind jetzt exakt proportional – bei null gibt es keinen kleinen Balken mehr.",en:"Numbers corrected: bars are now exactly proportional — zero no longer shows a small bar."},
   {icon:"💸",audience:"all",fr:"Dettes plus claires : « on nous doit » et « nous devons » sont séparés, aussi dans le rapport. Les catégories du rapport séparent recettes et dépenses.",de:"Schulden klarer: „Schuldet uns“ und „schulden wir“ stehen getrennt, auch im Bericht. Die Bericht-Kategorien trennen Einnahmen und Ausgaben.",en:"Debts clearer: “owes us” and “we owe” are separate, also in the report. Report categories separate income and expenses."}]},
@@ -2637,7 +2642,7 @@ function decorateEmojiDOM(){
  if(mock)mock.querySelectorAll(".row b").forEach(b=>{if(!b.textContent.startsWith("👤"))b.textContent="👤 "+b.textContent});
 }
 const vEntry25Base=vEntry;
-vEntry=function(){applyExampleLanguage();let html=vEntry25Base();const x=(S.entries||[]).find(e=>e.id===curEntry);
+vEntry=function(){applyExampleLanguage();let html=vEntry25Base();const x=(S.entries||[]).find(e=>e.id===entryId);
  if(x&&x.subcat)html=html.replace("<b>"+esc(catLabel(x.cat))+"</b>","<b>"+esc(subcatLabel(x.subcat))+" · "+esc(catLabel(x.cat))+"</b>");
  return html};
 const render25Base=render;
