@@ -102,7 +102,8 @@ const seed = [
 ];
 localStorage.setItem("stundenliste_entries", JSON.stringify(seed));
 localStorage.setItem("stundenliste_seeded","1");
-localStorage.setItem("stundenliste_last_seen_version","1.9.0");
+localStorage.setItem("stundenliste_last_seen_version","1.10.0");
+sessionStorage.setItem("stundenliste_admin","test-master");
 const ddmm = d => String(d).padStart(2,"0")+"."+String(now.getMonth()+1).padStart(2,"0");
 const sheetText = ["Alex",
   ddmm(1)+" 07:00-15:00", ddmm(2)+" 23:00-07:00",
@@ -154,7 +155,8 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
     assert.strictEqual(elById("langBtn").textContent, "🌐 "+lang.label);
     assert.strictEqual(titleEl().textContent, I18N.DICT[lang.code].importTitle, lang.code+" Titel");
     assert(elById("list").innerHTML.length > 0, lang.code+" Tagesliste");
-    assert(elById("summary").innerHTML.includes(I18N.DICT[lang.code].person), lang.code+" Zusammenfassung");
+    assert(elById("summary").innerHTML.includes("coverageBar"), lang.code+" Abdeckung");
+    assert(!elById("summary").innerHTML.includes("netChart"), lang.code+" keine Netto-Summen öffentlich");
   }
   // Sprach-Auswahlliste mit Eigennamen
   context.showLanguagePicker();
@@ -189,12 +191,25 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(!/\.shiftBar\{[^}]*min-width/.test(css161), "Keine Mindestbreite am Balken");
   assert(!/\.timelineShift\{[^}]*min-width/.test(css161), "Keine Mindestbreite an Kollisionsleiste");
 
-  // --- 1.6.1: Statistik-Summen und Netto-Balken ---
+  // --- 1.10.0: Datenschutz + Abdeckung öffentlich, Summen nur Master ---
   const summaryHtml = elById("summary").innerHTML;
-  assert(summaryHtml.includes("netChart"), "Netto-Chart vorhanden");
-  assert(summaryHtml.includes("width:100.0000%"), "Größter Netto-Balken = 100 %");
-  assert(summaryHtml.includes("30"), "Netto-Summe Seed 30 Std.");
-  assert(elById("daySummary").innerHTML.length > 0, "Tages-Summen vorhanden");
+  assert(summaryHtml.includes("coverageBar"), "Abdeckungsbalken vorhanden");
+  assert(summaryHtml.includes("width:33.3333%"), "Team-Abdeckung Seed exakt 33,3333 %");
+  assert(summaryHtml.includes("width:1.0417%"), "LBH-Anteil Seed exakt 1,0417 %");
+  assert(!summaryHtml.includes("netChart"), "Kein Netto-Chart öffentlich");
+  assert(!summaryHtml.includes(I18N.DICT.de.netHours.replace("{hours}","30")), "Keine Netto-Summe öffentlich");
+  assert(!elById("list").innerHTML.includes("Std. netto"), "Tageskopf ohne Netto-Stunden");
+  assert(elById("masterSummary").innerHTML.includes("netChart"), "Netto-Chart im Master");
+  assert(elById("masterSummary").innerHTML.includes("width:100.0000%"), "Größter Netto-Balken = 100 %");
+  assert(elById("masterSummary").innerHTML.includes("30"), "Netto-Summe Seed 30 Std. im Master");
+  assert(elById("daySummary").innerHTML.length > 0, "Tages-Summen im Master");
+  // Master sperren: Summen verschwinden aus dem DOM, Export blockiert
+  await elById("adminBtn").onclick(); await tick();
+  assert.strictEqual(elById("masterSummary").innerHTML,"", "Master-Summen nach Sperren weg");
+  assert.strictEqual(elById("daySummary").innerHTML,"", "Tages-Summen nach Sperren weg");
+  alerts.length=0;
+  elById("exportCsv").onclick();
+  assert(alerts.includes(I18N.DICT.de.masterOnlyExport), "Export ohne Master blockiert");
 
   // --- 1.7.0: LBH · Lebenshilfe in Tagesansicht/Legende/Hilfe ---
   // Seed Tag 3: Fortsetzung bis 06:00, Schicht 07:00–15:00 => LBH 06:00–07:00
@@ -206,16 +221,16 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(lbhList.includes("background:#000000"), "LBH schwarz");
   assert(elById("legend").innerHTML.includes("lbhChip"), "LBH in Legende");
   assert(elById("legend").innerHTML.includes(I18N.DICT.de.lbhLegend), "LBH-Legendentext");
-  assert(elById("summary").innerHTML.includes(I18N.DICT.de.lbhNotCounted), "LBH zählt nicht mit");
-  assert(!elById("summary").innerHTML.split("netChart")[1].includes("LBH"), "LBH nicht im Netto-Chart");
+  assert(elById("summary").innerHTML.includes("LBH"), "LBH in Abdeckung");
+  assert(!elById("summary").innerHTML.includes("netChart"), "LBH nicht in öffentlichem Netto-Chart");
   const monthGaps = context.monthLbhGaps();
   assert.strictEqual(monthGaps.length,1,"Genau eine LBH-Lücke im Seed-Monat");
   assert.deepStrictEqual([monthGaps[0].startMin,monthGaps[0].endMin],[360,420]);
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("1.9.0"), "What's New 1.9.0");
-  assert(whatsHtml.includes(I18N.DICT.de.noEntries), "What's New Namensauswahl-Beispiel");
-  assert(whatsHtml.includes("Abel") && whatsHtml.includes("Anna"), "What's New zeigt A-Namen");
+  assert(whatsHtml.includes("1.10.0"), "What's New 1.10.0");
+  assert(whatsHtml.includes("coverageBar"), "What's New zeigt Abdeckung");
+  assert(whatsHtml.includes("Datenschutz"), "What's New Datenschutz");
   context.showCollisionHelp();
   assert(elById("infoModal").innerHTML.includes("LBH"), "Hilfe erklärt LBH");
   context.showLbhInfo();
@@ -331,8 +346,8 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(elById("fNameOptions").innerHTML.includes("Marta Test"), "Register-Name in Namensauswahl");
   assert.strictEqual(elById("fName").getAttribute("aria-expanded"),"true");
   assert(elById("personFilter").innerHTML.includes("Marta Test"), "Register-Name im Filter");
-  assert(elById("summary").innerHTML.includes("Marta Test"), "0-Person in Zusammenfassung");
-  assert(elById("summary").innerHTML.includes("width:0.0000%"), "0-Person ohne Balken");
+  assert(!elById("summary").innerHTML.includes("Marta Test"), "0-Person nicht in öffentlicher Statistik");
+  assert.strictEqual(elById("masterSummary").innerHTML,"", "Master bleibt gesperrt leer");
   assert(JSON.parse(localStorage.getItem("stundenliste_persons")).some(p=>p.name==="Marta Test"),
     "Lokales Register gespeichert");
   // Alle Alex-Einträge löschen: Name bleibt auffindbar

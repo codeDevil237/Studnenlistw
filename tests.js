@@ -439,3 +439,38 @@ assert(index190.includes('id="fNameOptions"') && index190.includes('role="combob
 assert(index190.includes('id="impNameOptions"'),"Namensauswahl auch im Import");
 assert(!index190.includes('list="nameList"'),"Keine reine Browser-Datalist mehr");
 console.log("Namensauswahl-Tests bestanden ✔");
+
+// 1.10.0: Datenschutz-Statistik ohne persönliche Stunden
+const cov110=L.coverageStats([
+  e(1,"Alex","2026-12-03","22:00","06:00"),
+  e(2,"Sam","2026-12-04","06:00","13:30"),
+  e(3,"Alex","2026-12-04","22:00","06:00"),
+  {...e(4,"Plan","2026-12-04","13:30","22:00"),kind:"plan"}
+],["2026-12-04","2026-12-05"]);
+assert.deepStrictEqual(
+  [cov110.activeDays,cov110.teamMin,cov110.lbhMin,cov110.restMin,cov110.totalMin,cov110.persons,cov110.longestMin],
+  [2,1290,510,1080,2880,2,810],
+  "Abdeckung exakt: Team/LBH/Rest ohne Doppelzählung, Plan ignoriert");
+assert(Math.abs(cov110.teamPct-44.7916666667)<1e-9);
+assert(Math.abs(cov110.lbhPct-17.7083333333)<1e-9);
+assert(Math.abs(cov110.restPct-37.5)<1e-9);
+assert(Math.abs(cov110.teamPct+cov110.lbhPct+cov110.restPct-100)<1e-9);
+assert.deepStrictEqual(L.coverageStats([],["2026-12-04"]),
+  {activeDays:0,teamMin:0,lbhMin:0,restMin:0,totalMin:0,teamPct:0,lbhPct:0,restPct:0,persons:0,longestMin:0});
+for (const key of ["coverageTitle","coverageHint","coverageTeam","coverageRest",
+  "coverageActiveDays_one","coveragePersons_other","coverageCollisions_other",
+  "coverageLongest","shiftsDay_other","continuationOnlyShort","masterSummaryTitle",
+  "masterOnlyExport","privacyNote","help14","whatsNew1100","whatsNew1100b","cl1100"])
+  for (const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key],lang.code+" "+key);
+const app110=require("fs").readFileSync(__dirname+"/app.js","utf8");
+const index110=require("fs").readFileSync(__dirname+"/index.html","utf8");
+assert(!app110.includes('tp("shiftsNetDay"'),"Tageskopf ohne Netto-Stunden");
+assert(app110.includes('tp("shiftsDay"'),"Tageskopf nur Schichtanzahl");
+assert(index110.indexOf('id="exportCsv"')<index110.indexOf('id="summaryCard"'),
+  "Export steht im Master-Bereich vor der öffentlichen Statistik");
+assert(index110.indexOf('id="daySummary"')<index110.indexOf('id="summaryCard"'),
+  "Stunden pro Tag nur im Master-Bereich");
+assert(app110.includes('if (typeof adminCode !== "undefined" && adminCode){'),
+  "Master-Summen nur mit Master-Code");
+assert(app110.includes('alert(t("masterOnlyExport"))'),"Export-Guard ohne Master");
+console.log("Datenschutz-/Abdeckungs-Tests bestanden ✔");

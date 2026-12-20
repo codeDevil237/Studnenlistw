@@ -291,6 +291,47 @@
     }
     return {byPerson,byDay,totals};
   }
+  // Datenschutz-Statistik ohne persönliche Stunden (1.10.0):
+  // Abdeckung der 24-Stunden-Tage, an denen das Team eingesetzt ist.
+  // Team-Zeit ist die Vereinigung aller Ist-Segmente (Überlappungen
+  // zählen einmal), LBH sind die Lücken zwischen erster und letzter
+  // Team-Schicht, Rest ist die übrige Zeit dieser Tage. Keine Werte
+  // je Person, damit niemand fremde Stundensummen ablesen kann.
+  function coverageStats(entries, dates){
+    const ist=entries.filter(e=>(e.kind||"ist")==="ist");
+    let activeDays=0, teamMin=0, lbhMin=0;
+    const persons=new Set();
+    for (const date of dates){
+      const segs=ist.map(e=>({e,seg:daySegment(e,date)})).filter(x=>x.seg);
+      if (!segs.length) continue;
+      activeDays++;
+      for (const x of segs) persons.add(normName(x.e.name));
+      teamMin+=unionMinutes(segs.map(x=>[x.seg.startMin,x.seg.endMin]));
+      lbhMin+=lbhGaps(ist,date).reduce((sum,g)=>sum+g.durationMin,0);
+    }
+    const totalMin=activeDays*1440;
+    const restMin=Math.max(0,totalMin-teamMin-lbhMin);
+    const pct=v=>totalMin>0 ? v/totalMin*100 : 0;
+    // Längste lückenlose Team-Abdeckung im Zeitraum (über Mitternacht
+    // hinweg), als Vereinigung absoluter Intervalle.
+    let longestMin=0;
+    if (dates.length){
+      const from=parseDate(dates[0])/60000, to=parseDate(dates[dates.length-1])/60000+1440;
+      const ivs=ist.map(interval).filter(iv=>iv.end>from&&iv.start<to)
+        .map(iv=>[Math.max(iv.start,from),Math.min(iv.end,to)])
+        .sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+      let cur=null;
+      for (const iv of ivs){
+        if (!cur) cur=[...iv];
+        else if (iv[0]<=cur[1]) cur[1]=Math.max(cur[1],iv[1]);
+        else { longestMin=Math.max(longestMin,cur[1]-cur[0]); cur=[...iv]; }
+      }
+      if (cur) longestMin=Math.max(longestMin,cur[1]-cur[0]);
+    }
+    return {activeDays,teamMin,lbhMin,restMin,totalMin,
+      teamPct:pct(teamMin),lbhPct:pct(lbhMin),restPct:pct(restMin),
+      persons:persons.size,longestMin};
+  }
   // Balken exakt proportional: Breite relativ zum Maximum, Anteil an der Summe.
   // Keine Mindestbreite, damit kleine Werte nicht größer wirken als sie sind.
   function proportionalBar(value,max,total){
@@ -468,6 +509,6 @@
     return {query:cleanQuery,prefix,contains,total:prefix.length+contains.length,
       exact,isNew:!!cleanQuery && !exact};
   }
-  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries};
+  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

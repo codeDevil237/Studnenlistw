@@ -545,3 +545,17 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 .whatsNewNamePicker .nameOption{cursor:default}
 [dir="rtl"] .nameOption{text-align:right}
 @media print{.nameOptions{display:none!important}}
+
+/* ===== 1.10.0: Datenschutz + Abdeckungs-Statistik ===== */
+.coverageBar{display:flex;height:22px;border-radius:999px;overflow:hidden;background:#e2e8f0;box-shadow:inset 0 1px 4px rgba(15,23,42,.18);margin:10px 0}
+.coverageSeg{display:block;height:100%}
+.coverageTeam{background:linear-gradient(180deg,#3b82f6,#2563eb)}
+.coverageLbh{background:#000}
+.coverageRest{background:#cbd5e1}
+.coverageLegend{display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:700}
+.coverageLegend .dot{margin-right:6px}
+.coverageFacts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.coverageFacts span{background:rgba(255,255,255,.78);border:1px solid #dbe3ee;border-radius:999px;padding:8px 12px;font-weight:800}
+#masterSummary{overflow-x:auto}
+#masterSummary table{font-size:15px}
+@media print{#summaryCard .coverageFacts span{border-color:#94a3b8}}

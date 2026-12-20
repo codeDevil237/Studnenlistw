@@ -6,6 +6,21 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.10.0 — 2026-12-20 (Prüf-Link ?v=31)
+Datenschutz: „Stunden pro Tag“ und Stundensummen je Person sind aus
+der normalen Ansicht entfernt (Tageskopf nur noch Schichtanzahl,
+keine Netto-Angaben, Detailansicht ohne Brutto/Pause/Netto,
+Importvorschau ohne Stundenwerte). Für alle sichtbar bleiben die
+Schichtzeiten zur Abstimmung. Stattdessen neue Abdeckungs-Statistik
+ohne persönliche Stunden: Team/LBH/übrige Zeit als exakte Anteile
+der 24-Stunden-Tage mit Team-Einsatz, eingesetzte Personen, offene
+Kollisionen und längste Abdeckung am Stück. Stunden-Auswertung mit
+Brutto/Pause/Netto, Netto-Balken, Tages-Summen und Export
+(CSV/WhatsApp-Text/Drucken) nur noch im Master-Bereich und nur mit
+Master-Code; ohne Code werden die Summen nicht ins DOM geschrieben
+und der Export ist blockiert. Alle Texte in 7 Sprachen, einmaliger
+„Das ist neu“-Hinweis.
+
 ## 1.9.0 — 2026-12-20 (Prüf-Link ?v=30)
 Namensauswahl: Antippen des Namensfelds zeigt alle Register- und
 Eintrags-Namen alphabetisch mit Farbpunkt, Schichtanzahl bzw.

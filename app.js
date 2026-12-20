@@ -20,9 +20,9 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "1.10.0";
 const CHANGELOG = [
-  ["1.9.0","cl190"],["1.8.0","cl180"],["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
+  ["1.10.0","cl1100"],["1.9.0","cl190"],["1.8.0","cl180"],["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
   ["1.3.0","cl130"],["1.2.0","cl120"],["1.1.0","cl110"],["1.0.0","cl100"]
 ];
 
@@ -576,7 +576,6 @@ function render(){
     const segments = filtered.map(e=>({e,seg:L.daySegment(e,date)})).filter(x=>x.seg)
       .sort((a,b)=>a.seg.startMin-b.seg.startMin || a.e.name.localeCompare(b.e.name,"de"));
     const starting = segments.filter(x=>x.e.date===date);
-    const dayNet = starting.reduce((sum,x)=>sum+L.netMinutes(L.interval(x.e).durationMin),0);
     const dayPairs = istPairs.filter(pair=>pair.startDate<=date && pair.endDate>=date &&
       segments.some(x=>x.e.id===pair.a.id || x.e.id===pair.b.id));
     const dObj = new Date(date+"T12:00:00");
@@ -587,7 +586,6 @@ function render(){
     // als Text, darunter nur ein dünner Farbbalken ohne Text/Emoji.
     // So wird nichts abgeschnitten und nichts verdeckt sich.
     const lbh = L.lbhGaps(entries, date);
-    const lbhMin = lbh.reduce((sum,g)=>sum+g.durationMin,0);
     const shiftRowsHTML = segments.map(({e,seg})=>{
       const geo=L.dayTimelineGeometry(seg.startMin,seg.endMin);
       const myPairs=(pairsByEntry.get(e.id)||[]).filter(pair=>{
@@ -624,7 +622,7 @@ function render(){
     html += `<section class="dayTimeline ${dayPairs.length?"hasConflict":""} ${segments.length?"":"isEmpty"}" data-day="${date}">
       <div class="dateRail" aria-label="${esc(fmtDay(date))}"><strong>${esc(dayNum)}</strong><small>${esc(monthShort)} · ${esc(weekday)}</small></div>
       <div class="dayContent">
-        <div class="dayTimelineMeta">${segments.length?esc(starting.length?tp("shiftsNetDay",starting.length,{hours:fmtHours(dayNet)}):t("continuationOnly")):esc(t("free"))}${lbhMin?` <span class="lbhMeta">${esc(t("lbhDayMeta",{hours:fmtHours(lbhMin)}))}</span>`:""}
+        <div class="dayTimelineMeta">${segments.length?esc(starting.length?tp("shiftsDay",starting.length):t("continuationOnlyShort")):esc(t("free"))}
           ${dayPairs.length?`<button type="button" class="dayConflictBtn" data-open-conflict="${esc(registerConflict(dayPairs[0]))}">${esc(tp("collisionCount",dayPairs.length))}</button>`:""}</div>
         ${segments.length?`<div class="shiftRows">${rowsHTML}</div>`:""}
       </div>
@@ -633,9 +631,35 @@ function render(){
   $("list").innerHTML = datesToShow.length ? html : `<p class="empty">${esc(t("noEntriesFound"))}</p>`;
 
 
-  // Zusammenfassung (ungefiltert) aus exakten Minuten; Nachtschichten
-  // zählen genau einmal am Starttag. Balken exakt proportional zum
-  // größten Netto-Wert, Prozentanteil an der Netto-Gesamtsumme.
+  // Öffentliche Statistik ohne persönliche Stunden (1.10.0):
+  // Abdeckung der Tage mit Team-Einsatz (Team/LBH/übrige Zeit als
+  // exakte Anteile der 24-Stunden-Tage), eingesetzte Personen,
+  // offene Kollisionen, längste Abdeckung am Stück.
+  const cov = L.coverageStats(entries, allDates);
+  const covSeg = (cls,pct,label)=>pct>0?`<span class="coverageSeg ${cls}" style="width:${pct.toFixed(4)}%" title="${esc(label)}"></span>`:"";
+  $("summary").innerHTML = cov.activeDays ?
+    `<p class="hint">${esc(t("coverageHint"))}</p>
+     <div class="coverageBar" role="img" aria-label="${esc(t("coverageTitle"))}: ${esc(t("coverageTeam"))} ${fmtNum(cov.teamPct,1)} %, LBH ${fmtNum(cov.lbhPct,1)} %, ${esc(t("coverageRest"))} ${fmtNum(cov.restPct,1)} %">
+       ${covSeg("coverageTeam",cov.teamPct,t("coverageTeam"))}${covSeg("coverageLbh",cov.lbhPct,"LBH")}${covSeg("coverageRest",cov.restPct,t("coverageRest"))}
+     </div>
+     <div class="coverageLegend">
+       <span><span class="dot" style="background:#2563eb"></span>${esc(t("coverageTeam"))} <strong>${fmtNum(cov.teamPct,1)} %</strong></span>
+       <span><span class="dot" style="background:#000000"></span>LBH <strong>${fmtNum(cov.lbhPct,1)} %</strong></span>
+       <span><span class="dot" style="background:#cbd5e1"></span>${esc(t("coverageRest"))} <strong>${fmtNum(cov.restPct,1)} %</strong></span>
+     </div>
+     <div class="coverageFacts">
+       <span>🗓️ ${esc(tp("coverageActiveDays",cov.activeDays))}</span>
+       <span>👥 ${esc(tp("coveragePersons",cov.persons))}</span>
+       <span>${istPairs.length?"⚠️":"✅"} ${esc(tp("coverageCollisions",istPairs.length))}</span>
+       <span>🧩 ${esc(t("coverageLongest",{duration:durationLabel(cov.longestMin)}))}</span>
+     </div>
+     <p class="hint">${esc(t("privacyNote"))}</p>`
+    : `<p class="empty">${esc(t("noData"))}</p><p class="hint">${esc(t("privacyNote"))}</p>`;
+
+  if (typeof adminCode !== "undefined" && adminCode){
+  // Stunden-Auswertung nur im Master-Bereich (Datenschutz 1.10.0):
+  // Ohne Master-Code wird sie gar nicht erst ins DOM geschrieben.
+  // Nachtschichten zählen genau einmal am Starttag.
   const stats = L.summarizeEntries(all);
   const byPerson = stats.byPerson, byDay = stats.byDay;
   const maxNet = Math.max(0,...persons.map(p=>byPerson[p] ? byPerson[p].netMin : 0));
@@ -648,7 +672,7 @@ function render(){
       <span class="netChartValue">${esc(t("netHours",{hours:fmtHours(netMin)}))} · ${fmtNum(bar.sharePct,1)} %</span>
     </div>`;
   }).join("");
-  $("summary").innerHTML = persons.length ?
+  $("masterSummary").innerHTML = persons.length ?
     `<p class="hint">${esc(t("summaryHint"))}<br>${esc(t("lbhNotCounted"))}</p>
      <table><tr><th>${esc(t("person"))}</th><th>${esc(t("shifts"))}</th><th>${esc(t("gross"))}</th><th>${esc(t("break"))}</th><th>${esc(t("net"))}</th></tr>` +
     persons.map(p=>{const st=byPerson[p]||{shifts:0,grossMin:0,breakMin:0,netMin:0};
@@ -660,8 +684,8 @@ function render(){
      </div>
      <div id="personInfo"></div>`
     : `<p class="empty">${esc(t("noData"))}</p>`;
-  $("summary").querySelectorAll("[data-delete-person]").forEach(btn=>btn.onclick=()=>deletePersonName(btn.dataset.deletePerson));
-  $("summary").querySelectorAll("[data-info-person]").forEach(btn=>btn.onclick=()=>{
+  $("masterSummary").querySelectorAll("[data-delete-person]").forEach(btn=>btn.onclick=()=>deletePersonName(btn.dataset.deletePerson));
+  $("masterSummary").querySelectorAll("[data-info-person]").forEach(btn=>btn.onclick=()=>{
     const name=btn.dataset.infoPerson, box=$("personInfo");
     if (box.dataset.open===name){ box.innerHTML=""; box.dataset.open=""; return; }
     box.dataset.open=name;
@@ -674,6 +698,11 @@ function render(){
   });
   $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>
     `<div class="daySummaryRow"><span>${esc(fmtShortDay(d))}</span><strong>${esc(t("netHours",{hours:fmtHours(byDay[d])}))}</strong></div>`).join("") || `<p class="empty">${esc(t("noData"))}</p>`;
+  } else {
+    $("masterSummary").innerHTML = "";
+    $("daySummary").innerHTML = "";
+  }
+
 }
 
 // ---------- Aktionen ----------
@@ -744,6 +773,7 @@ $("search").oninput = render; $("personFilter").onchange = render;
   b.onclick=()=>{$("fStart").value=s;$("fEnd").value=e;}; $("presets").appendChild(b);
 });
 function exportGuard(){
+  if (typeof adminCode === "undefined" || !adminCode){ alert(t("masterOnlyExport")); return false; }
   const bad = badIds(entries);
   const n = monthEntries().filter(e=>bad.has(e.id)).length;
   return !n || confirm(t("exportCollisionConfirm",{n}));
@@ -973,7 +1003,7 @@ function renderImportPreview(selection){
     return `<div class="impItem impNew ${conf?"conflict":""}" style="--person:${L.colorFor(c.name,customColors)}">
       <label class="impRow"><input type="checkbox" class="impCheck" data-imp="${i}" ${selection.chosen.has(i)?"checked":""}>
       <span class="impMain">${head(c)}
-      <span class="impTime">${esc(t("impGrossNet",{range:clockRange(shiftLabel(c)),gross:fmtHours(L.interval(c).durationMin),net:fmtHours(L.netMinutes(L.interval(c).durationMin))}))}</span>
+      <span class="impTime">${esc(clockRange(shiftLabel(c)))}</span>
       <span class="impNote">${esc(t("impNewNote"))}</span>
       ${c.nameKnown?"":`<span class="impWarn">${esc(t("impUnknownName"))}</span>`}
       ${collisionHtml(i)}</span></label>${checkedHtml(i)}</div>`;
@@ -1205,6 +1235,7 @@ function renderPlanAdmin(){
 function showAdmin(){
   $("adminArea").hidden = !adminCode;
   if (adminCode) renderPlanAdmin();
+  if (typeof render === "function" && entries.length) render();
   $("adminBtn").textContent = adminCode ? t("masterLock") : t("masterEnter");
 }
 $("adminBtn").onclick = async () => {
@@ -1434,12 +1465,12 @@ function showEntryDetail(id){
       <div><h2>${esc(e.name)}</h2><p class="hint">${esc(fmtDay(e.date))} · ${typeIcon[L.shiftType(e)]}</p></div></div>
     <div class="entryTime">${e.start}<span aria-hidden="true">–</span>${e.end}${iv.overnight?' <span class="overnight">'+esc(t("plusOneDay"))+'</span>':""}</div>
     ${e.note?`<p>${noteChip(e)}</p>`:""}
-    <div class="metricGrid" aria-label="${esc(t("hoursPerDay"))}">
+    ${(typeof adminCode !== "undefined" && adminCode) ? `<div class="metricGrid" aria-label="${esc(t("hoursPerDay"))}">
       <span><small>${esc(t("gross"))}</small><strong>${esc(t("durationH",{h:fmtHours(iv.durationMin)}))}</strong></span>
       <span><small>${esc(t("break"))}</small><strong>${L.breakDeduction(iv.durationMin)?"−"+t("durationM",{m:L.breakDeduction(iv.durationMin)}):"–"}</strong></span>
       <span class="metricNet"><small>${esc(t("net"))}</small><strong>${esc(t("durationH",{h:fmtHours(L.netMinutes(iv.durationMin))}))}</strong></span>
     </div>
-    ${iv.durationMin>540?`<p class="meta">${esc(t("breakSplitHint"))}</p>`:""}
+    ${iv.durationMin>540?`<p class="meta">${esc(t("breakSplitHint"))}</p>`:""}` : `<p class="hint">${esc(t("privacyNote"))}</p>`}
     ${pairs.length?`<div class="entryConflicts"><strong>${esc(tp("overlapsTitle",pairs.length))}</strong>${pairs.map(pair=>conflictMini(pair,e.id)).join("")}</div>`:""}
     <p class="meta">${esc(t("enteredAt",{date:created}))}${esc(edited)}</p>
     <div class="row wrap">
@@ -1464,7 +1495,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1472,9 +1503,9 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>${t("whatsNew190")}</li><li>${t("whatsNew190b")}</li>
+      <li>${t("whatsNew1100")}</li><li>${t("whatsNew1100b")}</li>
     </ul>
-    <div class="whatsNewNamePicker" aria-hidden="true"><span class="nameOptionsHead">${esc(tp("namePickerCount",3))}</span><span class="nameOption"><span class="dot" style="background:#2563eb"></span><span class="nameOptionName">Abel</span></span><span class="nameOption"><span class="dot" style="background:#0891b2"></span><span class="nameOptionName">Alex</span> <small>${esc(t("noEntries"))}</small></span><span class="nameOption"><span class="dot" style="background:#7c3aed"></span><span class="nameOptionName">Anna</span></span></div>
+    <div class="coverageBar" aria-hidden="true"><span class="coverageSeg coverageTeam" style="width:62.5%"></span><span class="coverageSeg coverageLbh" style="width:25%"></span><span class="coverageSeg coverageRest" style="width:12.5%"></span></div>
     <div class="row wrap">
       <button type="button" class="primary" id="whatsNewHelp">${esc(t("explainCollisions"))}</button>
       <button type="button" data-close-info>✅ ${esc(t("understood"))}</button>
@@ -1519,4 +1550,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=30").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=31").catch(()=>{});
