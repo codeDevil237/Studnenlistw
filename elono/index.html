@@ -134,7 +134,7 @@ body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .m
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.6.0</span></h1>
+  <h1>Elono Business <span class="eur">2.6.1</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -379,7 +379,7 @@ function save(){localStorage.setItem("elono_v1",JSON.stringify(S))}
 function t(k){return T[lang||"fr"][k]||k}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function fcfa(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")+" FCFA"}
-function eur(n){return "≈ "+(n/RATE).toLocaleString(lang==="de"?"de-DE":"fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"}
+function eur(n){const v=n/RATE;return "≈ "+(Math.abs(v)<0.005?0:v).toLocaleString(lang==="de"?"de-DE":"fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"}
 function money(n){return '<div class="big">'+fcfa(n)+'</div><div class="eur">'+eur(n)+'</div>'}
 function sums(list){let i=0,e=0;list.forEach(x=>x.type==="inc"?i+=x.amount:e+=x.amount);return{i,e,p:i-e}}
 function toast(m){const el=document.getElementById("toast");el.textContent=m;el.style.display="block";setTimeout(()=>el.style.display="none",2600)}
@@ -410,7 +410,7 @@ function vHome(){const a=sums(S.entries);const maxP=Math.max(...BIZ.map(b=>Math.
  S.debts.filter(d=>d.dir==="we"&&d.amount>0).forEach(d=>warns.push("⚠️ "+t("warnDebt")+": "+esc(d.who)+" "+fcfa(d.amount)));
  return '<button class="btn warn" id="demoBtnHome" onclick="startDemo()">'+wt("demoBtn")+'</button><div style="height:14px"></div>'+micCard()+'<div class="card clickcard" id="cardProfit" onclick="openInsights(\'profit\')"><h2>'+t("profit")+" · "+t("total")+'</h2>'+money(a.p)+'<div class="mut">'+t("income")+": "+fcfa(a.i)+" · "+t("expense")+": "+fcfa(a.e)+'</div><div class="detailhint">'+wt("detailsTap")+"</div></div>"
  +'<div class="grid2"><div class="card clickcard" id="cardIncome" onclick="openInsights(\'inc\')"><h3 class="pos">⬆ '+t("income")+"</h3>"+money(a.i)+'<div class="detailhint">'+wt("detailsTap")+'</div></div><div class="card clickcard" id="cardExpense" onclick="openInsights(\'exp\')"><h3 class="neg">⬇ '+t("expense")+"</h3>"+money(a.e)+'<div class="detailhint">'+wt("detailsTap")+"</div></div></div>"
- +'<div class="card" style="margin-top:14px"><h2>'+t("perBiz")+"</h2>"+BIZ.map(b=>{const s=sums(S.entries.filter(x=>x.biz===b));return '<div class="row clickable" onclick="openBiz(\''+b+'\')"><div style="flex:1"><b>'+bn(b)+' ›</b>'+'<div class="bar"><i class="'+(s.p<0?"negbar":"")+'" style="width:'+Math.round(Math.abs(s.p)/maxP*100)+'%"></i></div></div><div style="text-align:right"><b class="'+(s.p>=0?"pos":"neg")+'">'+fcfa(s.p)+'</b><div class="eur">'+eur(s.p)+"</div></div></div>"}).join("")+"</div>"
+ +'<div class="card" style="margin-top:14px"><h2>'+t("perBiz")+"</h2>"+BIZ.map(b=>{const s=sums(S.entries.filter(x=>x.biz===b));return '<div class="row clickable" onclick="openBiz(\''+b+'\')"><div style="flex:1"><b>'+bn(b)+' ›</b>'+'<div class="bar"><i class="'+(s.p<0?"negbar":"")+'" style="width:'+(Math.abs(s.p)/maxP*100)+'%"></i></div></div><div style="text-align:right"><b class="'+(s.p>=0?"pos":"neg")+'">'+fcfa(s.p)+'</b><div class="eur">'+eur(s.p)+"</div></div></div>"}).join("")+"</div>"
  +'<div class="card"><h2>'+t("openDebts")+"</h2>"+money(S.debts.reduce((n,d)=>n+d.amount,0))+"</div>"
  +'<div class="card"><h2>'+t("warnings")+"</h2>"+(warns.length?warns.map(w=>'<div class="warnbox">'+w+"</div>").join(""):'<p>'+t("noWarn")+"</p>")+"</div>"
  +'<div class="card"><h2>'+t("recent")+"</h2>"+S.entries.slice(0,5).map(entryRow).join("")+"</div>"}
@@ -419,7 +419,7 @@ function vBiz(){const list=S.entries.filter(x=>x.biz===curBiz);const s=sums(list
  return '<div class="chips">'+BIZ.map(b=>'<button class="chip '+(b===curBiz?"on":"")+'" onclick="curBiz=\''+b+'\';render()">'+bn(b)+"</button>").join("")+"</div>"
  +'<div class="card"><h2 class="clickable" onclick="openBiz(curBiz)">'+bn(curBiz)+' ›</h2><button class="btn sec" onclick="openBiz(curBiz)">🔎 '+vt("details")+'</button><div class="mut">'+t("example")+" · "+t("test")+"</div>"+money(s.p)+'<div class="mut">'+t("income")+": "+fcfa(s.i)+" · "+t("expense")+": "+fcfa(s.e)+"</div>"
  +'<div class="seg3" style="margin-top:12px"><button onclick="openInsights(\'inc\',curBiz)">⬆ '+t("income")+' ›</button><button onclick="openInsights(\'exp\',curBiz)">⬇ '+t("expense")+' ›</button><button onclick="openInsights(\'profit\',curBiz)">💰 '+t("profit")+' ›</button></div>'
- +'<h3 style="margin-top:14px">'+t("last7")+'</h3><div class="days">'+days.map(d=>{const ds=sums(list.filter(x=>x.date===d));return '<div class="day"><div class="cols"><div class="c" style="height:'+Math.max(2,ds.i/max*80)+'px"></div><div class="c e" style="height:'+Math.max(2,ds.e/max*80)+'px"></div></div>'+d.slice(8)+"."+d.slice(5,7)+".</div>"}).join("")+"</div></div>"
+ +'<h3 style="margin-top:14px">'+t("last7")+'</h3><div class="days">'+days.map(d=>{const ds=sums(list.filter(x=>x.date===d));return '<div class="day"><div class="cols"><div class="c" style="height:'+(ds.i/max*80)+'px"></div><div class="c e" style="height:'+(ds.e/max*80)+'px"></div></div>'+d.slice(8)+"."+d.slice(5,7)+".</div>"}).join("")+"</div></div>"
  +'<div class="card"><h2>'+t("entries")+"</h2>"+(list.length?list.map(entryRow).join(""):"—")+"</div>"}
 let form={type:"inc",cur:"fcfa",importRows:[]};
 function vAdd(){const mine=S.entries.filter(x=>x.mine&&x.date>=dstr(1));
@@ -521,9 +521,11 @@ function vTransfers(){return '<div class="card"><h2>'+t("transfers")+'</h2><div 
  +'<p class="big" id="trRec"></p><button class="btn" onclick="addTransfer()">'+t("addTransfer")+"</button></div>"}
 function updTransfer(){if(!document.getElementById("trEur"))return;const e=+document.getElementById("trEur").value||0,f=+document.getElementById("trFee").value||0;
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
-function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
+function addTransfer(){const eurV=+document.getElementById("trEur").value||0,feeV=+document.getElementById("trFee").value||0;
+ if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
+ S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.6.0";
+const APP_VERSION="2.6.1";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -934,6 +936,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.6.1",date:"2026-12-20",fr:"📊 Statistiques vérifiées et corrigées : les barres sont exactement proportionnelles (zéro = pas de barre), les catégories du rapport séparent recettes et dépenses, les dettes montrent séparément « on nous doit » et « nous devons », le stock montre le début (début + acheté − utilisé = reste) et le résultat de saison déduit le transport de la récolte.",
+  de:"📊 Statistiken geprüft und korrigiert: Balken sind exakt proportional (Null = kein Balken), die Bericht-Kategorien trennen Einnahmen und Ausgaben, Schulden zeigen getrennt „schuldet uns“ und „schulden wir“, das Lager zeigt den Anfang (Anfang + gekauft − verbraucht = Rest) und das Saison-Ergebnis zieht den Ernte-Transport ab.",
+  en:"📊 Statistics checked and corrected: bars are exactly proportional (zero = no bar), report categories separate income and expenses, debts show “owes us” and “we owe” separately, stock shows the start (start + bought − used = remaining) and the season result deducts harvest transport."},
  {v:"2.6.0",date:"2026-12-20",fr:"👆 Démo vraiment touchable : touchez les recettes/détails, la période semaine/mois/année ou presque n'importe quel bouton, carte, ligne ou champ — la carte démo explique tout de suite ce que c'est et ce qui se passerait en vrai. Les périodes changent pour de vrai dans la démo ; enregistrer, supprimer, appeler, partager ou choisir un fichier sont seulement expliqués, rien n'est enregistré. Démo en 16 étapes.",
   de:"👆 Demo wirklich antippbar: Tippe auf Einnahmen/Details, den Zeitraum Woche/Monat/Jahr oder fast jeden Knopf, jede Karte, Zeile oder jedes Feld – die Demo-Karte erklärt sofort, was es ist und was in echt passieren würde. Zeiträume schalten in der Demo wirklich um; Speichern, Löschen, Anrufen, Teilen oder Datei-Auswahl werden nur erklärt, nichts wird gespeichert. Demo jetzt 16 Schritte.",
   en:"👆 Demo you can really tap: tap income/details, the week/month/year period, or almost any button, card, row or field — the demo card immediately explains what it is and what would happen for real. Periods really switch in the demo; saving, deleting, calling, sharing or choosing a file are only explained, nothing is saved. Demo now 16 steps."},
@@ -1044,7 +1049,7 @@ function periodList(off){let list=S.entries.filter(x=>!insBiz||x.biz===insBiz);
 function typeTotal(list,type){const s=sums(list);return type==="inc"?s.i:type==="exp"?s.e:s.p}
 function groupRows(rows,total){const max=Math.max(...rows.map(r=>Math.abs(r.value)),1);
  return rows.map(r=>'<div class="row'+(r.onclick?' clickable" onclick="'+r.onclick:'')+'"><div style="flex:1"><b>'+esc(r.label)+(r.onclick?" ›":"")+'</b>'
- +'<div class="bar"><i class="'+(r.value<0?"negbar":"")+'" style="width:'+Math.round(Math.abs(r.value)/max*100)+'%"></i></div>'
+ +'<div class="bar"><i class="'+(r.value<0?"negbar":"")+'" style="width:'+(Math.abs(r.value)/max*100)+'%"></i></div>'
  +(r.sub?'<div class="mut">'+esc(r.sub)+"</div>":"")+'</div><div style="text-align:right"><b class="'+(r.value<0?"neg":"pos")+'">'+fcfa(r.value)+'</b>'
  +(total?'<div class="eur">'+Math.round(Math.abs(r.value)/Math.abs(total)*100)+" %</div>":"")+"</div></div>").join("")}
 function vInsights(){if(role!=="master")return '<div class="warnbox">'+t("workerInfo")+"</div>";
@@ -1079,7 +1084,7 @@ function vInsights(){if(role!=="master")return '<div class="warnbox">'+t("worker
    :'<div class="card"><h2>🏷️ '+wt("byCat")+"</h2>"+groupRows(catRows(insType),total)+"</div>")
  +'<div class="card"><h2>💳 '+wt("byPay")+"</h2>"+(payRows.length?groupRows(payRows,insType==="profit"?0:total):"—")+"</div>"
  +'<div class="card"><h2>📈 '+wt("perDay")+'</h2><div class="days">'
- +days.map((d,i)=>'<div class="day"><div class="cols"><div class="c'+(insType==="exp"||dayVals[i]<0?" e":"")+'" style="height:'+Math.max(2,Math.abs(dayVals[i])/dmax*80)+'px"></div></div>'
+ +days.map((d,i)=>'<div class="day"><div class="cols"><div class="c'+(insType==="exp"||dayVals[i]<0?" e":"")+'" style="height:'+(Math.abs(dayVals[i])/dmax*80)+'px"></div></div>'
   +(ndays<=7||i%5===0||i===ndays-1?d.slice(8)+"."+d.slice(5,7)+".":"")+"</div>").join("")+"</div></div>"
  +'<div class="card"><h2>🏆 '+wt("largest")+"</h2>"+(largest.length?largest.map(entryRow).join(""):"—")+"</div>"
  +'<div class="card"><h2>🧾 '+wt("allEntries")+" ("+all.length+")</h2>"+(all.length?all.map(entryRow).join(""):"—")+"</div>"}
@@ -1215,9 +1220,9 @@ window.addEventListener("resize",()=>{if(demo.on){const s=demoSteps()[demo.i];if
 
 /* ===== Elono Business 2.3.0: kohärente Beispiele + Kalender-Zeiträume ===== */
 const V23T={
-fr:{week:"Cette semaine",month:"Ce mois",year:"Cette année",prevWeek:"par rapport à la semaine passée (même nombre de jours)",prevMonth:"par rapport au mois passé (même nombre de jours)",prevYear:"par rapport à l'année passée (même période)",exampleData:"Exemple",reload:"🔄 Recharger les données d'exemple",reloadWarn:"Attention : toutes les données actuelles de cet appareil seront remplacées par le nouvel exemple. Continuer ?",perDay:"Par jour",perMonth:"Par mois",bestDay:"Meilleur jour",expected:"Attendu (clients × prix)",counted:"Caisse comptée",diff:"Différence",customers:"clients",toiletShort:"Toilettes",washShort:"Lavage",animalStats:"Statistique animaux",startCount:"Début de la période",bornBought:"Né / acheté",sold:"Vendu",died:"Mort",slaughtered:"Abattu",nowCount:"Maintenant",sickTreated:"Malades / traités",eggsTotal:"Œufs au total",salesRevenue:"Recettes de vente",events:"Événements",seasons:"Saisons : semis → récolte → vente",planted:"Semé",inputCost:"Coûts semis/engrais",harvest:"Récolte",revenue:"Recettes",seasonProfit:"Résultat de la saison (sans salaires)",debtOriginal:"Au début",paid:"Déjà payé",remaining:"Reste",due:"Échéance",overdue:"⚠️ en retard",payments:"Paiements partiels",inventory:"Stock : acheté − utilisé = reste",bought:"Acheté",used:"Utilisé",restock:"➕ Racheter 5",recurring:"🔁 Coûts récurrents",nextDue:"Prochaine échéance",purpose:"But",received:"Reçu",notProfit:"Pas un bénéfice",allEntriesPeriod:"Entrées de la période",cashAll:"Caisse espèces (toutes les entrées)",openNow:"ouvert maintenant",untilToday:"jusqu'à aujourd'hui",demoPeriod:"La semaine est dans le mois, le mois est dans l'année. Ici : semaine {week}, mois {month}, année {year} de recettes. Je change la période en haut.",demoHome:"Exemple {monthLabel} : {month} de recettes. Touchez les recettes pour les détails.",demoIncome:"Détails des recettes {monthLabel} : {month}. En bas, chaque affaire et chaque catégorie s'additionnent au même total.",demoBiz:"Une affaire en détail : semaine, mois et année sont écrits partout, avec les dates.",demoSanit:"Sanitaire {monthLabel} : {toilet} toilettes et {wash} lavages, ensemble {amount}. Le meilleur jour et la caisse sont aussi là.",demoAnimals:"Animaux {monthLabel} : début + né/acheté − vendu − mort = maintenant. Un cochon est malade, un décès est dans l'exemple. Je change la période.",demoEnd:"Fin de la démo. Tous les chiffres d'exemple vont ensemble : semaine, mois, année, animaux, dettes et stock."},
-de:{week:"Diese Woche",month:"Dieser Monat",year:"Dieses Jahr",prevWeek:"gegenüber Vorwoche (gleiche Tageszahl)",prevMonth:"gegenüber Vormonat (gleiche Tageszahl)",prevYear:"gegenüber Vorjahr (gleicher Zeitraum)",exampleData:"Beispiel",reload:"🔄 Beispieldaten neu laden",reloadWarn:"Achtung: Alle aktuellen Daten auf diesem Gerät werden durch das neue Beispiel ersetzt. Weiter?",perDay:"Je Tag",perMonth:"Je Monat",bestDay:"Bester Tag",expected:"Erwartet (Kunden × Preis)",counted:"Gezählte Kasse",diff:"Differenz",customers:"Kunden",toiletShort:"Toilette",washShort:"Waschen",animalStats:"Tier-Statistik",startCount:"Anfang des Zeitraums",bornBought:"Geboren / gekauft",sold:"Verkauft",died:"Gestorben",slaughtered:"Geschlachtet",nowCount:"Jetzt",sickTreated:"Krank / behandelt",eggsTotal:"Eier gesamt",salesRevenue:"Verkaufserlös",events:"Ereignisse",seasons:"Saisons: Saat → Ernte → Verkauf",planted:"Gesät",inputCost:"Kosten Saat/Dünger",harvest:"Ernte",revenue:"Erlös",seasonProfit:"Saison-Ergebnis (ohne Löhne)",debtOriginal:"Am Anfang",paid:"Schon gezahlt",remaining:"Rest",due:"Fällig",overdue:"⚠️ überfällig",payments:"Teilzahlungen",inventory:"Inventar: gekauft − verbraucht = Rest",bought:"Gekauft",used:"Verbraucht",restock:"➕ 5 nachkaufen",recurring:"🔁 Wiederkehrende Kosten",nextDue:"Nächste Fälligkeit",purpose:"Zweck",received:"Erhalten",notProfit:"Kein Gewinn",allEntriesPeriod:"Einträge im Zeitraum",cashAll:"Kasse Bar (alle Einträge)",openNow:"jetzt offen",untilToday:"bis heute",demoPeriod:"Die Woche steckt im Monat, der Monat im Jahr. Hier: Woche {week}, Monat {month}, Jahr {year} Einnahmen. Ich wechsle oben den Zeitraum.",demoHome:"Beispiel {monthLabel}: {month} Einnahmen. Tippe auf Einnahmen für Details.",demoIncome:"Einnahmen-Details {monthLabel}: {month}. Unten summieren sich Geschäfte und Kategorien auf dieselbe Zahl.",demoBiz:"Ein Geschäft im Detail: Woche, Monat und Jahr stehen überall dabei, mit Datum.",demoSanit:"Sanitär {monthLabel}: {toilet} Toilette und {wash} Waschen, zusammen {amount}. Bester Tag und Kasse stehen auch da.",demoAnimals:"Tiere {monthLabel}: Anfang + geboren/gekauft − verkauft − gestorben = jetzt. Ein Schwein ist krank, ein Todesfall ist im Beispiel. Ich wechsle den Zeitraum.",demoEnd:"Demo fertig. Alle Beispielzahlen passen zusammen: Woche, Monat, Jahr, Tiere, Schulden und Lager."},
-en:{week:"This week",month:"This month",year:"This year",prevWeek:"vs last week (same number of days)",prevMonth:"vs last month (same number of days)",prevYear:"vs last year (same period)",exampleData:"Example",reload:"🔄 Reload example data",reloadWarn:"Warning: all current data on this device will be replaced by the new example. Continue?",perDay:"Per day",perMonth:"Per month",bestDay:"Best day",expected:"Expected (customers × price)",counted:"Counted cash",diff:"Difference",customers:"customers",toiletShort:"Toilets",washShort:"Washing",animalStats:"Animal statistics",startCount:"Start of period",bornBought:"Born / bought",sold:"Sold",died:"Died",slaughtered:"Slaughtered",nowCount:"Now",sickTreated:"Sick / treated",eggsTotal:"Eggs total",salesRevenue:"Sales revenue",events:"Events",seasons:"Seasons: seed → harvest → sale",planted:"Planted",inputCost:"Seed/fertilizer cost",harvest:"Harvest",revenue:"Revenue",seasonProfit:"Season result (without wages)",debtOriginal:"At start",paid:"Already paid",remaining:"Remaining",due:"Due",overdue:"⚠️ overdue",payments:"Partial payments",inventory:"Inventory: bought − used = remaining",bought:"Bought",used:"Used",restock:"➕ Restock 5",recurring:"🔁 Recurring costs",nextDue:"Next due",purpose:"Purpose",received:"Received",notProfit:"Not profit",allEntriesPeriod:"Entries in period",cashAll:"Cash box (all entries)",openNow:"open now",untilToday:"until today",demoPeriod:"The week sits inside the month, the month inside the year. Here: week {week}, month {month}, year {year} income. I switch the period at the top.",demoHome:"Example {monthLabel}: {month} income. Tap income for details.",demoIncome:"Income details {monthLabel}: {month}. Below, businesses and categories add up to the same total.",demoBiz:"One business in detail: week, month and year are labelled everywhere, with dates.",demoSanit:"Sanitation {monthLabel}: {toilet} toilets and {wash} washing, together {amount}. Best day and cash are there too.",demoAnimals:"Animals {monthLabel}: start + born/bought − sold − died = now. One pig is sick, one death is in the example. I switch the period.",demoEnd:"Demo done. All example numbers fit together: week, month, year, animals, debts and stock."}};
+fr:{week:"Cette semaine",month:"Ce mois",year:"Cette année",prevWeek:"par rapport à la semaine passée (même nombre de jours)",prevMonth:"par rapport au mois passé (même nombre de jours)",prevYear:"par rapport à l'année passée (même période)",exampleData:"Exemple",reload:"🔄 Recharger les données d'exemple",reloadWarn:"Attention : toutes les données actuelles de cet appareil seront remplacées par le nouvel exemple. Continuer ?",perDay:"Par jour",perMonth:"Par mois",bestDay:"Meilleur jour",expected:"Attendu (clients × prix)",counted:"Caisse comptée",diff:"Différence",customers:"clients",toiletShort:"Toilettes",washShort:"Lavage",animalStats:"Statistique animaux",startCount:"Début de la période",bornBought:"Né / acheté",sold:"Vendu",died:"Mort",slaughtered:"Abattu",nowCount:"Maintenant",sickTreated:"Malades / traités",eggsTotal:"Œufs au total",salesRevenue:"Recettes de vente",events:"Événements",seasons:"Saisons : semis → récolte → vente",planted:"Semé",inputCost:"Coûts semis/engrais",harvest:"Récolte",revenue:"Recettes",seasonProfit:"Résultat de la saison (sans salaires)",debtOriginal:"Au début",paid:"Déjà payé",remaining:"Reste",due:"Échéance",overdue:"⚠️ en retard",payments:"Paiements partiels",inventory:"Stock : début + acheté − utilisé = reste",bought:"Acheté",used:"Utilisé",restock:"➕ Racheter 5",recurring:"🔁 Coûts récurrents",nextDue:"Prochaine échéance",purpose:"But",received:"Reçu",notProfit:"Pas un bénéfice",allEntriesPeriod:"Entrées de la période",cashAll:"Caisse espèces (toutes les entrées)",openNow:"ouvert maintenant",untilToday:"jusqu'à aujourd'hui",demoPeriod:"La semaine est dans le mois, le mois est dans l'année. Ici : semaine {week}, mois {month}, année {year} de recettes. Je change la période en haut.",demoHome:"Exemple {monthLabel} : {month} de recettes. Touchez les recettes pour les détails.",demoIncome:"Détails des recettes {monthLabel} : {month}. En bas, chaque affaire et chaque catégorie s'additionnent au même total.",demoBiz:"Une affaire en détail : semaine, mois et année sont écrits partout, avec les dates.",demoSanit:"Sanitaire {monthLabel} : {toilet} toilettes et {wash} lavages, ensemble {amount}. Le meilleur jour et la caisse sont aussi là.",demoAnimals:"Animaux {monthLabel} : début + né/acheté − vendu − mort = maintenant. Un cochon est malade, un décès est dans l'exemple. Je change la période.",demoEnd:"Fin de la démo. Tous les chiffres d'exemple vont ensemble : semaine, mois, année, animaux, dettes et stock."},
+de:{week:"Diese Woche",month:"Dieser Monat",year:"Dieses Jahr",prevWeek:"gegenüber Vorwoche (gleiche Tageszahl)",prevMonth:"gegenüber Vormonat (gleiche Tageszahl)",prevYear:"gegenüber Vorjahr (gleicher Zeitraum)",exampleData:"Beispiel",reload:"🔄 Beispieldaten neu laden",reloadWarn:"Achtung: Alle aktuellen Daten auf diesem Gerät werden durch das neue Beispiel ersetzt. Weiter?",perDay:"Je Tag",perMonth:"Je Monat",bestDay:"Bester Tag",expected:"Erwartet (Kunden × Preis)",counted:"Gezählte Kasse",diff:"Differenz",customers:"Kunden",toiletShort:"Toilette",washShort:"Waschen",animalStats:"Tier-Statistik",startCount:"Anfang des Zeitraums",bornBought:"Geboren / gekauft",sold:"Verkauft",died:"Gestorben",slaughtered:"Geschlachtet",nowCount:"Jetzt",sickTreated:"Krank / behandelt",eggsTotal:"Eier gesamt",salesRevenue:"Verkaufserlös",events:"Ereignisse",seasons:"Saisons: Saat → Ernte → Verkauf",planted:"Gesät",inputCost:"Kosten Saat/Dünger",harvest:"Ernte",revenue:"Erlös",seasonProfit:"Saison-Ergebnis (ohne Löhne)",debtOriginal:"Am Anfang",paid:"Schon gezahlt",remaining:"Rest",due:"Fällig",overdue:"⚠️ überfällig",payments:"Teilzahlungen",inventory:"Inventar: Anfang + gekauft − verbraucht = Rest",bought:"Gekauft",used:"Verbraucht",restock:"➕ 5 nachkaufen",recurring:"🔁 Wiederkehrende Kosten",nextDue:"Nächste Fälligkeit",purpose:"Zweck",received:"Erhalten",notProfit:"Kein Gewinn",allEntriesPeriod:"Einträge im Zeitraum",cashAll:"Kasse Bar (alle Einträge)",openNow:"jetzt offen",untilToday:"bis heute",demoPeriod:"Die Woche steckt im Monat, der Monat im Jahr. Hier: Woche {week}, Monat {month}, Jahr {year} Einnahmen. Ich wechsle oben den Zeitraum.",demoHome:"Beispiel {monthLabel}: {month} Einnahmen. Tippe auf Einnahmen für Details.",demoIncome:"Einnahmen-Details {monthLabel}: {month}. Unten summieren sich Geschäfte und Kategorien auf dieselbe Zahl.",demoBiz:"Ein Geschäft im Detail: Woche, Monat und Jahr stehen überall dabei, mit Datum.",demoSanit:"Sanitär {monthLabel}: {toilet} Toilette und {wash} Waschen, zusammen {amount}. Bester Tag und Kasse stehen auch da.",demoAnimals:"Tiere {monthLabel}: Anfang + geboren/gekauft − verkauft − gestorben = jetzt. Ein Schwein ist krank, ein Todesfall ist im Beispiel. Ich wechsle den Zeitraum.",demoEnd:"Demo fertig. Alle Beispielzahlen passen zusammen: Woche, Monat, Jahr, Tiere, Schulden und Lager."},
+en:{week:"This week",month:"This month",year:"This year",prevWeek:"vs last week (same number of days)",prevMonth:"vs last month (same number of days)",prevYear:"vs last year (same period)",exampleData:"Example",reload:"🔄 Reload example data",reloadWarn:"Warning: all current data on this device will be replaced by the new example. Continue?",perDay:"Per day",perMonth:"Per month",bestDay:"Best day",expected:"Expected (customers × price)",counted:"Counted cash",diff:"Difference",customers:"customers",toiletShort:"Toilets",washShort:"Washing",animalStats:"Animal statistics",startCount:"Start of period",bornBought:"Born / bought",sold:"Sold",died:"Died",slaughtered:"Slaughtered",nowCount:"Now",sickTreated:"Sick / treated",eggsTotal:"Eggs total",salesRevenue:"Sales revenue",events:"Events",seasons:"Seasons: seed → harvest → sale",planted:"Planted",inputCost:"Seed/fertilizer cost",harvest:"Harvest",revenue:"Revenue",seasonProfit:"Season result (without wages)",debtOriginal:"At start",paid:"Already paid",remaining:"Remaining",due:"Due",overdue:"⚠️ overdue",payments:"Partial payments",inventory:"Inventory: start + bought − used = remaining",bought:"Bought",used:"Used",restock:"➕ Restock 5",recurring:"🔁 Recurring costs",nextDue:"Next due",purpose:"Purpose",received:"Received",notProfit:"Not profit",allEntriesPeriod:"Entries in period",cashAll:"Cash box (all entries)",openNow:"open now",untilToday:"until today",demoPeriod:"The week sits inside the month, the month inside the year. Here: week {week}, month {month}, year {year} income. I switch the period at the top.",demoHome:"Example {monthLabel}: {month} income. Tap income for details.",demoIncome:"Income details {monthLabel}: {month}. Below, businesses and categories add up to the same total.",demoBiz:"One business in detail: week, month and year are labelled everywhere, with dates.",demoSanit:"Sanitation {monthLabel}: {toilet} toilets and {wash} washing, together {amount}. Best day and cash are there too.",demoAnimals:"Animals {monthLabel}: start + born/bought − sold − died = now. One pig is sick, one death is in the example. I switch the period.",demoEnd:"Demo done. All example numbers fit together: week, month, year, animals, debts and stock."}};
 function pt(k){return (V23T[lang||"fr"]||V23T.fr)[k]||k}
 let homePeriod="month",sanitPeriod="month",animalPeriod="month";
 const MONTHS={fr:["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."],de:["Jan.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sept.","Okt.","Nov.","Dez."],en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};
@@ -1249,7 +1254,8 @@ function compareHTML(kind,current,biz,type){
  const ps=sums(prevList),prev=type==="inc"?ps.i:type==="exp"?ps.e:ps.p;
  if(prev===0&&current===0)return"";
  const d=current-prev,label=kind==="week"?pt("prevWeek"):kind==="year"?pt("prevYear"):pt("prevMonth");
- return '<div class="mut">'+(d>=0?"▲ +":"▼ −")+fcfa(Math.abs(d))+(prev!==0?" ("+(d>=0?"+":"−")+Math.abs(Math.round(d/Math.abs(prev)*100))+" %)":"")+" "+label+"</div>";
+ const pct=prev!==0?Math.round(d/Math.abs(prev)*100):0;
+ return '<div class="mut">'+(d>=0?"▲ +":"▼ −")+fcfa(Math.abs(d))+(prev!==0&&pct!==0?" ("+(pct>0?"+":"−")+Math.abs(pct)+" %)":"")+" "+label+"</div>";
 }
 function periodSwitch(current,fn,id){
  return '<div class="seg3" id="'+id+'" style="margin:10px 0">'+["week","month","year"].map(k=>'<button id="'+id+"-"+k+'" class="'+(current===k?"on":"")+'" onclick="'+fn+"('"+k+'\')">'+pt(k)+"</button>").join("")+"</div>"
@@ -1293,7 +1299,7 @@ function vHome(){
  +'<div class="grid2"><div class="card clickcard" id="cardIncome" onclick="openInsights(\'inc\')"><h3 class="pos">⬆ '+t("income")+" · "+pt(homePeriod)+"</h3>"+money(a.i)+compareHTML(homePeriod,a.i,null,"inc")+'<div class="detailhint">'+wt("detailsTap")+'</div></div>'
  +'<div class="card clickcard" id="cardExpense" onclick="openInsights(\'exp\')"><h3 class="neg">⬇ '+t("expense")+" · "+pt(homePeriod)+"</h3>"+money(a.e)+compareHTML(homePeriod,a.e,null,"exp")+'<div class="detailhint">'+wt("detailsTap")+"</div></div></div>"
  +'<div class="card" style="margin-top:14px"><h2>'+t("perBiz")+" · "+periodLabel(homePeriod,range)+"</h2>"+BIZ.map(b=>{const s=sums(list.filter(x=>x.biz===b));
-   return '<div class="row clickable" onclick="openBiz(\''+b+'\')"><div style="flex:1"><b>'+bn(b)+' ›</b><div class="bar"><i class="'+(s.p<0?"negbar":"")+'" style="width:'+Math.round(Math.abs(s.p)/maxP*100)+'%"></i></div><div class="mut">'+t("income")+" "+fcfa(s.i)+" · "+t("expense")+" "+fcfa(s.e)+'</div></div><div style="text-align:right"><b class="'+(s.p>=0?"pos":"neg")+'">'+fcfa(s.p)+'</b><div class="eur">'+eur(s.p)+"</div></div></div>"}).join("")+"</div>"
+   return '<div class="row clickable" onclick="openBiz(\''+b+'\')"><div style="flex:1"><b>'+bn(b)+' ›</b><div class="bar"><i class="'+(s.p<0?"negbar":"")+'" style="width:'+(Math.abs(s.p)/maxP*100)+'%"></i></div><div class="mut">'+t("income")+" "+fcfa(s.i)+" · "+t("expense")+" "+fcfa(s.e)+'</div></div><div style="text-align:right"><b class="'+(s.p>=0?"pos":"neg")+'">'+fcfa(s.p)+'</b><div class="eur">'+eur(s.p)+"</div></div></div>"}).join("")+"</div>"
  +'<div class="card"><h2>'+t("openDebts")+" · "+pt("openNow")+"</h2>"+money((S.debts||[]).reduce((n,d)=>n+d.amount,0))+"</div>"
  +recurringHTML()
  +'<div class="card"><h2>'+t("warnings")+"</h2>"+(warns.length?warns.map(w=>'<div class="warnbox">'+w+"</div>").join(""):"<p>"+t("noWarn")+"</p>")+"</div>"
@@ -1312,7 +1318,7 @@ function periodBuckets(kind,list,type){
 }
 function barsHTML(buckets,negative){
  const max=Math.max(...buckets.map(b=>Math.abs(b.value)),1);
- return '<div class="days">'+buckets.map((b,i)=>'<div class="day"><div class="cols"><div class="c'+(negative||b.value<0?" e":"")+'" style="height:'+Math.max(2,Math.abs(b.value)/max*80)+'px"></div></div>'
+ return '<div class="days">'+buckets.map((b,i)=>'<div class="day"><div class="cols"><div class="c'+(negative||b.value<0?" e":"")+'" style="height:'+(Math.abs(b.value)/max*80)+'px"></div></div>'
   +(buckets.length<=12||i%5===0||i===buckets.length-1?esc(b.label):"")+"</div>").join("")+"</div>";
 }
 function vBiz(){
@@ -1325,7 +1331,7 @@ function vBiz(){
  +'<div class="mut">'+t("income")+": "+fcfa(s.i)+" · "+t("expense")+": "+fcfa(s.e)+"</div>"+compareHTML(homePeriod,s.p,curBiz,"profit")
  +'<div class="seg3" style="margin-top:12px"><button onclick="openInsights(\'inc\',curBiz)">⬆ '+t("income")+' ›</button><button onclick="openInsights(\'exp\',curBiz)">⬇ '+t("expense")+' ›</button><button onclick="openInsights(\'profit\',curBiz)">💰 '+t("profit")+" ›</button></div>"
  +"<h3 style=\"margin-top:14px\">"+(homePeriod==="year"?pt("perMonth"):pt("perDay"))+" · "+periodLabel(homePeriod,range)+'</h3><div class="days">'
- +incB.map((b,i)=>'<div class="day"><div class="cols"><div class="c" style="height:'+Math.max(2,b.value/max*80)+'px"></div><div class="c e" style="height:'+Math.max(2,expB[i].value/max*80)+'px"></div></div>'
+ +incB.map((b,i)=>'<div class="day"><div class="cols"><div class="c" style="height:'+(b.value/max*80)+'px"></div><div class="c e" style="height:'+(expB[i].value/max*80)+'px"></div></div>'
   +(incB.length<=12||i%5===0||i===incB.length-1?esc(b.label):"")+"</div>").join("")+"</div></div>"
  +'<div class="card"><h2>'+pt("allEntriesPeriod")+" · "+periodLabel(homePeriod,range)+" ("+list.length+")</h2>"+(list.length?list.slice().sort((a,b)=>b.date<a.date?-1:1).map(entryRow).join(""):"—")+"</div>";
 }
@@ -1392,11 +1398,13 @@ function seasonHTML(){
  if(!S.seasons||!S.seasons.length)return"";
  return '<div class="card" id="seasonCard"><h2>🌱 '+pt("seasons")+"</h2>"+S.seasons.map(s=>{
   const kg=s.harvests.reduce((n,h)=>n+h.kg,0),rev=s.harvests.reduce((n,h)=>n+h.revenue,0);
+  const transport=(S.entries||[]).filter(x=>x.biz===s.biz&&x.type==="exp"&&x.cat==="transport"&&s.harvests.some(h=>h.date===x.date)).reduce((n,x)=>n+x.amount,0);
   return '<h3>'+bn(s.biz)+" · "+esc(s.crop)+"</h3>"
   +'<div class="row"><span>'+pt("planted")+'</span><b>'+fmtDate(s.plantDate)+"</b></div>"
   +'<div class="row"><span>'+pt("inputCost")+'</span><b>'+fcfa(s.inputCost)+"</b></div>"
   +s.harvests.map(h=>'<div class="row"><span>'+pt("harvest")+" "+fmtDate(h.date)+'</span><b>'+h.kg+" kg × "+h.price+" = "+fcfa(h.revenue)+"</b></div>").join("")
-  +'<div class="row"><span><b>'+pt("seasonProfit")+'</b></span><b class="'+(rev-s.inputCost>=0?"pos":"neg")+'">'+fcfa(rev-s.inputCost)+"</b></div>"
+  +(transport?'<div class="row"><span>'+t("cats").transport+'</span><b>'+fcfa(transport)+"</b></div>":"")
+  +'<div class="row"><span><b>'+pt("seasonProfit")+'</b></span><b class="'+(rev-s.inputCost-transport>=0?"pos":"neg")+'">'+fcfa(rev-s.inputCost-transport)+"</b></div>"
   +'<div class="mut">'+pt("harvest")+": "+kg+" kg · "+pt("revenue")+": "+fcfa(rev)+"</div>";
  }).join("")+"</div>";
 }
@@ -1460,6 +1468,11 @@ function saveSanit(){
  S.sanitDays.sort((a,b)=>a.date<b.date?-1:1);
  save();toast(t("saved"));render();
 }
+function debtSplit(list){const open=(list||[]).filter(d=>d.amount>0);
+ return{us:open.filter(d=>d.dir==="us").reduce((n,d)=>n+d.amount,0),we:open.filter(d=>d.dir!=="us").reduce((n,d)=>n+d.amount,0)}}
+function debtSplitHTML(list){const s=debtSplit(list);
+ return '<div class="row"><span>⬇️ '+t("owesUs")+'</span><span style="text-align:right"><b>'+fcfa(s.us)+'</b><div class="eur">'+eur(s.us)+"</div></span></div>"
+ +'<div class="row"><span>⬆️ '+t("weOwe")+'</span><span style="text-align:right"><b>'+fcfa(s.we)+'</b><div class="eur">'+eur(s.we)+"</div></span></div>"}
 function vDebts(){
  return '<div class="card"><h2>💳 '+t("debts")+" · "+pt("openNow")+"</h2>"+S.debts.map(d=>{
   const paid=(d.payments||[]).reduce((n,p)=>n+p.amount,0),original=d.original||paid+d.amount;
@@ -1472,7 +1485,7 @@ function vDebts(){
  }).join("")+"</div>"
  +'<div class="card"><h2>📦 '+t("stock")+" · "+pt("inventory")+"</h2>"+S.stock.map(k=>
   '<div style="border-bottom:1px solid var(--line);padding:10px 0"><div class="row"><div><b>'+esc(k.name)+"</b>"+(k.qty<k.min?'<div class="neg"><b>'+t("low")+"</b></div>":"")
-  +'<div class="mut">'+bn(k.biz||"vieh")+" · "+pt("bought")+": "+(k.bought||0)+" · "+pt("used")+": "+(k.used||0)+"</div></div>"
+  +'<div class="mut">'+bn(k.biz||"vieh")+" · "+pt("startCount")+": "+(k.initial||0)+" · "+pt("bought")+": "+(k.bought||0)+" · "+pt("used")+": "+(k.used||0)+"</div></div>"
   +'<div><button class="sbtn" onclick="stockAct(\''+k.id+'\',-1)">−</button> <b style="font-size:22px">'+k.qty+'</b> <button class="sbtn" onclick="stockAct(\''+k.id+'\',1)">+</button></div></div>'
   +'<button class="sbtn" onclick="restockStock(\''+k.id+'\')">'+pt("restock")+"</button></div>").join("")+"</div>";
 }
@@ -1522,7 +1535,7 @@ function vDetail(){
  +'<div class="row"><span>'+pt("cashAll")+"</span><b>"+fcfa(cash)+"</b></div>"
  +'<div class="row"><span>⬆ '+vt("strongInc")+" · "+pt("month")+"</span><b>"+(ci?t("cats")[ci[0]]+" · "+fcfa(ci[1]):"—")+"</b></div>"
  +'<div class="row"><span>⬇ '+vt("bigExp")+" · "+pt("month")+"</span><b>"+(ce?t("cats")[ce[0]]+" · "+fcfa(ce[1]):"—")+"</b></div>"
- +'<div class="row"><span>💳 '+t("openDebts")+" · "+pt("openNow")+"</span><b>"+fcfa(debts.reduce((n,d)=>n+d.amount,0))+"</b></div>"
+ +'<div class="row"><span>💳 '+t("openDebts")+" · "+pt("openNow")+"</span><b>⬇️ "+fcfa(debtSplit(debts).us)+" · ⬆️ "+fcfa(debtSplit(debts).we)+"</b></div>"
  +'<div class="row"><span>📋 '+vt("openTasks")+'</span><b class="clickable" onclick="go(\'plans\')">'+tasks.length+" ›</b></div>"+extra+"</div>"
  +(b==="land1"||b==="land2"?seasonHTML():"")
  +'<div class="card"><h2>'+pt("allEntriesPeriod")+" · "+periodLabel("month")+"</h2>"+(monthList.length?monthList.slice().sort((a,b2)=>b2.date<a.date?-1:1).map(entryRow).join(""):"—")+"</div>"
@@ -1768,9 +1781,9 @@ function vHome(){
  +'<div class="grid2"><div class="card clickcard" id="cardIncome" onclick="openInsights(\'inc\')"><h3 class="pos">⬆ '+t("income")+" · "+pt(homePeriod)+"</h3>"+money(a.i)+compareHTML(homePeriod,a.i,null,"inc")+'<div class="detailhint">'+wt("detailsTap")+'</div></div>'
  +'<div class="card clickcard" id="cardExpense" onclick="openInsights(\'exp\')"><h3 class="neg">⬇ '+t("expense")+" · "+pt(homePeriod)+"</h3>"+money(a.e)+compareHTML(homePeriod,a.e,null,"exp")+'<div class="detailhint">'+wt("detailsTap")+"</div></div></div>"
  +'<div class="card" style="margin-top:14px"><h2>'+t("perBiz")+" · "+periodLabel(homePeriod,range)+"</h2>"+BIZ.map(b=>{const s=sums(list.filter(x=>x.biz===b));
-   return '<div class="row clickable" onclick="openBiz(\''+b+'\')"><div style="flex:1"><b>'+bn(b)+' ›</b><div class="bar"><i class="'+(s.p<0?"negbar":"")+'" style="width:'+Math.round(Math.abs(s.p)/maxP*100)+'%"></i></div><div class="mut">'+t("income")+" "+fcfa(s.i)+" · "+t("expense")+" "+fcfa(s.e)+'</div></div><div style="text-align:right"><b class="'+(s.p>=0?"pos":"neg")+'">'+fcfa(s.p)+'</b><div class="eur">'+eur(s.p)+"</div></div></div>"}).join("")+"</div>"
+   return '<div class="row clickable" onclick="openBiz(\''+b+'\')"><div style="flex:1"><b>'+bn(b)+' ›</b><div class="bar"><i class="'+(s.p<0?"negbar":"")+'" style="width:'+(Math.abs(s.p)/maxP*100)+'%"></i></div><div class="mut">'+t("income")+" "+fcfa(s.i)+" · "+t("expense")+" "+fcfa(s.e)+'</div></div><div style="text-align:right"><b class="'+(s.p>=0?"pos":"neg")+'">'+fcfa(s.p)+'</b><div class="eur">'+eur(s.p)+"</div></div></div>"}).join("")+"</div>"
  +'<button class="btn sec" id="reportBtnHome" onclick="openReport()">'+at("report")+"</button><div style=\"height:14px\"></div>"
- +'<div class="card"><h2>'+t("openDebts")+" · "+pt("openNow")+"</h2>"+money((S.debts||[]).reduce((n,d)=>n+d.amount,0))+"</div>"
+ +'<div class="card"><h2>'+t("openDebts")+" · "+pt("openNow")+"</h2>"+debtSplitHTML(S.debts)+"</div>"
  +recurringHTML()
  +'<div class="card"><h2>'+t("recent")+"</h2>"+(recent.length?recent.map(entryRow).join(""):emptyHTML(at("emptyEntries")))+"</div>";
 }
@@ -1806,9 +1819,9 @@ function buildReport(off){
  const eggs=(S.eggRecords||[]).filter(x=>x.date>=r.startISO&&x.date<=r.endISO).reduce((n,x)=>n+x.qty,0);
  L.push(at("repAnimals")+": 🐷 "+S.animals.pigs.count+" ("+at("now")+", 🤒 "+S.animals.pigs.sick+" "+at("sickWord")+") · 🐔 "
   +S.animals.chickens.count+" ("+at("now")+", 🤒 "+S.animals.chickens.sick+" "+at("sickWord")+") · "+ev.length+" "+at("eventsWord")+" · 🥚 "+eggs+" "+at("eggsWord"));
- const debts=(S.debts||[]).filter(d=>d.amount>0);
- L.push("");L.push(at("repDebts")+": "+fcfa(debts.reduce((n,d)=>n+d.amount,0)));
- if(debts.length)debts.forEach(d=>L.push("• "+d.who+": "+fcfa(d.amount)+(d.due?" ("+pt("due")+" "+fmtDate(d.due)+")":"")));
+ const debts=(S.debts||[]).filter(d=>d.amount>0),dSplit=debtSplit(debts);
+ L.push("");L.push(at("repDebts")+": ⬇️ "+t("owesUs")+" "+fcfa(dSplit.us)+" · ⬆️ "+t("weOwe")+" "+fcfa(dSplit.we));
+ if(debts.length)debts.forEach(d=>L.push("• "+(d.dir==="us"?"⬇️ ":"⬆️ ")+d.who+": "+fcfa(d.amount)+(d.due?" ("+pt("due")+" "+fmtDate(d.due)+")":"")));
  else L.push(at("repNone"));
  const tasks=(S.tasks||[]).filter(p=>p.st!==0)
   .sort((x,y)=>(x.due||"9999")<(y.due||"9999")?-1:1).slice(0,5);
@@ -2034,7 +2047,7 @@ function vDebts(){
  +'<div class="card"><h2>📦 '+t("stock")+" · "+pt("inventory")+"</h2>"
  +((S.stock||[]).length?S.stock.map(k=>
   '<div style="border-bottom:1px solid var(--line);padding:10px 0"><div class="row"><div><b>'+esc(k.name)+"</b>"+(k.qty<k.min?'<div class="neg"><b>'+t("low")+"</b></div>":"")
-  +'<div class="mut">'+bn(k.biz||"vieh")+" · "+pt("bought")+": "+(k.bought||0)+" · "+pt("used")+": "+(k.used||0)+"</div></div>"
+  +'<div class="mut">'+bn(k.biz||"vieh")+" · "+pt("startCount")+": "+(k.initial||0)+" · "+pt("bought")+": "+(k.bought||0)+" · "+pt("used")+": "+(k.used||0)+"</div></div>"
   +'<div><button class="sbtn" onclick="stockAct(\''+k.id+'\',-1)">−</button> <b style="font-size:22px">'+k.qty+'</b> <button class="sbtn" onclick="stockAct(\''+k.id+'\',1)">+</button></div></div>'
   +'<button class="sbtn" onclick="restockStock(\''+k.id+'\')">'+pt("restock")+"</button> "
   +delBtn("stock",k.id,at("delStock"))+"</div>").join(""):emptyHTML(at("emptyStock")))+"</div>";
@@ -2106,6 +2119,9 @@ de:{title:"✨ Das ist neu in Version {v}",demo:"▶ Demo ansehen",ok:"✅ Verst
 en:{title:"✨ What's new in version {v}",demo:"▶ Watch the demo",ok:"✅ Got it",open:"✨ What's new",openHint:"Read the new things from the last updates again.",version:"Version",demoStep:"After every update, this “✨ What's new” card shows the new things once. Here under “More” you can reopen it anytime."}};
 function nt(k){return (V241T[lang||"fr"]||V241T.fr)[k]||k}
 const WHATS_NEW=[
+ {v:"2.6.1",items:[
+  {icon:"📊",audience:"all",fr:"Chiffres corrigés : les barres sont exactement proportionnelles — zéro ne montre plus de petite barre.",de:"Zahlen korrigiert: Die Balken sind jetzt exakt proportional – bei null gibt es keinen kleinen Balken mehr.",en:"Numbers corrected: bars are now exactly proportional — zero no longer shows a small bar."},
+  {icon:"💸",audience:"all",fr:"Dettes plus claires : « on nous doit » et « nous devons » sont séparés, aussi dans le rapport. Les catégories du rapport séparent recettes et dépenses.",de:"Schulden klarer: „Schuldet uns“ und „schulden wir“ stehen getrennt, auch im Bericht. Die Bericht-Kategorien trennen Einnahmen und Ausgaben.",en:"Debts clearer: “owes us” and “we owe” are separate, also in the report. Report categories separate income and expenses."}]},
  {v:"2.6.0",items:[
   {icon:"👆",audience:"all",fr:"Nouveau dans la démo : touchez les recettes, la période ou presque tout — une explication vient tout de suite. Rien n'est enregistré.",de:"Neu in der Demo: Tippe auf Einnahmen, den Zeitraum oder fast alles andere – sofort kommt eine Erklärung. Nichts wird gespeichert.",en:"New in the demo: tap income, the period or almost anything else — an explanation appears right away. Nothing is saved."},
   {icon:"📅",audience:"all",fr:"Dans la démo, semaine / mois / année changent vraiment les chiffres, pour bien voir la différence.",de:"In der Demo schalten Woche / Monat / Jahr die Zahlen wirklich um, damit du den Unterschied siehst.",en:"In the demo, week / month / year really switch the numbers so you can see the difference."}]},
@@ -2473,9 +2489,10 @@ searchAll=function(q){applyExampleLanguage();const groups=searchAll25Base(q);if(
 const buildReport25Base=buildReport;
 buildReport=function(off){applyExampleLanguage();let text=buildReport25Base(off);
  const r=monthRangeOff(off),list=entriesIn(r);const totals={};
- list.forEach(x=>{const k=x.subcat||x.cat;totals[k]=(totals[k]||0)+x.amount});
- const rows=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,10)
-  .map(([k,v])=>"• "+(SUBCAT_BY_KEY[k]?subcatLabel(k):catLabel(k))+": "+fcfa(v));
+ list.forEach(x=>{const k=x.type+"|"+(x.subcat||x.cat);totals[k]=(totals[k]||0)+x.amount});
+ const rows=Object.entries(totals).sort((a,b)=>b[1]-a[1])
+  .map(([k,v])=>{const type=k.split("|")[0],key=k.slice(type.length+1);
+   return "• "+(type==="inc"?"⬆ ":"⬇ ")+(SUBCAT_BY_KEY[key]?subcatLabel(key):catLabel(key))+": "+fcfa(v)});
  if(rows.length){const block="\n"+lt("categories")+":\n"+rows.join("\n")+"\n";
   const marker="\n"+at("repSanit")+":";
   text=text.includes(marker)?text.replace(marker,block+marker):text+"\n"+block}
