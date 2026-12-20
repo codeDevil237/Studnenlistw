@@ -55,7 +55,7 @@
 </head>
 <body>
 <main>
-  <h1>👑 Lernkarten 🐍 <span class="small">v1.10.1</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
+  <h1>👑 Lernkarten 🐍 <span class="small">v1.10.2</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
 
   <section class="view" id="view-lernen">
     <div id="score"></div>
@@ -111,8 +111,9 @@
       <p class="hint" id="catStatus"></p>
       <input id="cardSearch" placeholder="🔍 Karte suchen …" style="margin:8px 0">
       <div id="cardList"></div>
-      <details><summary>📜 Version &amp; Verlauf (v1.10.1)</summary>
-        <p class="hint">1.10.1 – Intro bleibt nicht mehr hängen: Sperrschicht, ✕-Schließen, Karte immer sichtbar<br>
+      <details><summary>📜 Version &amp; Verlauf (v1.10.2)</summary>
+        <p class="hint">1.10.2 – Statistik-Check: Combo/Comeback ohne Doppelzählung, Balken exakt, Punkte nach Rückgängig/Sicherung gespeichert, „jetzt fällig“ ehrlich beschriftet<br>
+        1.10.1 – Intro bleibt nicht mehr hängen: Sperrschicht, ✕-Schließen, Karte immer sichtbar<br>
         1.10.0 – „Das ist neu“-Fenster nach Updates, neue Funktionen im Intro<br>
         1.9.0 – 📷 Foto machen: Kamera direkt aus der App öffnen<br>
         1.8.1 – Rückgängig-Knopf auch nach dem Umdrehen sichtbar<br>
@@ -153,11 +154,11 @@
 </div>
 <div id="whatsNew" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:25;align-items:center;justify-content:center;padding:16px">
   <div class="card" style="max-width:440px;width:100%">
-    <h2>✨ Das ist neu in v1.10.0</h2>
-    <p>📷 <strong>Foto machen:</strong> Kamera direkt aus der App öffnen.<br>
-    💾 <strong>Sicherung:</strong> Karten und Punkte als Datei speichern und wieder einspielen.<br>
-    🔍 <strong>Suche</strong> in „Meine Karten“ und ↩ <strong>Bewertung rückgängig</strong>.<br>
-    🔄 <strong>Update-Zwang:</strong> Alte Links landen immer auf der neuesten Version.</p>
+    <h2>✨ Das ist neu in v1.10.2</h2>
+    <p>🧮 <strong>Statistik-Check:</strong> Alle Zahlen nachgerechnet und korrigiert.<br>
+    ⚡ Combo- und Comeback-Bonus gibt es nur noch für die erste Wertung einer Karte am Tag – keine Doppelzählung mehr.<br>
+    📊 Fortschrittsbalken sind jetzt exakt proportional, ↩ Rückgängig und 📂 Sicherung speichern die Punkte auch wirklich.<br>
+    🔴 heißt jetzt ehrlich „jetzt fällig“.</p>
     <div class="row">
       <button id="wnIntro" class="primary">❓ Im Intro ansehen</button>
       <button id="wnOk">Verstanden ✔</button>
@@ -235,7 +236,7 @@ function classify(word,explain=""){
 }
 function resolveCategory(word,explain=""){
   const custom=($("catCustom")?.value||"").trim();
-  if(custom)return custom[0].toUpperCase()+custom.slice(1);
+  if(custom&&custom.toLowerCase()!=="alle")return custom[0].toUpperCase()+custom.slice(1);
   const mode=$("catMode")?.value||"auto-ask";
   if(mode!=="auto"&&mode!=="auto-ask")return mode;
   const guess=classify(word,explain);
@@ -271,7 +272,7 @@ function allCategories(){
   return [...new Set([...BASE_CATS,...cards.map(c=>c.category).filter(Boolean)])];
 }
 function renderCatFilter(){
-  const cats=["Alle",...allCategories().filter(cat=>cards.some(c=>(c.category||"Unsortiert")===cat))];
+  const cats=[...new Set(["Alle",...allCategories().filter(cat=>cards.some(c=>(c.category||"Unsortiert")===cat))])];
   if(!cats.includes(activeCat))activeCat="Alle";
   $("catFilter").innerHTML=cats.map(cat=>{
     const n=cat==="Alle"?cards.length:cards.filter(c=>(c.category||"Unsortiert")===cat).length;
@@ -290,12 +291,13 @@ let stats=Object.assign({points:0,combo:0,bestCombo:0,reviews:0,lastDay:"",strea
 let lastAward="";
 const saveStats=()=>localStorage.setItem("lernkarten-stats",JSON.stringify(stats));
 const dayKey=(d=new Date())=>d.toLocaleDateString("en-CA");
+const dayKeyOffset=n=>{const d=new Date();d.setDate(d.getDate()-n);return dayKey(d);};
 const weekKey=()=>{const d=new Date();const monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));return dayKey(monday);};
 const LEVELS=[[0,"Rauch-Azubi"],[100,"Knochenjäger"],[300,"Schlangenflüsterer"],[700,"Schattenpfleger"],[1500,"Träger der Knochenkrone"],[3000,"Schattenlegende"]];
 function levelInfo(){
   let cur=LEVELS[0],next=null;
   for(const l of LEVELS){if(stats.points>=l[0])cur=l;else{next=l;break;}}
-  const pct=next?Math.min(100,Math.round((stats.points-cur[0])/(next[0]-cur[0])*100)):100;
+  const pct=next?Math.max(0,Math.min(100,(stats.points-cur[0])/(next[0]-cur[0])*100)):100;
   return {name:cur[1],next,pct};
 }
 function awardPoints(card,rating){
@@ -303,7 +305,7 @@ function awardPoints(card,rating){
   if(stats.today!==today){stats.today=today;stats.todayCount=0;}
   // Lernserie: ein Ruhetag pro Woche rettet die Serie
   if(stats.lastDay!==today){
-    const y=dayKey(new Date(Date.now()-86400000)), y2=dayKey(new Date(Date.now()-2*86400000));
+    const y=dayKeyOffset(1), y2=dayKeyOffset(2);
     if(stats.lastDay===y)stats.streak=(stats.streak||0)+1;
     else if(stats.lastDay===y2&&stats.restWeek!==weekKey()){stats.streak=(stats.streak||0)+1;stats.restWeek=weekKey();notes.push("Ruhetag genutzt, Serie gerettet 🐍");}
     else stats.streak=1;
@@ -318,18 +320,22 @@ function awardPoints(card,rating){
   else if(card.repeatScoreDay!==today){pts=1;card.repeatScoreDay=today;notes.push("Wiederholung heute");}
   else{pts=0;notes.push("heute schon gezählt");}
   if(!alreadyToday){card.lastScoreDay=today;stats.todayCount++;}
-  // Comeback-Bonus: fruehere Fehler zahlen sich aus, einmal pro Karte und Tag
-  if(rating>=3&&(card.fails||0)>0&&card.comebackDay!==today){
+  // Comeback-Bonus: fruehere Fehler zahlen sich aus, einmal pro Karte und Tag,
+  // nur bei der ersten Wertung der Karte an diesem Tag (keine Doppelzaehlung)
+  if(!alreadyToday&&rating>=3&&(card.fails||0)>0&&card.comebackDay!==today){
     const bonus=Math.min(25,card.fails*5);
     pts+=bonus;notes.push("Comeback-Bonus +"+bonus+" 💀 Fehler besiegt");
     card.fails=0;card.comebackDay=today;
   }
   if(rating<=2){card.fails=(card.fails||0)+1;card.totalFails=(card.totalFails||0)+1;}
-  // Combo fuer Gut/Leicht in Folge
-  if(rating>=3){stats.combo=(stats.combo||0)+1;}else stats.combo=0;
-  stats.bestCombo=Math.max(stats.bestCombo||0,stats.combo);
-  const comboBonus={3:5,5:15,10:30}[stats.combo]||0;
-  if(comboBonus){pts+=comboBonus;notes.push("Combo ×"+stats.combo+" +"+comboBonus+" ⚡");}
+  // Combo fuer Gut/Leicht in Folge - nur erste Wertung je Karte und Tag zaehlt,
+  // Wiederholungen derselben Karte bauen keine Combo auf und brechen sie nicht
+  if(!alreadyToday){
+    if(rating>=3){stats.combo=(stats.combo||0)+1;}else stats.combo=0;
+    stats.bestCombo=Math.max(stats.bestCombo||0,stats.combo);
+    const comboBonus={3:5,5:15,10:30}[stats.combo]||0;
+    if(comboBonus){pts+=comboBonus;notes.push("Combo ×"+stats.combo+" +"+comboBonus+" ⚡");}
+  }
   if(stats.todayCount>=DAY_GOAL&&stats.goalAwarded!==today){
     pts+=30;stats.goalAwarded=today;notes.push("Tagesziel erreicht +30 👑");
   }
@@ -337,13 +343,19 @@ function awardPoints(card,rating){
   lastAward=(pts>0?"+"+pts+" Schattenpunkte":"Keine Punkte")+(notes.length?" · "+notes.join(" · "):"");
   saveStats();
 }
+function displayStreak(){
+  // Serie nur anzeigen, solange sie noch lebt (heute/gestern gelernt oder Ruhetag rettet sie)
+  const alive=stats.lastDay===dayKey()||stats.lastDay===dayKeyOffset(1)
+    ||(stats.lastDay===dayKeyOffset(2)&&stats.restWeek!==weekKey());
+  return alive?(stats.streak||0):0;
+}
 function renderScore(){
   const lv=levelInfo();
   const todayCount=stats.today===dayKey()?(stats.todayCount||0):0;
   const bosses=cards.filter(c=>(c.totalFails||0)>=2).sort((a,b)=>(b.totalFails||0)-(a.totalFails||0)).slice(0,3);
   $("score").innerHTML=`<div class="score">
     <div class="scoreTop"><span class="points">👑 ${stats.points}</span><span class="level">${esc(lv.name)}</span>
-    <span class="small">🎯 ${Math.min(todayCount,DAY_GOAL)}/${DAY_GOAL} · 🔥 ${stats.streak||0} · ⚡ ×${stats.combo||0}</span></div>
+    <span class="small">🎯 ${Math.min(todayCount,DAY_GOAL)}/${DAY_GOAL} · 🔥 ${displayStreak()} · ⚡ ×${stats.combo||0}</span></div>
     <div class="bar" style="margin:6px 0 0"><div style="width:${lv.pct}%"></div></div>
     ${lastAward?`<p class="award" style="margin:6px 0 0">${esc(lastAward)}</p>`:""}
     ${bosses.length?`<p class="hint" style="margin:6px 0 0">💀 Boss: ${bosses.map(c=>"<strong>"+esc(c.word)+"</strong>").join(" · ")}</p>`:""}
@@ -373,11 +385,12 @@ $("photo").addEventListener("change",handlePhoto);
 $("camera").addEventListener("change",handlePhoto);
 
 function analyze(){
-  const words=[...new Set(($("text").value.match(/[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]{2,}/g)||[]))];
+  const words=[...new Map(($("text").value.match(/[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]{2,}/g)||[]).map(w=>[w.toLowerCase(),w])).values()];
   selected=new Set(words.filter(w=>!COMMON.has(w.toLowerCase())&&(w.length>=8||/(tion|sion|itis|ose|ämie|pathie|logie|therapie|diagnose|symptom|chronisch|akut)/i.test(w))));
   $("words").innerHTML=words.length?words.map(w=>`<button type="button" class="chip ${selected.has(w)?"sel":""}" data-w="${esc(w)}">${esc(w)}</button>`).join(""):'<p class="hint">Kein Text erkannt.</p>';
   $("words").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{
     const w=b.dataset.w; selected.has(w)?selected.delete(w):selected.add(w); b.classList.toggle("sel");
+    $("status").textContent=words.length+" Wörter gefunden, "+selected.size+" ausgewählt.";
   });
   $("status").textContent=words.length+" Wörter gefunden, "+selected.size+" schwierige vorgeschlagen.";
   if(words.length)workDone("✔ "+words.length+" Wörter gefunden, "+selected.size+" schwierige vorgeschlagen",$("analyze"));
@@ -564,10 +577,10 @@ function jumpToCard(word,cat){
 }
 function renderOverview(){
   const now=Date.now();
-  const decks=["Alle",...allCategories().filter(cat=>cards.some(c=>(c.category||"Unsortiert")===cat))];
+  const decks=[...new Set(["Alle",...allCategories().filter(cat=>cards.some(c=>(c.category||"Unsortiert")===cat))])];
   $("catFilter").innerHTML="";
   $("learn").innerHTML='<h2 style="margin:6px 0">📚 Was willst du lernen?</h2>'
-    +'<p class="hint">Stapel antippen und loslernen – oder direkt ein Wort antippen, um genau diese Karte zu üben. 🔴 = heute fällig, 💀 = Boss-Karte.</p>'
+    +'<p class="hint">Stapel antippen und loslernen – oder direkt ein Wort antippen, um genau diese Karte zu üben. 🔴 = jetzt fällig, 💀 = Boss-Karte.</p>'
     +decks.map(cat=>{
       const pool=cat==="Alle"?cards:cards.filter(c=>(c.category||"Unsortiert")===cat);
       const due=pool.filter(x=>new Date(x.due||0)<=now).length;
@@ -577,7 +590,7 @@ function renderOverview(){
           <strong style="font-size:19px">${cat==="Alle"?"🗂 Alle Karten":"🏷 "+esc(cat)}</strong>
           <span class="small">${pool.length} Karten · <strong>${due} fällig</strong> · ${known} gewusst</span>
         </div>
-        <div class="bar"><div style="width:${pool.length?Math.round(known/pool.length*100):0}%"></div></div>
+        <div class="bar"><div style="width:${pool.length?(known/pool.length*100).toFixed(2):0}%"></div></div>
         <p class="row" style="margin:10px 0 6px"><button class="primary" data-deck="${esc(cat)}">▶ ${due?due+" fällige lernen":"Stapel lernen"}</button></p>
         <div class="catChips">${pool.map(c=>`<button data-word="${esc(c.word)}" data-deckof="${esc(cat)}">${new Date(c.due||0)<=now?"🔴 ":""}${esc(c.word)}${c.known?" ✔":""}${(c.totalFails||0)>=2?" 💀":""}</button>`).join("")}</div>
       </div>`;
@@ -605,7 +618,7 @@ function render(){
       <div class="small">${flipped?[(c.context?"📖 Im Text: „"+esc(c.context)+"“":""),(c.translation?"Übersetzung: "+esc(c.translation):"")].filter(Boolean).join("<br>"):"Tippen zum Umdrehen"}</div>
       <div><button type="button" id="speak">🔊 Wort vorlesen</button></div>
     </div>
-    <p class="hint">Karte ${idx+1} von ${queue.length}${activeCat!=="Alle"?" in "+esc(activeCat):""} · <strong>${dueCount} heute fällig</strong>${c.due?" · nächste Wiederholung: "+new Date(c.due).toLocaleDateString("de-DE"):""}</p>
+    <p class="hint">Karte ${idx+1} von ${queue.length}${activeCat!=="Alle"?" in "+esc(activeCat):""} · <strong>${dueCount} jetzt fällig</strong>${c.due?" · nächste Wiederholung: "+new Date(c.due).toLocaleDateString("de-DE"):""}</p>
     <div class="row">
       <button id="toOverview">📚 Stapel wählen</button>
       <button id="prev">◀ Zurück</button><button id="next">Weiter ▶</button>
@@ -658,7 +671,7 @@ function render(){
   if(undoBtn)undoBtn.onclick=()=>{
     const i=cards.findIndex(x=>x.word.toLowerCase()===lastUndo.word.toLowerCase());
     if(i>=0)cards[i]=lastUndo.card;
-    stats=lastUndo.stats;lastUndo=null;save();flipped=false;render();
+    stats=lastUndo.stats;lastUndo=null;lastAward="";save();saveStats();flipped=false;render();
     workDone("↩ Bewertung rückgängig gemacht");
   };
   $("saveTrans").onclick=()=>{c.translation=$("trans").value;save();flipped=true;render();};
@@ -682,14 +695,14 @@ function renderCardList(){
     const card=cards[+sel.dataset.catfor];
     if(sel.value.startsWith("＋")){
       const answer=prompt("Neue Kategorie für „"+card.word+"“ eingeben:","");
-      if(answer&&answer.trim()){const a=answer.trim();card.category=a[0].toUpperCase()+a.slice(1);}
+      if(answer&&answer.trim()&&answer.trim().toLowerCase()!=="alle"){const a=answer.trim();card.category=a[0].toUpperCase()+a.slice(1);}
     }else card.category=sel.value;
     save();render();
   });
 }
 $("cardSearch").oninput=()=>renderCardList();
 $("backup").onclick=()=>{
-  const data={app:"lernkarten",version:"1.10.1",exported:new Date().toISOString(),cards,stats};
+  const data={app:"lernkarten",version:"1.10.2",exported:new Date().toISOString(),cards,stats};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
@@ -709,7 +722,7 @@ $("restore").onchange=async e=>{
       if(i>=0){cards[i]=inc;updated++;}else{cards.push(inc);added++;}
     }
     if(data.stats&&(data.stats.points||0)>(stats.points||0))stats=Object.assign(stats,data.stats);
-    save();learnMode="overview";render();
+    save();saveStats();learnMode="overview";render();
     workDone("📂 Sicherung eingespielt: "+added+" neu, "+updated+" aktualisiert");
   }catch(err){workFail("⚠️ Sicherung konnte nicht gelesen werden ("+(err.message||err)+")");}
   e.target.value="";
@@ -726,7 +739,7 @@ $("autosort").onclick=()=>{
 };
 $("mikaBtn").onclick=async()=>{
   const lines=$("mikaImport").value.split("\n").map(x=>x.trim()).filter(x=>x.includes("|"));
-  let added=0,lineNo=0;
+  let added=0,updated=0,lineNo=0;
   if(lines.length)setWork(5,"⏳ Auftrag angenommen – importiere "+lines.length+" Karten …",$("mikaBtn"));
   for(const line of lines){
     lineNo++;setWork(5+lineNo/lines.length*90,"⏳ Importiere Karte "+lineNo+" von "+lines.length+" …",$("mikaBtn"));
@@ -734,13 +747,13 @@ $("mikaBtn").onclick=async()=>{
     const w=word.trim(), expl=rest.join("|").trim();
     if(!w||!expl)continue;
     const existing=cards.find(c=>c.word.toLowerCase()===w.toLowerCase());
-    if(existing){existing.explain=expl;if(!existing.category||existing.category==="Unsortiert"){existing.category=resolveCategory(w,expl);existing.needsCategory=needsAsk(w,expl,existing.category)||undefined;}if(!existing.image)existing.image=await fetchCardImage(w);}
-    else{const cat=resolveCategory(w,expl);cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});}
-    added++;
+    if(existing){updated++;existing.explain=expl;if(!existing.category||existing.category==="Unsortiert"){existing.category=resolveCategory(w,expl);existing.needsCategory=needsAsk(w,expl,existing.category)||undefined;}if(!existing.image)existing.image=await fetchCardImage(w);}
+    else{added++;const cat=resolveCategory(w,expl);cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});}
   }
-  save(); idx=0; flipped=false; learnMode="card"; render(); if(added)showView("lernen"); startAsking();
-  $("status").textContent=added?added+" Karten von Mika importiert ✔":"Keine Karten erkannt. Format: Wort | Erklärung";
-  if(added)workDone("✔ "+added+" Karten importiert!",$("mikaBtn"));
+  save(); idx=0; flipped=false; learnMode="card"; render(); if(added+updated)showView("lernen"); startAsking();
+  const importMsg=(added?added+" Karten neu importiert":"")+(added&&updated?", ":"")+(updated?updated+" aktualisiert":"");
+  $("status").textContent=(added+updated)?importMsg+" ✔":"Keine Karten erkannt. Format: Wort | Erklärung";
+  if(added+updated)workDone("✔ "+importMsg+"!",$("mikaBtn"));
   else workFail("⚠️ Keine Karten erkannt. Format: Wort | Erklärung",$("mikaBtn"));
   $("mikaImport").value="";
 };
@@ -749,7 +762,7 @@ $("demo").onclick=()=>{
   analyze();
 };
 $("export").onclick=async()=>{
-  const t="👑 "+stats.points+" Schattenpunkte · Level: "+levelInfo().name+" · Serie: "+(stats.streak||0)+" Tage\n\n"+cards.map(c=>c.word+" ["+(c.category||"Unsortiert")+"]\n"+c.explain+(c.translation?"\n"+c.translation:"")).join("\n\n");
+  const t="👑 "+stats.points+" Schattenpunkte · Level: "+levelInfo().name+" · Serie: "+displayStreak()+" Tage\n\n"+cards.map(c=>c.word+" ["+(c.category||"Unsortiert")+"]\n"+c.explain+(c.translation?"\n"+c.translation:"")).join("\n\n");
   try{await navigator.clipboard.writeText(t);alert("Karten kopiert.");}catch{prompt("Karten kopieren:",t);}
 };
 $("refresh").onclick=async()=>{
@@ -770,7 +783,7 @@ function showView(name){
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{if(b.dataset.view==="lernen"){learnMode="overview";flipped=false;render();}showView(b.dataset.view);});
 const INTRO=[
  {view:"lernen",sel:'nav.tabs [data-view="lernen"]',title:"🎴 Links: Lernen",text:"Hier übst du deine Karten. Du startest immer mit der Übersicht deiner Stapel."},
- {view:"lernen",sel:"#learn .card, #learn",title:"📚 Stapel auswählen",text:"Jede Kategorie ist ein Stapel, z. B. Medizin. ▶ tippen und die fälligen Karten lernen – oder ein einzelnes Wort antippen, um genau diese Karte zu üben. 🔴 heißt: heute fällig."},
+ {view:"lernen",sel:"#learn .card, #learn",title:"📚 Stapel auswählen",text:"Jede Kategorie ist ein Stapel, z. B. Medizin. ▶ tippen und die fälligen Karten lernen – oder ein einzelnes Wort antippen, um genau diese Karte zu üben. 🔴 heißt: jetzt fällig."},
  {view:"lernen",sel:"#score",title:"👑 Schattenpunkte",text:"Für ehrliche Bewertungen gibt es Punkte, Combo-Boni und ein Tagesziel. Nochmal gibt auch Punkte – Ehrlichkeit lohnt sich, verkackt ist nicht schlimm."},
  {view:"erstellen",sel:'nav.tabs [data-view="erstellen"]',title:"➕ Mitte: Erstellen",text:"Hier machst du neue Karten – aus einem Foto oder eingefügtem Text."},
  {view:"erstellen",sel:"#cameraBtn",title:"📷 Foto oder Text",text:"Mit „Foto machen“ direkt den Lernstoff fotografieren oder ein Bild auswählen.  die App liest den Text direkt auf deinem Handy und schlägt schwierige Wörter vor. Du hakst an, was du lernen willst."},
@@ -820,12 +833,12 @@ $("introNext").onclick=()=>{if(introIdx<INTRO.length-1){introIdx++;introShow();}
 $("introBack").onclick=()=>{if(introIdx>0){introIdx--;introShow();}};
 $("introSkip").onclick=introEnd;
 $("introClose").onclick=introEnd;
-$("askOk").onclick=()=>{const a=$("askCustom").value.trim();if(a)answerAsk(a[0].toUpperCase()+a.slice(1));};
+$("askOk").onclick=()=>{const a=$("askCustom").value.trim();if(a&&a.toLowerCase()!=="alle")answerAsk(a[0].toUpperCase()+a.slice(1));};
 $("askSkip").onclick=()=>answerAsk("Unsortiert");
 render();
 showView(cards.length?"lernen":"erstellen");
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{
-  if(v&&v.version&&v.version!=="1.10.1"&&sessionStorage.getItem("lernkarten-update")!==v.version){
+  if(v&&v.version&&v.version!=="1.10.2"&&sessionStorage.getItem("lernkarten-update")!==v.version){
     sessionStorage.setItem("lernkarten-update",v.version);
     setWork(60,"🔄 Neue Version "+v.version+" wird geladen …");
     setTimeout(()=>location.replace(location.pathname+"?v="+Date.now()),700);
@@ -833,13 +846,13 @@ fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():nul
 }).catch(()=>{});
 const seenVersion=localStorage.getItem("lernkarten-seen-version");
 if(!localStorage.getItem("lernkarten-intro")){
-  localStorage.setItem("lernkarten-seen-version","1.10.1");
+  localStorage.setItem("lernkarten-seen-version","1.10.2");
   setTimeout(()=>{introIdx=0;introShow();},600);
-}else if(seenVersion!=="1.10.1"){
+}else if(seenVersion!=="1.10.2"){
   $("whatsNew").style.display="flex";
 }
-$("wnOk").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.1");$("whatsNew").style.display="none";};
-$("wnIntro").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.1");$("whatsNew").style.display="none";introIdx=0;introShow();};
+$("wnOk").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.2");$("whatsNew").style.display="none";};
+$("wnIntro").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.2");$("whatsNew").style.display="none";introIdx=0;introShow();};
 </script>
 </body>
 </html>
