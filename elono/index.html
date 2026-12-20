@@ -132,7 +132,7 @@ body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .m
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.4.1</span></h1>
+  <h1>Elono Business <span class="eur">2.5.0</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -521,7 +521,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.4.1";
+const APP_VERSION="2.5.0";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -760,23 +760,23 @@ function normPhone(p){let s=String(p||"").trim().replace(/[\s().\-]/g,"");if(s.s
 function phoneDigits(p){return normPhone(p).replace(/[^0-9]/g,"")}
 function waNumber(p){const s=normPhone(p);return s.startsWith("+")&&phoneDigits(s).length>=9?phoneDigits(s):""}
 function contactPhones(c){const a=[];if(c.phone)a.push({label:ct("main"),number:c.phone});if(c.phone2)a.push({label:c.phone2Label||"2",number:c.phone2});return a}
-function initials(name){const w=String(name||"?").replace(/^Beispiel: /,"").trim().split(/\s+/);return ((w[0]||"?")[0]+(w[1]?w[1][0]:"")).toUpperCase()}
+function initials(name){const w=String(name||"?").replace(/^(Beispiel|Exemple|Example)\s*:\s*/i,"").trim().split(/\s+/);return ((w[0]||"?")[0]+(w[1]?w[1][0]:"")).toUpperCase()}
 function findDup(name,phone){const d=phoneDigits(phone),n=norm(name);
  return S.contacts.find(c=>{const cd=[c.phone,c.phone2].map(phoneDigits).filter(Boolean);
   return (d&&cd.some(x=>x===d||(d.length>=9&&x.slice(-9)===d.slice(-9))))||norm(c.name)===n})}
-function contactRolesList(){const s=new Set();S.contacts.forEach(c=>Object.values(c.roles||{}).forEach(r=>{if(r&&r!=="—")s.add(r)}));return[...s].sort()}
+function contactRolesList(){const s=new Set();S.contacts.forEach(c=>Object.entries(c.roles||{}).filter(([b,r])=>!b.startsWith("_i18n_")&&typeof r==="string").forEach(([b,r])=>{if(r&&r!=="—")s.add(r)}));return[...s].sort()}
 function filteredContacts(){const q=norm(contactQuery);
  return S.contacts.filter(c=>{
   if(contactBizF&&!(c.roles&&c.roles[contactBizF]))return false;
-  if(contactRoleF&&!Object.values(c.roles||{}).includes(contactRoleF))return false;
+  if(contactRoleF&&!Object.entries(c.roles||{}).filter(([b])=>!b.startsWith("_i18n_")).map(([b,r])=>r).includes(contactRoleF))return false;
   if(!q)return true;
-  const hay=norm(c.name+" "+(c.phone||"")+" "+(c.phone2||"")+" "+(c.email||"")+" "+Object.values(c.roles||{}).join(" "));
+  const hay=norm(c.name+" "+(c.phone||"")+" "+(c.phone2||"")+" "+(c.email||"")+" "+Object.entries(c.roles||{}).filter(([b])=>!b.startsWith("_i18n_")).map(([b,r])=>r).join(" "));
   return hay.includes(q)||phoneDigits(c.phone).includes(q.replace(/[^0-9]/g,""))&&q.replace(/[^0-9]/g,"").length>2;
  }).sort((a,b)=>a.name.localeCompare(b.name))}
 function contactListHTML(){const list=filteredContacts();
  if(!list.length)return '<div class="card"><p class="mut">'+ct("none")+"</p></div>";
  return list.map(c=>'<div class="card clickable contactcard" onclick="openContact(\''+c.id+'\')"><div class="crow"><div class="avatar">'+esc(initials(c.name))+'</div><div style="flex:1"><h3 style="margin:0">'+esc(c.name)+' ›</h3><div class="mut">'
-  +Object.entries(c.roles||{}).map(r=>bn(r[0])+": "+esc(r[1])).join(" · ")
+  +Object.entries(c.roles||{}).filter(r=>!r[0].startsWith("_i18n_")).map(r=>bn(r[0])+": "+esc(r[1])).join(" · ")
   +(c.phone?"<br>📞 "+esc(c.phone):"")+(c.phone2?" · "+esc(c.phone2Label||"2")+": "+esc(c.phone2):"")
   +(c.lastContact?"<br>🕐 "+ct("lastContact")+": "+esc(c.lastContact):"")
   +"</div></div></div></div>").join("")}
@@ -876,8 +876,8 @@ function phoneButtons(c){return contactPhones(c).map(ph=>{const wa=waNumber(ph.n
      :'<span class="sbtn" style="text-align:center;opacity:.55">💬 WhatsApp</span>')
  +"</div>"+(wa?"":'<p class="mut">ℹ️ '+ct("waHint")+"</p>")}).join("")}
 function vContact(){const c=S.contacts.find(x=>x.id===curContact)||S.contacts[0];if(!c)return vContacts();
- const tasks=S.tasks.filter(p=>p.contact&&norm(p.contact).indexOf(norm(c.name.replace(/^Beispiel: /,"")))>=0);
- const debts=S.debts.filter(d=>norm(d.who).indexOf(norm(c.name.replace(/^Beispiel: /,"")))>=0);
+ const tasks=S.tasks.filter(p=>p.contact&&norm(p.contact).indexOf(norm(c.name.replace(/^(Beispiel|Exemple|Example)\s*:\s*/i,"")))>=0);
+ const debts=S.debts.filter(d=>norm(d.who).indexOf(norm(c.name.replace(/^(Beispiel|Exemple|Example)\s*:\s*/i,"")))>=0);
  return '<button class="sbtn" onclick="go(\'contacts\')">'+vt("back")+'</button><div style="height:10px"></div>'
  +'<div class="card"><div class="crow"><div class="avatar big">'+esc(initials(c.name))+'</div><div><h2 style="margin:0">'+esc(c.name)+'</h2><div class="mut">'+vt("dossier")+" · "+t("example")
  +(c.lastContact?"<br>🕐 "+ct("lastContact")+": "+esc(c.lastContact):"")+"</div></div></div>"
@@ -886,7 +886,7 @@ function vContact(){const c=S.contacts.find(x=>x.id===curContact)||S.contacts[0]
  +'<div class="seg" style="margin-top:8px"><button class="sbtn" onclick="logContact(\''+c.id+'\',\'call\');render()">'+ct("logCall")+'</button>'
  +'<button class="sbtn" onclick="logContact(\''+c.id+'\',\'wa\');render()">'+ct("logWa")+"</button></div>"
  +'<button class="btn sec" style="margin-top:10px" onclick="shareVCard(\''+c.id+'\')">'+ct("shareCard")+"</button>"
- +"<h3 style=\"margin-top:14px\">"+vt("roles")+"</h3>"+Object.entries(c.roles||{}).map(r=>'<div class="row"><span>'+bn(r[0])+"</span><b>"+esc(r[1])+"</b></div>").join("")
+ +"<h3 style=\"margin-top:14px\">"+vt("roles")+"</h3>"+Object.entries(c.roles||{}).filter(r=>!r[0].startsWith("_i18n_")).map(r=>'<div class="row"><span>'+bn(r[0])+"</span><b>"+esc(r[1])+"</b></div>").join("")
  +'<div class="row" id="broughtRow"><span>'+vt("broughtBy")+"</span>"+(c.broughtBy&&S.contacts.some(x=>x.id===c.broughtBy)
    ?'<button class="relchip" onclick="openContact(\''+c.broughtBy+'\')">'+esc(contactName(c.broughtBy))+" ›</button>"
    :"<b>"+esc(c.broughtBy||"—")+"</b>")+"</div>"
@@ -917,7 +917,7 @@ function shareVCard(id){const c=S.contacts.find(x=>x.id===id);if(!c)return;
  if(c.email)lines.push("EMAIL:"+c.email);
  lines.push("END:VCARD");
  const blob=new Blob([lines.join("\r\n")],{type:"text/vcard"});
- const fname=c.name.replace(/^Beispiel: /,"").replace(/[^\w\- ]/g,"").trim().replace(/\s+/g,"-")+".vcf";
+ const fname=c.name.replace(/^(Beispiel|Exemple|Example)\s*:\s*/i,"").replace(/[^\w\- ]/g,"").trim().replace(/\s+/g,"-")+".vcf";
  if(navigator.share&&navigator.canShare){const file=new File([blob],fname,{type:"text/vcard"});
   if(navigator.canShare({files:[file]})){navigator.share({files:[file],title:c.name}).catch(()=>{});return}}
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;a.click();
@@ -932,6 +932,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.5.0",date:"2026-12-20",fr:"🌐🇨🇲 Tous les exemples suivent la langue choisie : affaires, catégories/produits (🥚 Œufs), tâches, contacts, dettes, stock, animaux, saisons et rapport sont en français, allemand ou anglais. Les valeurs fixes sont enregistrées comme clés et traduites automatiquement ; vos propres notes restent comme écrites. Emojis partout pour reconnaître vite. Démo en 15 étapes.",
+  de:"🌐🇩🇪 Alle Beispiele folgen der gewählten Sprache: Geschäfte, Kategorien/Produkte (🥚 Eier), Aufgaben, Kontakte, Schulden, Lager, Tiere, Saisons und Bericht auf Französisch, Deutsch oder Englisch. Feste Werte werden als Schlüssel gespeichert und automatisch übersetzt; eigene Notizen bleiben wie geschrieben. Emojis überall zum schnellen Erkennen. Demo jetzt 15 Schritte.",
+  en:"🌐🇬🇧 All examples follow the chosen language: businesses, categories/products (🥚 Eggs), tasks, contacts, debts, stock, animals, seasons and the report in French, German or English. Fixed values are stored as keys and translated automatically; your own notes stay as written. Emojis everywhere for quick recognition. Demo now 15 steps."},
  {v:"2.4.1",date:"2026-12-19",fr:"« ✨ C'est nouveau » : après une mise à jour, l'application montre une fois les nouveautés en mots simples, avec bouton démo. Aussi sous « Plus » à relire. Démo en 14 étapes.",
   de:"„✨ Das ist neu“: Nach einem Update zeigt die App einmal die Neuerungen in einfachen Worten, mit Demo-Knopf. Unter „Mehr“ jederzeit wieder öffnen. Demo jetzt 14 Schritte.",
   en:"“✨ What's new”: after an update, the app shows the new things once in simple words, with a demo button. Reopen anytime under “More”. Demo now 14 steps."},
@@ -974,7 +977,7 @@ function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
 const V21T={
-fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 14 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
+fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 15 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
 insInc:"⬆ Recettes — détails",insExp:"⬇ Dépenses — détails",insProfit:"💰 Bénéfice — détails",d7:"7 jours",d30:"30 jours",dAll:"Tout",byBiz:"Par affaire (toucher = ouvrir)",byCat:"Par catégorie",byPay:"Par paiement",perDay:"Par jour",largest:"Plus gros montants",allEntries:"Toutes les entrées (toucher = détail)",vsPrev:"par rapport à la période avant",margin:"Marge",entryDetail:"Détail de l'entrée",date:"Date",clearFilter:"✖ Toutes les affaires",demoSentence:"Aujourd'hui nourriture achetée 20000 espèces",demoConfirm:"L'application a compris ! Vérifiez la carte, puis touchez Enregistrer.",demoSavedSim:"En vrai, ce serait enregistré maintenant. Dans la démo : rien n'est enregistré.",
 s1:"Bienvenue chez Elono Business ! En haut, vous pouvez changer la langue à tout moment.",
 s2:"Voici toutes les recettes. Touchez dessus pour voir plus.",
@@ -991,7 +994,7 @@ s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : tou
 sApple:"🍎 Apple / iPhone : importer un contact — Contacts, toucher la personne, « Partager le contact », « Enregistrer dans Fichiers », puis ici choisir le fichier. L'explication vous guide pas à pas.",
 sAndroid:"🤖 Android : importer des contacts — le répertoire s'ouvre, cochez les personnes, touchez Importer. Seules les personnes choisies arrivent dans l'application.",
 demoAndroidT:"🤖 Android — répertoire (exemple)",demoAndroidDone:"Facile ! En vrai, seules les personnes cochées arrivent. Dans la démo : rien n'est enregistré."},
-de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 14 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
+de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 15 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
 insInc:"⬆ Einnahmen – Details",insExp:"⬇ Ausgaben – Details",insProfit:"💰 Gewinn – Details",d7:"7 Tage",d30:"30 Tage",dAll:"Alles",byBiz:"Je Geschäft (antippen = öffnen)",byCat:"Je Kategorie",byPay:"Je Zahlungsart",perDay:"Je Tag",largest:"Größte Posten",allEntries:"Alle Einträge (antippen = Details)",vsPrev:"gegenüber dem Zeitraum davor",margin:"Marge",entryDetail:"Eintrag-Details",date:"Datum",clearFilter:"✖ Alle Geschäfte",demoSentence:"Heute Futter gekauft 20000 bar",demoConfirm:"Die App hat es verstanden! Karte prüfen, dann Speichern antippen.",demoSavedSim:"In echt wäre jetzt gespeichert. In der Demo: nichts gespeichert.",
 s1:"Willkommen bei Elono Business! Oben kannst du jederzeit die Sprache wechseln.",
 s2:"Das sind alle Einnahmen. Tippe darauf, um mehr zu sehen.",
@@ -1008,7 +1011,7 @@ s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen un
 sApple:"🍎 Apple / iPhone: Kontakt importieren – Kontakte öffnen, Person antippen, „Kontakt teilen“, „In Dateien sichern“, dann hier die Datei auswählen. Die Anleitung führt dich Schritt für Schritt.",
 sAndroid:"🤖 Android: Kontakte importieren – Telefonbuch öffnet sich, Personen anhaken, Importieren antippen. Nur Ausgewählte kommen in die App.",
 demoAndroidT:"🤖 Android – Telefonbuch (Beispiel)",demoAndroidDone:"So einfach! In echt kommen nur die Angehakten rein. In der Demo: nichts gespeichert."},
-en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 14 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
+en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 15 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
 insInc:"⬆ Income — details",insExp:"⬇ Expenses — details",insProfit:"💰 Profit — details",d7:"7 days",d30:"30 days",dAll:"All",byBiz:"Per business (tap = open)",byCat:"Per category",byPay:"Per payment",perDay:"Per day",largest:"Largest items",allEntries:"All entries (tap = details)",vsPrev:"compared with the period before",margin:"Margin",entryDetail:"Entry details",date:"Date",clearFilter:"✖ All businesses",demoSentence:"Bought feed today 20000 cash",demoConfirm:"The app understood! Check the card, then tap Save.",demoSavedSim:"In real life it would save now. In the demo: nothing is saved.",
 s1:"Welcome to Elono Business! At the top you can change the language anytime.",
 s2:"This is all the income. Tap it to see more.",
@@ -1913,7 +1916,7 @@ function searchAll(q){
  const entries=S.entries.filter(x=>hit(x.note)||hit(bn(x.biz))||hit(t("cats")[x.cat]||x.cat)||String(x.amount).includes(q.replace(/\D/g,"")||"§"))
   .slice(0,8).map(x=>({label:(x.type==="inc"?"+":"−")+" "+fcfa(x.amount)+" · "+bn(x.biz),sub:(x.note||"")+" · "+x.date,act:"openEntry('"+x.id+"')"}));
  if(entries.length)groups.push({title:at("gEntries"),items:entries});
- const contacts=(S.contacts||[]).filter(c=>hit(c.name)||hit(c.phone)||hit(c.phone2)||hit(c.email)||Object.values(c.roles||{}).some(r=>hit(r)))
+ const contacts=(S.contacts||[]).filter(c=>hit(c.name)||hit(c.phone)||hit(c.phone2)||hit(c.email)||Object.entries(c.roles||{}).filter(([b,r])=>!b.startsWith("_i18n_")&&typeof r==="string").some(([b,r])=>hit(r)))
   .slice(0,8).map(c=>({label:c.name,sub:c.phone||"",act:"openContact('"+c.id+"')"}));
  if(contacts.length)groups.push({title:at("gContacts"),items:contacts});
  const tasks=(S.tasks||[]).filter(p=>hit(p.text)||hit(p.resp)||hit(p.contact)||hit(p.waiting))
@@ -2098,6 +2101,10 @@ de:{title:"✨ Das ist neu in Version {v}",demo:"▶ Demo ansehen",ok:"✅ Verst
 en:{title:"✨ What's new in version {v}",demo:"▶ Watch the demo",ok:"✅ Got it",open:"✨ What's new",openHint:"Read the new things from the last updates again.",version:"Version",demoStep:"After every update, this “✨ What's new” card shows the new things once. Here under “More” you can reopen it anytime."}};
 function nt(k){return (V241T[lang||"fr"]||V241T.fr)[k]||k}
 const WHATS_NEW=[
+ {v:"2.5.0",items:[
+  {icon:"🌐",audience:"all",fr:"Tous les exemples sont maintenant dans votre langue : en français, tout l'exemple est en français.",de:"Alle Beispiele sind jetzt in deiner Sprache: Auf Französisch ist das ganze Beispiel französisch.",en:"All examples are now in your language: in French, the whole example is French."},
+  {icon:"🥚",audience:"all",fr:"Les catégories fixes se traduisent toutes seules : Eier devient Œufs, Futter devient Aliments.",de:"Feste Kategorien übersetzen sich von selbst: Eier wird Œufs, Futter wird Aliments.",en:"Fixed categories translate by themselves: Eier becomes Œufs, Futter becomes Aliments."},
+  {icon:"🏠",audience:"all",fr:"Des emojis partout — 🏪 affaires, 🚿 sanitaires, 🐷🐔 animaux, 💸 dettes — pour reconnaître vite.",de:"Emojis überall – 🏪 Geschäfte, 🚿 Sanitär, 🐷🐔 Tiere, 💸 Schulden – zum schnellen Erkennen.",en:"Emojis everywhere — 🏪 businesses, 🚿 sanitation, 🐷🐔 animals, 💸 debts — for quick recognition."}]},
  {v:"2.4.1",items:[
   {icon:"✨",audience:"all",fr:"Après une mise à jour, l'application montre une fois ce qui est nouveau — en mots simples, avec la démo.",de:"Nach einem Update zeigt die App einmal, was neu ist – in einfachen Worten, mit Demo dazu.",en:"After an update, the app shows what's new once — in simple words, with the demo."}]},
  {v:"2.4.0",items:[
@@ -2161,6 +2168,463 @@ const demoSteps241Base=demoSteps;
 demoSteps=function(){const steps=demoSteps241Base();
  steps.splice(steps.length-1,0,{sel:"#whatsNewCard",prepare:()=>go("more"),text:nt("demoStep"),delay:11000});
  return steps};
+
+
+/* ===== Elono Business 2.5.0: Beispiele in UI-Sprache + Emoji-System =====
+   Feste Auswahlwerte werden als Schluessel gespeichert (Kategorie,
+   Unterkategorie/Produkt, Zahlung, Status, Rolle, Beziehung, Einheit,
+   Geschaeft, Zeitraum). Anzeige immer in der UI-Sprache. Beispieltexte
+   werden ueber stabile Seed-IDs/Originaltexte uebersetzt; eigene
+   Freitext-Notizen bleiben unveraendert. */
+const V25T={
+fr:{subcat:"🏷️ Produit / sous-catégorie",ownNotes:"🌐 L'application traduit automatiquement les catégories fixes. Vos propres notes restent comme vous les avez écrites.",langCard:"🌐 Langue & exemples",demoStep:"🌐🇨🇲 Tout l'exemple suit votre langue : en français, les exemples sont en français — 🥚 Œufs, 🌾 aliments, 👷 salaires. Les emojis aident à reconnaître vite chaque domaine. Vos propres notes restent comme vous les avez écrites.",gpsError:"⚠️ GPS impossible sur ce téléphone",importError:"⚠️ Bloc d'import pas compris — format ELONO1|…",categories:"🏷️ Catégories / produits du mois",rolePh:"Rôle (ex. 💵 Caisse, 🌽 Terrain, 👑 Responsable)",notePh:"Votre note (reste dans votre langue)"},
+de:{subcat:"🏷️ Produkt / Unterkategorie",ownNotes:"🌐 Feste Kategorien übersetzt die App automatisch. Deine eigenen Notizen bleiben, wie du sie geschrieben hast.",langCard:"🌐 Sprache & Beispiele",demoStep:"🌐🇩🇪 Das ganze Beispiel folgt deiner Sprache: Auf Französisch sind die Beispiele französisch – 🥚 Œufs, 🌾 Aliments, 👷 Salaires. Emojis helfen, jeden Bereich schnell zu erkennen. Deine eigenen Notizen bleiben, wie du sie geschrieben hast.",gpsError:"⚠️ GPS geht auf diesem Handy nicht",importError:"⚠️ Importblock nicht verstanden – Format ELONO1|…",categories:"🏷️ Kategorien / Produkte des Monats",rolePh:"Rolle (z. B. 💵 Kasse, 🌽 Feld, 👑 Leiter)",notePh:"Deine Notiz (bleibt in deiner Sprache)"},
+en:{subcat:"🏷️ Product / subcategory",ownNotes:"🌐 The app translates fixed categories automatically. Your own notes stay as you wrote them.",langCard:"🌐 Language & examples",demoStep:"🌐🇬🇧 The whole example follows your language: in French, examples are French — 🥚 Œufs, 🌾 aliments, 👷 salaires. Emojis help you recognise every area quickly. Your own notes stay as you wrote them.",gpsError:"⚠️ GPS does not work on this phone",importError:"⚠️ Import block not understood — format ELONO1|…",categories:"🏷️ Categories / products this month",rolePh:"Role (e.g. 💵 Cash, 🌽 Field, 👑 Lead)",notePh:"Your note (stays in your language)"}};
+function lt(k){return (V25T[lang||"fr"]||V25T.fr)[k]||k}
+const EMOJI={home:"🏠",biz:"🏪",add:"➕",dictate:"🎤",plans:"📋",more:"🧭",assets:"🌽",animals:"🐷🐔",sanit:"🚿",debts:"💸",stock:"📦",transfers:"🇩🇪➡️🇨🇲",contacts:"👥",attention:"⚠️",search:"🔍",backup:"💾",report:"📋",whatsNew:"✨",undo:"↩️",income:"⬆️",expense:"⬇️",profit:"💰"};
+const BIZ_EMOJI={land1:"🌽",land2:"🌽",sanit:"🚿",vieh:"🐷🐔"};
+const BIZ_LABEL={fr:{land1:"Terrain 1 (agriculture)",land2:"Terrain 2 (agriculture)",sanit:"Sanitaires — toilettes & lavage (ville)",vieh:"Élevage"},de:{land1:"Land 1 (Landwirtschaft)",land2:"Land 2 (Landwirtschaft)",sanit:"Sanitär — Toilette & Waschen (Stadt)",vieh:"Viehhof"},en:{land1:"Land 1 (farming)",land2:"Land 2 (farming)",sanit:"Sanitation — toilets & washing (city)",vieh:"Livestock"}};
+const CAT_EMOJI={sale:"💰",service:"🛎️",other:"📌",staff:"👷",raw:"📦",rent:"🏠",power:"💡",transport:"🚚",repair:"🔧",tax:"🧾",ads:"📣",private:"👛",feed:"🌾",vet:"💊",seed:"🌱🧪",clean:"🧼"};
+const PAY_EMOJI={cash:"💵",mtn:"📱",orange:"🟠",bank:"🏦"};
+const SUBCATS=[
+["eggs","🥚","Œufs","Eier","Eggs","sale"],["chicken","🐔","Poulets","Hühner","Chickens","sale"],["pig","🐖","Cochon","Schwein","Pig","sale"],["harvest","🌽","Récolte","Ernte","Harvest","sale"],["vegetables","🥬","Légumes","Gemüse","Vegetables","sale"],["maize","🌽","Maïs","Mais","Maize","sale"],["cassava","🥔","Manioc","Maniok","Cassava","sale"],["plantain","🍌","Plantain","Kochbanane","Plantain","sale"],["saleGeneric","💰","Vente","Verkauf","Sale","sale"],
+["toilet","🚽","Toilettes","Toilette","Toilets","service"],["wash","🧺","Lavage","Waschen","Washing","service"],["serviceGeneric","🛎️","Service","Dienstleistung","Service","service"],
+["wages","👷","Salaires","Löhne","Wages","staff"],["feed","🌾","Aliments","Futter","Feed","feed"],["pigFeed","🐷🌾","Aliments cochons","Schweinefutter","Pig feed","feed"],["chickenFeed","🐔🌾","Aliments poules","Hühnerfutter","Chicken feed","feed"],
+["seed","🌱","Semences","Saat","Seed","seed"],["fertilizer","🧪","Engrais","Dünger","Fertilizer","seed"],["soap","🧼","Savon","Seife","Soap","clean"],["cleaner","🧼","Nettoyant","Reiniger","Cleaner","clean"],["cleanGeneric","🧼","Nettoyage","Reinigung","Cleaning","clean"],
+["rent","🏠","Loyer","Miete","Rent","rent"],["electricity","💡","Électricité","Strom","Electricity","power"],["water","💧","Eau","Wasser","Water","power"],["transport","🚚","Transport","Transport","Transport","transport"],["repair","🔧","Réparation","Reparatur","Repair","repair"],["vet","💊","Vétérinaire","Tierarzt","Vet","vet"],["medicine","💊","Médicament","Medikament","Medicine","vet"],
+["wood","🪵","Bois","Holz","Wood","raw"],["material","📦","Matériel","Material","Material","raw"],["goods","📦","Marchandises","Waren","Goods","raw"],["rawGeneric","📦","Matières / marchandises","Rohstoffe / Waren","Raw materials / goods","raw"],
+["taxes","🧾","Taxes","Steuern","Taxes","tax"],["fees","🧾","Frais","Gebühren","Fees","tax"],["advertising","📣","Publicité","Werbung","Advertising","ads"],["private","👛","Retrait privé","Privatentnahme","Private withdrawal","private"],["other","📌","Autre","Sonstiges","Other","other"]];
+const SUBCAT_BY_KEY={};SUBCATS.forEach(x=>SUBCAT_BY_KEY[x[0]]={key:x[0],emoji:x[1],fr:x[2],de:x[3],en:x[4],cat:x[5]});
+function subcatLabel(key){const s=SUBCAT_BY_KEY[key];return s?s.emoji+" "+s[lang||"fr"]:(key||"")}
+function catLabel(cat){return (CAT_EMOJI[cat]?CAT_EMOJI[cat]+" ":"")+((t("cats")||{})[cat]||cat||"")}
+const ROLE_DEFS=[
+["lead","👑","Responsable","Leiter","Lead"],["ceoLead","👑","Direction / responsable","CEO / Verantwortlich","CEO / in charge"],["cash","💵","Caisse","Kasse","Cash"],["field","🌽","Terrain","Feld","Field"],["animals","🐷🐔","Animaux","Tiere","Animals"],["supplier","🚚","Fournisseur","Lieferant","Supplier"],["family","👨‍👩‍👧","Famille","Familie","Family"],["customer","🛒","Cliente","Kundin","Customer"],["vet","💊","Vétérinaire","Tierarzt","Vet"],["carpenter","🔨","Menuisier","Schreiner","Carpenter"],["neighbor","🏠","Voisin","Nachbar","Neighbor"],["cityAdmin","🏛️","Administration de la ville","Stadtverwaltung","City administration"],["seedDealer","🌱","Vendeur de semences","Saat-Händler","Seed dealer"],["worker","👷","Employé","Mitarbeiter","Worker"],["master","👑","Patron","Master","Master"]];
+const ROLE_BY_KEY={};ROLE_DEFS.forEach(x=>ROLE_BY_KEY[x[0]]={key:x[0],emoji:x[1],fr:x[2],de:x[3],en:x[4]});
+const REL_DEFS=[["colleagueF","👥","Collègue","Kollegin","Colleague"],["colleague","👥","Collègue","Kollege","Colleague"],["relative","👨‍👩‍👧","Famille","Verwandt","Relative"],["supplierContact","🚚","Contact fournisseur","Lieferant-Kontakt","Supplier contact"],["viaJean","👥","Contact par Jean","Kontakt über Jean","Contact via Jean"],["buysHarvest","🛒","Achète la récolte","Kauft Ernte","Buys harvest"]];
+const REL_BY_KEY={};REL_DEFS.forEach(x=>REL_BY_KEY[x[0]]={key:x[0],emoji:x[1],fr:x[2],de:x[3],en:x[4]});
+const UNIT_DEFS=[["kg","⚖️","kg","kg","kg"],["sack","🎒","sacs","Säcke","sacks"],["bottle","🧴","bouteilles","Flaschen","bottles"],["piece","🔢","pièces","Stück","pieces"],["litre","💧","litres","Liter","litres"],["eggUnit","🥚","œufs","Eier","eggs"],["chickenUnit","🐔","poulets","Hühner","chickens"],["pigUnit","🐖","cochon","Schwein","pig"]];
+const UNIT_BY_KEY={};UNIT_DEFS.forEach(x=>UNIT_BY_KEY[x[0]]={key:x[0],emoji:x[1],fr:x[2],de:x[3],en:x[4]});
+function unitLabel(key){const u=UNIT_BY_KEY[key];return u?u.emoji+" "+u[lang||"fr"]:(key||"")}
+const EVENT_EMOJI={born:"🐣",bought:"🛒",sold:"💰",died:"🕊️",slaughtered:"🍖",sick:"🤒",treated:"💊"};
+const EVENT_LABEL={fr:{born:"Né",bought:"Acheté",sold:"Vendu",died:"Mort",slaughtered:"Abattu",sick:"Malade",treated:"Traité"},de:{born:"Geboren",bought:"Gekauft",sold:"Verkauft",died:"Gestorben",slaughtered:"Geschlachtet",sick:"Krank",treated:"Behandelt"},en:{born:"Born",bought:"Bought",sold:"Sold",died:"Died",slaughtered:"Slaughtered",sick:"Sick",treated:"Treated"}};
+function eventLabel(type){return (EVENT_EMOJI[type]||"📌")+" "+((EVENT_LABEL[lang||"fr"]||{})[type]||type||"")}
+const SEED_I18N_ROWS=[
+["Beispiel: Wochenlohn Sanitär (2 Personen)","Exemple : salaire hebdomadaire sanitaires (2 personnes)","Example: weekly sanitation wages (2 people)"],
+["Beispiel: Wochenlohn Viehhof","Exemple : salaire hebdomadaire élevage","Example: weekly livestock wages"],
+["Beispiel: Wochenlohn Feld Land 1","Exemple : salaire hebdomadaire terrain 1","Example: weekly field wages, land 1"],
+["Beispiel: Wochenlohn Feld Land 2","Exemple : salaire hebdomadaire terrain 2","Example: weekly field wages, land 2"],
+["Beispiel: Transport Markt Land 2","Exemple : transport au marché, terrain 2","Example: transport to market, land 2"],
+["Beispiel: Reinigungsmittel Sanitär","Exemple : produits de nettoyage sanitaires","Example: sanitation cleaning supplies"],
+["Beispiel: Monatsmiete Sanitär","Exemple : loyer mensuel sanitaires","Example: monthly sanitation rent"],
+["Beispiel: Futter-Nachkauf (Schweine + Hühner)","Exemple : rachat d'aliments (cochons + poules)","Example: feed restock (pigs + chickens)"],
+["Beispiel: Strom + Wasser Sanitär","Exemple : électricité + eau sanitaires","Example: sanitation electricity + water"],
+["Beispiel: Transport Viehhof / Markt","Exemple : transport élevage / marché","Example: transport livestock / market"],
+["Beispiel: Gebühren / Steuer Sanitär","Exemple : frais / taxes sanitaires","Example: sanitation fees / taxes"],
+["Beispiel: Saat + Dünger Land 2","Exemple : semences + engrais terrain 2","Example: seed + fertilizer, land 2"],
+["Beispiel: Transport Ernte Land 2","Exemple : transport de la récolte, terrain 2","Example: harvest transport, land 2"],
+["Beispiel: 500 FCFA Wechselgeld an Kundin zurückgegeben, Beleg liegt bei.","Exemple : 500 FCFA de monnaie rendue à une cliente, reçu gardé.","Example: 500 FCFA change given back to a customer, receipt kept."],
+["8 Hühner verkauft","8 poulets vendus","8 chickens sold"],["1 Schwein verkauft","1 cochon vendu","1 pig sold"],
+["Küken geschlüpft","Poussins éclos","Chicks hatched"],["Junghennen gekauft","Jeunes poules achetées","Young hens bought"],
+["Ferkel geboren","Porcelets nés","Piglets born"],["2 Jungschweine gekauft","2 jeunes cochons achetés","2 young pigs bought"],
+["1 Schwein für Familie geschlachtet","1 cochon abattu pour la famille","1 pig slaughtered for the family"],
+["Hühner für Familie geschlachtet","Poulets abattus pour la famille","Chickens slaughtered for the family"],
+["Huhn gestorben","Poule morte","Hen died"],["Schwein gestorben (trotz Behandlung)","Cochon mort (malgré le traitement)","Pig died (despite treatment)"],
+["Schwein krank gemeldet","Cochon signalé malade","Pig reported sick"],["Schwein behandelt","Cochon traité","Pig treated"],
+["3 Hühner krank gemeldet","3 poules signalées malades","3 chickens reported sick"],["Hühner behandelt","Poules traitées","Chickens treated"],
+["1 Schwein aktuell krank, Tierarzt informiert","1 cochon malade en ce moment, vétérinaire informé","1 pig currently sick, vet informed"],
+["Schwein behandelt, weiter beobachten","Cochon traité, continuer à observer","Pig treated, keep watching"],
+["2 Hühner aktuell krank, getrennt gesetzt","2 poules malades en ce moment, mises à part","2 chickens currently sick, separated"],
+["Beispiel: Amina","Exemple : Amina","Example: Amina"],["Beispiel: Jean","Exemple : Jean","Example: Jean"],
+["Beispiel: Tante Marie","Exemple : Tante Marie","Example: Aunt Marie"],
+["Beispiel: Futter-Lieferant","Exemple : fournisseur d'aliments","Example: feed supplier"],
+["Beispiel: Kundin Ernte","Exemple : cliente récolte","Example: harvest customer"],
+["Beispiel: Schreiner","Exemple : menuisier","Example: carpenter"],["Beispiel: Nachbar","Exemple : voisin","Example: neighbor"],
+["Beispiel: Stadtverwaltung","Exemple : administration de la ville","Example: city administration"],
+["Beispiel: Tierarzt","Exemple : vétérinaire","Example: vet"],["Beispiel: Saat-Händler","Exemple : vendeur de semences","Example: seed dealer"],
+["CEO / Verantwortlich","Direction / responsable","CEO / in charge"],["Kasse","Caisse","Cash"],["Feld","Terrain","Field"],
+["Familie","Famille","Family"],["Lieferant","Fournisseur","Supplier"],["Kundin","Cliente","Customer"],
+["Kollegin","Collègue","Colleague"],["Kollege","Collègue","Colleague"],["Verwandt","Famille","Relative"],
+["Lieferant-Kontakt","Contact fournisseur","Supplier contact"],["Kontakt über Jean","Contact par Jean","Contact via Jean"],
+["Kauft Ernte","Achète la récolte","Buys harvest"],
+["Beispiel: Kümmert sich um Tiere und Sanitär-Kasse.","Exemple : s'occupe des animaux et de la caisse des sanitaires.","Example: looks after the animals and sanitation cash."],
+["Kümmert sich um Tiere und Kasse.","S'occupe des animaux et de la caisse.","Looks after the animals and cash."],
+["Beispiel: Wochenbericht und krankes Schwein besprochen","Exemple : rapport de la semaine et cochon malade discutés","Example: weekly report and sick pig discussed"],
+["Beispiel: Wochenbericht besprochen","Exemple : rapport de la semaine discuté","Example: weekly report discussed"],
+["Beispiel: Feldarbeit Land 1 und 2.","Exemple : travail aux champs, terrains 1 et 2.","Example: field work on land 1 and 2."],
+["Feldarbeit Land 1 und 2.","Travail aux champs, terrains 1 et 2.","Field work on land 1 and 2."],
+["Beispiel: Maniok-Ernte und Zaun besprochen","Exemple : récolte de manioc et clôture discutées","Example: cassava harvest and fence discussed"],
+["Beispiel: Hat Amina und weitere Kontakte gebracht.","Exemple : a apporté Amina et d'autres contacts.","Example: brought Amina and more contacts."],
+["Hat viele Kontakte gebracht.","A apporté beaucoup de contacts.","Brought many contacts."],
+["Beispiel: Liefert Schweine- und Hühnerfutter.","Exemple : livre les aliments pour cochons et poules.","Example: delivers pig and chicken feed."],
+["Liefert Schweine- und Hühnerfutter.","Livre les aliments pour cochons et poules.","Delivers pig and chicken feed."],
+["Beispiel: Teilzahlung und nächste Lieferung besprochen","Exemple : paiement partiel et prochaine livraison discutés","Example: part payment and next delivery discussed"],
+["Beispiel: Kauft Maniok, Restbetrag offen.","Exemple : achète du manioc, reste à payer.","Example: buys cassava, balance still open."],
+["Beispiel: Teilzahlung erhalten","Exemple : paiement partiel reçu","Example: part payment received"],
+["Neuer Hühnerstall","Nouveau poulailler","New chicken coop"],["Zaun Land 1 reparieren","Réparer la clôture du terrain 1","Repair the fence on land 1"],
+["Wasseranschluss Sanitär prüfen","Vérifier le raccordement d'eau des sanitaires","Check the sanitation water connection"],
+["Krankes Schwein beobachten","Observer le cochon malade","Watch the sick pig"],["Saat für neue Saison planen","Planifier les semences de la nouvelle saison","Plan seed for the new season"],
+["Holz-Lieferung","Livraison de bois","Wood delivery"],["Preis vergleichen","Comparer les prix","Compare prices"],
+["Material","Matériel","Material"],["Material kaufen","Acheter le matériel","Buy material"],
+["Genehmigung","Autorisation","Permit"],["Anrufen","Appeler","Call"],
+["Tierarzt-Rückmeldung","Retour du vétérinaire","Vet feedback"],["Morgen Temperatur melden","Signaler la température demain","Report the temperature tomorrow"],
+["Preise sammeln","Recueillir les prix","Collect prices"],
+["Schreiner hat Preis geschickt","Le menuisier a envoyé son prix","The carpenter sent his price"],
+["Zaun ist an einer Stelle offen (überfällig)","La clôture est ouverte à un endroit (en retard)","The fence is open in one place (overdue)"],
+["Termin angefragt","Rendez-vous demandé","Appointment requested"],["Schwein krank gemeldet","Cochon signalé malade","Pig reported sick"],
+["Beispiel-Verlauf: besprochen","Exemple d'historique : discuté","Example history: discussed"],["Master","Patron","Master"],
+["Beispiel: Sanitär-Kunde (Monatskarte)","Exemple : client sanitaires (carte mensuelle)","Example: sanitation customer (monthly card)"],
+["Teilzahlung Maniok","Paiement partiel manioc","Part payment for cassava"],["Teilzahlung Futter","Paiement partiel aliments","Part payment for feed"],
+["Schweinefutter (Säcke)","Aliments cochons (sacs)","Pig feed (sacks)"],["Hühnerfutter (Säcke)","Aliments poules (sacs)","Chicken feed (sacks)"],
+["Dünger (Säcke)","Engrais (sacs)","Fertilizer (sacks)"],["Reiniger (Flaschen)","Nettoyant (bouteilles)","Cleaner (bottles)"],
+["Säcke","sacs","sacks"],["Flaschen","bouteilles","bottles"],
+["Beispiel: Futter und Tierarzt","Exemple : aliments et vétérinaire","Example: feed and vet"],
+["Beispiel: Reparatur Sanitär","Exemple : réparation sanitaires","Example: sanitation repair"],
+["Beispiel: Saat und Dünger","Exemple : semences et engrais","Example: seed and fertilizer"],
+["Miete Sanitär","Loyer sanitaires","Sanitation rent"],["Wochenlöhne alle Geschäfte","Salaires hebdomadaires de toutes les affaires","Weekly wages for all businesses"],
+["Strom + Wasser Sanitär","Électricité + eau sanitaires","Sanitation electricity + water"],["Futter-Nachkauf","Rachat d'aliments","Feed restock"],
+["Dorf (Beispiel)","Village (exemple)","Village (example)"],["Stadt, Süden (Beispiel)","Ville, sud (exemple)","City, south (example)"],
+["Stadt im Süden (Beispiel)","Ville dans le sud (exemple)","City in the south (example)"],
+["Mais / Maniok","Maïs / manioc","Maize / cassava"],["Gemüse / Plantain","Légumes / plantain","Vegetables / plantain"],
+["Toilette + Waschen","Toilettes + lavage","Toilets + washing"],["Mais","Maïs","Maize"],["Maniok","Manioc","Cassava"],
+["verkauft","vendu","sold"],["wächst","en croissance","growing"],
+["Beispiel-Adresse Land 1","Adresse d'exemple terrain 1","Example address land 1"],
+["Beispiel-Adresse Land 2","Adresse d'exemple terrain 2","Example address land 2"],
+["Beispiel-Adresse Sanitär","Adresse d'exemple sanitaires","Example address sanitation"],
+["Beispiel-Adresse Viehhof","Adresse d'exemple élevage","Example address livestock"]];
+const SEED_I18N={fr:{},en:{}};SEED_I18N_ROWS.forEach(r=>{SEED_I18N.fr[r[0]]=r[1];SEED_I18N.en[r[0]]=r[2]});
+function cropLabel(crop){const map={Mais:{fr:"Maïs",en:"Maize"},Maniok:{fr:"Manioc",en:"Cassava"},Gemüse:{fr:"Légumes",en:"Vegetables"},Plantain:{fr:"Plantain",en:"Plantain"}};return (map[crop]&&map[crop][lang])||crop}
+function translateSeedString(s){
+ const L=lang||"fr";if(L==="de"||typeof s!=="string")return s;
+ if(SEED_I18N[L][s])return SEED_I18N[L][s];
+ let m;
+ if(m=s.match(/^Beispiel: Toilette (\d+) × 100 \+ Waschen (\d+) × 200$/))return L==="fr"?("Exemple : toilettes "+m[1]+" × 100 + lavage "+m[2]+" × 200"):("Example: toilets "+m[1]+" × 100 + washing "+m[2]+" × 200");
+ if(m=s.match(/^Beispiel-Monatssumme Sanitär \((\d+) Tage\): Toilette (\d+) × 100 \+ Waschen (\d+) × 200$/))return L==="fr"?("Exemple — total mensuel sanitaires ("+m[1]+" jours) : toilettes "+m[2]+" × 100 + lavage "+m[3]+" × 200"):("Example — monthly sanitation total ("+m[1]+" days): toilets "+m[2]+" × 100 + washing "+m[3]+" × 200");
+ if(m=s.match(/^Beispiel: (\d+) Eier × 100 FCFA verkauft$/))return L==="fr"?("Exemple : "+m[1]+" œufs × 100 FCFA vendus"):("Example: "+m[1]+" eggs × 100 FCFA sold");
+ if(m=s.match(/^Beispiel: Gemüse (\d+) kg × 375 FCFA verkauft$/))return L==="fr"?("Exemple : légumes "+m[1]+" kg × 375 FCFA vendus"):("Example: vegetables "+m[1]+" kg × 375 FCFA sold");
+ if(m=s.match(/^Beispiel: 8 Hühner × 4 000 FCFA verkauft$/))return L==="fr"?"Exemple : 8 poulets × 4 000 FCFA vendus":"Example: 8 chickens × 4,000 FCFA sold";
+ if(m=s.match(/^Beispiel: 1 Schwein × 90 000 FCFA verkauft$/))return L==="fr"?"Exemple : 1 cochon × 90 000 FCFA vendu":"Example: 1 pig × 90,000 FCFA sold";
+ if(m=s.match(/^Beispiel: Saat \+ Dünger (.+)$/))return (L==="fr"?"Exemple : semences + engrais ":"Example: seed + fertilizer ")+cropLabel(m[1]);
+ if(m=s.match(/^Beispiel: Ernte (.+) (\d+) kg × (\d+) FCFA$/))return (L==="fr"?"Exemple : récolte ":"Example: harvest ")+cropLabel(m[1])+" "+m[2]+" kg × "+m[3]+" FCFA";
+ if(m=s.match(/^Beispiel: Transport Ernte (.+)$/))return (L==="fr"?"Exemple : transport de la récolte ":"Example: harvest transport ")+cropLabel(m[1]);
+ if(m=s.match(/^Beispiel: Tierarzt (.+)$/))return (L==="fr"?"Exemple : vétérinaire — ":"Example: vet — ")+translateSeedString(m[1]);
+ return s;
+}
+function isSeedText(s){return typeof s==="string"&&(!!SEED_I18N.fr[s]||/^Beispiel[:\-]/.test(s)||translateSeedString(s)!==s)}
+let exampleI18nChanged=false;
+function trField(obj,field,seeded){
+ if(!obj||typeof obj[field]!=="string")return;
+ const key="_i18n_"+field;let meta=obj[key];
+ if(!meta){if(!seeded)return;meta=obj[key]={de:obj[field],shown:obj[field]};exampleI18nChanged=true}
+ else if(obj[field]!==meta.shown){if(!meta.user){meta.user=true;exampleI18nChanged=true}meta.shown=obj[field];return}
+ if(meta.user)return;
+ const out=translateSeedString(meta.de);
+ if(obj[field]!==out){obj[field]=out;exampleI18nChanged=true}
+ meta.shown=out;
+}
+const TERM_ALIASES={};
+function addAliases(key,words){words.forEach(w=>TERM_ALIASES[norm(w)]=key)}
+SUBCATS.forEach(s=>addAliases(s[0],[s[0],s[2],s[3],s[4]]));
+addAliases("eggs",["Eier","Œufs","Oeufs","Eggs"]);addAliases("feed",["Futter","Aliments","Feed","Tierfutter","Nourriture animaux","Animal feed"]);
+addAliases("fertilizer",["Dünger","Engrais","Fertilizer"]);addAliases("maize",["Mais","Maïs","Maize","Corn"]);
+addAliases("cassava",["Maniok","Manioc","Cassava"]);addAliases("soap",["Seife","Savon","Soap"]);
+addAliases("cleaner",["Reiniger","Nettoyant","Cleaner","Reinigungsmittel","Produits de nettoyage","Cleaning supplies"]);
+addAliases("wages",["Lohn","Löhne","Salaire","Salaires","Wage","Wages","Salary"]);
+addAliases("rent",["Miete","Loyer","Rent"]);addAliases("chicken",["Huhn","Hühner","Poulet","Poulets","Poule","Poules","Chicken","Chickens"]);
+addAliases("pig",["Schwein","Schweine","Cochon","Cochons","Porc","Pig","Pigs"]);
+addAliases("vegetables",["Gemüse","Légumes","Legumes","Vegetables"]);addAliases("harvest",["Ernte","Récolte","Recolte","Harvest"]);
+addAliases("toilet",["Toilette","Toiletten","Toilettes","Toilet","Toilets"]);addAliases("wash",["Waschen","Lavage","Washing","Dusche","Douche","Shower"]);
+const CAT_ALIASES={};
+Object.keys(CAT_EMOJI).forEach(c=>{CAT_ALIASES[norm(c)]=c;["fr","de","en"].forEach(l=>CAT_ALIASES[norm(T[l].cats[c])]=c)});
+const PAY_ALIASES={};[["cash",["cash","bar","espèces","especes","cash"]],["mtn",["mtn","mtn momo","momo"]],["orange",["orange","orange money"]],["bank",["bank","banque","banking"]]].forEach(x=>x[1].forEach(w=>PAY_ALIASES[norm(w)]=x[0]));
+const BIZ_ALIASES={};BIZ.forEach(b=>{BIZ_ALIASES[norm(b)]=b;["fr","de","en"].forEach(l=>{BIZ_ALIASES[norm(BIZ_LABEL[l][b])]=b;BIZ_ALIASES[norm(T[l][b].replace(/^[^\p{L}]+/u,""))]=b})});
+[["vieh",["Viehhof","Élevage","Elevage","Livestock","Tiere","Animaux","Animals"]],["sanit",["Sanitär","Sanitaires","Sanitation","Toilette & Waschen","Toilettes & lavage","Toilets & washing"]],["land1",["Land 1","Terrain 1","Acker 1"]],["land2",["Land 2","Terrain 2","Acker 2"]]].forEach(x=>x[1].forEach(w=>BIZ_ALIASES[norm(w)]=x[0]));
+const ROLE_ALIASES={};ROLE_DEFS.forEach(r=>[r[0],r[2],r[3],r[4]].forEach(w=>ROLE_ALIASES[norm(w)]=r[0]));
+[["lead",["Leiter","Leiterin","Responsable","Lead","Chef","Cheffe"]],["cash",["Kasse","Caisse","Cash","Cashier"]],["field",["Feld","Terrain","Field","Champ"]],["animals",["Tiere","Animaux","Animals","Élevage","Elevage"]],["supplier",["Lieferant","Fournisseur","Supplier"]]].forEach(x=>x[1].forEach(w=>ROLE_ALIASES[norm(w)]=x[0]));
+const REL_ALIASES={};REL_DEFS.forEach(r=>[r[0],r[2],r[3],r[4]].forEach(w=>REL_ALIASES[norm(w)]=r[0]));
+const UNIT_ALIASES={};UNIT_DEFS.forEach(u=>[u[0],u[2],u[3],u[4]].forEach(w=>UNIT_ALIASES[norm(w)]=u[0]));
+[["sack",["Sack","Säcke","Sac","Sacs","Sack","Sacks"]],["piece",["Stück","Pièce","Piece","Pieces","Pièces"]],["bottle",["Flasche","Flaschen","Bouteille","Bouteilles","Bottle","Bottles"]],["eggUnit",["Eier","Œufs","Eggs"]],["chickenUnit",["Hühner","Poulets","Chickens"]],["pigUnit",["Schwein","Cochon","Pig"]]].forEach(x=>x[1].forEach(w=>UNIT_ALIASES[norm(w)]=x[0]));
+function keyFrom(map,value){return map[norm(String(value||"").replace(/^[^\p{L}]+/u,"").trim())]||""}
+function displayRole(value,key){const k=key||keyFrom(ROLE_ALIASES,value);const r=ROLE_BY_KEY[k];return r?r.emoji+" "+r[lang||"fr"]:(value||"")}
+function displayRel(value,key){const k=key||keyFrom(REL_ALIASES,value);const r=REL_BY_KEY[k];return r?r.emoji+" "+r[lang||"fr"]:(value||"")}
+function inferSubcat(x,originalNote){
+ if(x.subcat&&SUBCAT_BY_KEY[x.subcat])return x.subcat;
+ const unitKey=keyFrom(UNIT_ALIASES,x.unit);
+ if(unitKey==="eggUnit")return"eggs";if(unitKey==="chickenUnit")return"chicken";if(unitKey==="pigUnit")return"pig";
+ const n=norm(originalNote||x.note||"");
+ const tests=[["eggs",/eier|oeufs|eggs/],["pigFeed",/schweinefutter|aliments cochons|pig feed/],["chickenFeed",/huhnerfutter|aliments poules|chicken feed/],
+ ["chicken",/huhner|poulets|chickens/],["pig",/schwein|cochon|pig/],["maize",/ernte mais|recolte mais|harvest maize|mais|maize/],
+ ["cassava",/maniok|manioc|cassava/],["vegetables",/gemuse|legumes|vegetables/],["toilet",/toilette|toilettes|toilets/],
+ ["wash",/waschen|lavage|washing/],["wages",/lohn|salaires?|wages?/],["fertilizer",/dunger|engrais|fertilizer/],
+ ["seed",/saat|semences|seed/],["cleaner",/reiniger|reinigungsmittel|nettoyant|cleaner/],["soap",/seife|savon|soap/],
+ ["feed",/futter|aliments|feed/],["rent",/miete|loyer|rent/],["electricity",/strom|electricite|electricity/],
+ ["water",/wasser|eau|water/],["transport",/transport/],["repair",/reparatur|reparation|repair/],
+ ["vet",/tierarzt|veterinaire|vet/],["taxes",/steuer|taxes/],["fees",/gebuhren|frais|fees/],["harvest",/ernte|recolte|harvest/]];
+ for(const t of tests)if(t[1].test(n))return t[0];
+ const byCat={sale:"saleGeneric",service:"serviceGeneric",staff:"wages",feed:"feed",seed:"fertilizer",clean:"cleanGeneric",rent:"rent",power:"electricity",transport:"transport",repair:"repair",vet:"vet",raw:"rawGeneric",tax:"fees",ads:"advertising",private:"private",other:"other"};
+ return byCat[x.cat]||"other";
+}
+function normalizeFixedKeys(){
+ let changed=false;const set=(o,k,v)=>{if(v&&o[k]!==v){o[k]=v;changed=true}};
+ (S.entries||[]).forEach(x=>{
+  const typeKey=keyFrom({einnahme:"inc",recette:"inc",income:"inc",inc:"inc",ausgabe:"exp",depense:"exp",expense:"exp",exp:"exp"},x.type);set(x,"type",typeKey);
+  set(x,"biz",keyFrom(BIZ_ALIASES,x.biz));set(x,"pay",keyFrom(PAY_ALIASES,x.pay));
+  const subFromCat=keyFrom(TERM_ALIASES,x.cat);
+  if(subFromCat&&SUBCAT_BY_KEY[subFromCat]&&!CAT_EMOJI[x.cat]){if(!x.originalCat)x.originalCat=x.cat;set(x,"subcat",subFromCat);set(x,"cat",SUBCAT_BY_KEY[subFromCat].cat)}
+  else set(x,"cat",keyFrom(CAT_ALIASES,x.cat));
+  if(x.subcat&&!SUBCAT_BY_KEY[x.subcat]){const sk=keyFrom(TERM_ALIASES,x.subcat);if(sk)set(x,"subcat",sk)}
+  if(x.unit)set(x,"unitKey",keyFrom(UNIT_ALIASES,x.unit));
+ });
+ (S.tasks||[]).forEach(p=>{set(p,"biz",keyFrom(BIZ_ALIASES,p.biz));
+  if(typeof p.st==="string"){const st={done:0,erledigt:0,termine:0,running:1,lauft:1,"en cours":1,problem:2,probleme:2,"not started":3,"nicht angefangen":3,"pas commence":3,unclear:4,unklar:4,"pas clair":4};const k=st[norm(p.st)];if(k!==undefined)set(p,"st",k)}});
+ (S.debts||[]).forEach(d=>{set(d,"biz",keyFrom(BIZ_ALIASES,d.biz));
+  const dir=keyFrom({us:"us",owesUs:"us","schuldet uns":"us","nous doit":"us","owes us":"us",we:"we",weOwe:"we","schulden wir":"we","nous devons":"we","we owe":"we"},d.dir);set(d,"dir",dir);set(d,"kind",dir)});
+ (S.stock||[]).forEach(k=>{set(k,"biz",keyFrom(BIZ_ALIASES,k.biz));if(k.unit)set(k,"unitKey",keyFrom(UNIT_ALIASES,k.unit));
+  const pk=keyFrom(TERM_ALIASES,String(k.name||"").replace(/\s*\(.*\)\s*$/,""));if(pk)set(k,"productKey",pk)});
+ (S.recurring||[]).forEach(r=>{set(r,"biz",keyFrom(BIZ_ALIASES,r.biz));set(r,"cat",keyFrom(CAT_ALIASES,r.cat))});
+ (S.animalEvents||[]).forEach(e=>{const sp=keyFrom({pigs:"pigs",schweine:"pigs",cochons:"pigs",chickens:"chickens",huhner:"chickens",poules:"chickens"},e.species);set(e,"species",sp);
+  const ty=keyFrom({born:"born",geboren:"born",ne:"born",bought:"bought",gekauft:"bought",achete:"bought",sold:"sold",verkauft:"sold",vendu:"sold",died:"died",gestorben:"died",mort:"died",slaughtered:"slaughtered",geschlachtet:"slaughtered",abattu:"slaughtered",sick:"sick",krank:"sick",malade:"sick",treated:"treated",behandelt:"treated",traite:"treated"},e.type);set(e,"type",ty)});
+ (S.contacts||[]).forEach(c=>{c.roleKeys=c.roleKeys||{};Object.entries(c.roles||{}).forEach(([b,r])=>{const original=(c.roles["_i18n_"+b]&&c.roles["_i18n_"+b].de)||r;const k=keyFrom(ROLE_ALIASES,original)||keyFrom(ROLE_ALIASES,r);if(k&&c.roleKeys[b]!==k){c.roleKeys[b]=k;changed=true}});
+  (c.rels||[]).forEach(r=>{const original=(r._i18n_type&&r._i18n_type.de)||r.type;const k=keyFrom(REL_ALIASES,original)||keyFrom(REL_ALIASES,r.type);if(k&&r.typeKey!==k){r.typeKey=k;changed=true}})});
+ (S.seasons||[]).forEach(s=>{set(s,"biz",keyFrom(BIZ_ALIASES,s.biz));const ck=keyFrom(TERM_ALIASES,s.crop);if(ck)set(s,"cropKey",ck);
+  const sk=keyFrom({sold:"sold",verkauft:"sold",vendu:"sold",growing:"growing","wachst":"growing","en croissance":"growing"},s.status);if(sk)set(s,"statusKey",sk)});
+ (S.assets||[]).forEach(a=>{set(a,"biz",keyFrom(BIZ_ALIASES,a.biz));const ck=keyFrom(TERM_ALIASES,String(a.crop||"").split("/")[0].trim());if(ck)set(a,"cropKey",ck)});
+ (S.transfers||[]).forEach(x=>set(x,"biz",keyFrom(BIZ_ALIASES,x.biz)));
+ if(changed)exampleI18nChanged=true;
+ return changed;
+}
+function applyExampleLanguage(){
+ exampleI18nChanged=false;
+ normalizeFixedKeys();
+ (S.entries||[]).forEach(x=>{const seeded=!!(x.seed||x.example||/^ex\d+$/.test(x.id||""));
+  trField(x,"note",seeded);
+  const original=(x._i18n_note&&x._i18n_note.de)||x.note;
+  const sk=inferSubcat(x,original);if(sk&&x.subcat!==sk){x.subcat=sk;exampleI18nChanged=true}
+  if(x.unit&&!x.unitKey){x.unitKey=keyFrom(UNIT_ALIASES,x.unit);if(x.unitKey)exampleI18nChanged=true}});
+ (S.animalEvents||[]).forEach(e=>trField(e,"note",!!(e.seed||/^ae\d+$/.test(e.id||""))));
+ (S.sanitDays||[]).forEach(d=>trField(d,"diffNote",isSeedText(d.diffNote)));
+ (S.contacts||[]).forEach(c=>{const seeded=/^c[1-5]$/.test(c.id||"");
+  trField(c,"name",seeded);trField(c,"notes",seeded||isSeedText(c.notes));
+  Object.keys(c.roles||{}).filter(b=>!b.startsWith("_i18n_")).forEach(b=>trField(c.roles,b,seeded));
+  (c.rels||[]).forEach(r=>trField(r,"type",seeded));
+  (c.history||[]).forEach(h=>trField(h,"text",seeded&&isSeedText(h.text)))});
+ (S.tasks||[]).forEach(p=>{const seeded=/^p[1-5]$/.test(p.id||"");
+  ["text","resp","contact","waiting","next"].forEach(f=>trField(p,f,seeded));
+  (p.history||[]).forEach(h=>{trField(h,"who",seeded&&isSeedText(h.who));trField(h,"text",seeded&&isSeedText(h.text))})});
+ (S.plans||[]).forEach(p=>trField(p,"text",/^p[1-5]$/.test(p.id||"")));
+ (S.debts||[]).forEach(d=>{const seeded=/^d[1-3]$/.test(d.id||"");trField(d,"who",seeded);
+  (d.payments||[]).forEach(p=>trField(p,"note",seeded&&isSeedText(p.note)))});
+ (S.stock||[]).forEach(k=>{const seeded=/^k[1-4]$/.test(k.id||"");trField(k,"name",seeded);trField(k,"unit",seeded)});
+ (S.transfers||[]).forEach(x=>trField(x,"purpose",/^t[1-3]$/.test(x.id||"")));
+ (S.recurring||[]).forEach(r=>trField(r,"label",/^r[1-4]$/.test(r.id||"")));
+ (S.assets||[]).forEach(a=>{trField(a,"place",isSeedText(a.place));trField(a,"crop",isSeedText(a.crop))});
+ (S.seasons||[]).forEach(s=>{const seeded=String(s.id||"").startsWith("season-");trField(s,"crop",seeded);trField(s,"status",seeded)});
+ BIZ.forEach(b=>{const m=S.bizMeta&&S.bizMeta[b];if(!m)return;["address","city","resp"].forEach(f=>trField(m,f,isSeedText(m[f])))});
+ normalizeFixedKeys();
+ if(S.exampleI18n!==1){S.exampleI18n=1;exampleI18nChanged=true}
+ if(exampleI18nChanged){try{save()}catch(e){}}
+ return exampleI18nChanged;
+}
+["fr","de","en"].forEach(l=>Object.keys(CAT_EMOJI).forEach(c=>{if(T[l].cats[c]&&!T[l].cats[c].startsWith(CAT_EMOJI[c]))T[l].cats[c]=CAT_EMOJI[c]+" "+T[l].cats[c]}));
+["fr","de","en"].forEach(l=>{V24T[l].gBiz="🏪 "+V24T[l].gBiz.replace(/^\S+\s+/,"");V24T[l].gDebts="💸 "+V24T[l].gDebts.replace(/^\S+\s+/,"");V24T[l].gAnimals="🐷🐔🌽 "+V24T[l].gAnimals.replace(/^\S+\s+/,"");V24T[l].repDebts="💸 "+V24T[l].repDebts.replace(/^\S+\s+/,"");V24T[l].repTransfers="🇩🇪➡️🇨🇲 "+V24T[l].repTransfers.replace(/^\S+\s+/,"")});
+const bn25Base=bn;
+bn=function(b){const meta=S.bizMeta&&S.bizMeta[b];const custom=meta&&meta.name&&meta.name.trim();
+ const label=custom?custom:(BIZ_LABEL[lang||"fr"][b]||bn25Base(b));
+ return /^\p{Extended_Pictographic}/u.test(label)?label:(BIZ_EMOJI[b]||"🏪")+" "+label};
+payName=function(p){const key=keyFrom(PAY_ALIASES,p)||p;const label=key==="cash"?t("cash"):key==="mtn"?"MTN MoMo":key==="orange"?"Orange Money":t("bank");return (PAY_EMOJI[key]||"💳")+" "+label};
+function entryIcon(x){const s=SUBCAT_BY_KEY[x.subcat];return s?s.emoji:(CAT_EMOJI[x.cat]||"📌")}
+function entryTitle(x){return entryIcon(x)+" "+(x.subcat?subcatLabel(x.subcat).replace(/^\S+\s+/,""):catLabel(x.cat).replace(/^\S+\s+/,""))+" · "+bn(x.biz)}
+entryRow=function(x){applyExampleLanguage();const s=x.type==="inc"?"+":"−";
+ return '<div class="row'+(role==="master"&&x.id?' clickable" data-entry="'+x.id+'" onclick="openEntry(\''+x.id+'\')"':'')+'"><div><b class="'+(x.type==="inc"?"pos":"neg")+'">'+s+" "+fcfa(x.amount)+'</b> <span class="eur">'+eur(x.amount)+'</span><div><b>'+esc(entryTitle(x))+'</b></div><div class="mut">'+esc(catLabel(x.cat))+" · "+esc(payName(x.pay))+(x.note?" · "+esc(x.note):"")+" · "+x.date+"</div></div></div>"};
+const initials25Base=initials;
+initials=function(name){return initials25Base(String(name||"?").replace(/^(Beispiel|Exemple|Example)\s*:\s*/i,""))};
+const filteredContacts25Base=filteredContacts;
+filteredContacts=function(){applyExampleLanguage();const q=norm(contactQuery);if(!q)return filteredContacts25Base();
+ const extra=(S.contacts||[]).filter(c=>{
+  if(contactBizF&&!(c.roles&&c.roles[contactBizF]))return false;
+  const roleText=Object.entries(c.roles||{}).filter(([b])=>!b.startsWith("_i18n_")).map(([b,r])=>r+" "+displayRole(r,c.roleKeys&&c.roleKeys[b])+" "+Object.values(ROLE_BY_KEY[c.roleKeys&&c.roleKeys[b]]||{}).join(" ")).join(" ");
+  return norm(c.name+" "+roleText+" "+(c.notes||"")).includes(q)});
+ const base=filteredContacts25Base();const seen=new Set(base.map(c=>c.id));
+ return base.concat(extra.filter(c=>!seen.has(c.id))).sort((a,b)=>a.name.localeCompare(b.name))};
+const searchAll25Base=searchAll;
+searchAll=function(q){applyExampleLanguage();const groups=searchAll25Base(q);if(!groups)return groups;
+ const nq=norm(q);
+ const entryGroup=groups.find(g=>g.title===at("gEntries"));
+ const extra=(S.entries||[]).filter(x=>{
+   const labels=[x.subcat,subcatLabel(x.subcat),...Object.values(SUBCAT_BY_KEY[x.subcat]||{}),catLabel(x.cat),payName(x.pay),entryTitle(x)].join(" ");
+   return norm(labels).includes(nq)}).slice(0,8)
+  .map(x=>({label:(x.type==="inc"?"+":"−")+" "+fcfa(x.amount)+" · "+entryTitle(x),sub:(x.note||"")+" · "+x.date,act:"openEntry('"+x.id+"')"}));
+ if(extra.length){if(entryGroup){const seen=new Set(entryGroup.items.map(x=>x.act));entryGroup.items=extra.concat(entryGroup.items.filter(x=>!seen.has(x.act))).slice(0,8)}
+  else groups.splice(1,0,{title:at("gEntries"),items:extra})}
+ groups.forEach(g=>g.items.forEach(item=>{
+  if(g.title===at("gContacts")&&!/^👥/.test(item.label))item.label="👥 "+item.label;
+  if(g.title===at("gDebts")&&!/^💸/.test(item.label))item.label="💸 "+item.label;
+  if(g.title===at("gStock")&&!/^\p{Extended_Pictographic}/u.test(item.label))item.label="📦 "+item.label;
+  if(g.title===at("gEntries")&&!/^[+−]/.test(item.label))item.label="🧾 "+item.label;
+ }));
+ return groups};
+const buildReport25Base=buildReport;
+buildReport=function(off){applyExampleLanguage();let text=buildReport25Base(off);
+ const r=monthRangeOff(off),list=entriesIn(r);const totals={};
+ list.forEach(x=>{const k=x.subcat||x.cat;totals[k]=(totals[k]||0)+x.amount});
+ const rows=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,10)
+  .map(([k,v])=>"• "+(SUBCAT_BY_KEY[k]?subcatLabel(k):catLabel(k))+": "+fcfa(v));
+ if(rows.length){const block="\n"+lt("categories")+":\n"+rows.join("\n")+"\n";
+  const marker="\n"+at("repSanit")+":";
+  text=text.includes(marker)?text.replace(marker,block+marker):text+"\n"+block}
+ return text.replace("💼 "+t("perBiz"),"🏪 "+t("perBiz"))};
+const attentionItems25Base=attentionItems;
+attentionItems=function(){applyExampleLanguage();return attentionItems25Base().map(x=>{if(x.icon==="💳")x.icon="💸";return x})};
+const bridgeCard25Base=bridgeCard;
+bridgeCard=function(){const ex={fr:"ELONO1|dépense|20000|FCFA|Élevage|Aliments|Espèces|Aliments achetés",de:"ELONO1|ausgabe|20000|FCFA|Viehhof|Futter|Bar|Futter gekauft",en:"ELONO1|expense|20000|FCFA|Livestock|Feed|Cash|Feed bought"}[lang||"fr"];
+ return '<div class="card" id="bridgeCard"><h2>'+vt("bridge")+'</h2><div class="mut">'+vt("bridgeHint")+'<br><code>'+esc(ex)+'</code></div><textarea id="bridgeText" placeholder="'+esc(ex)+'"></textarea><button class="btn sec" style="margin-top:10px" onclick="bridgeImport()">'+vt("bridgeBtn")+"</button></div>"};
+const vSanit25Base=vSanit;
+vSanit=function(){applyExampleLanguage();return vSanit25Base().replace("📈 Sanitär ·","📈 "+esc(bn("sanit"))+" ·")};
+const vMore25Base=vMore;
+vMore=function(){return vMore25Base()+'<div class="card" id="langExampleCard"><h2>'+lt("langCard")+'</h2><p class="mut">'+lt("ownNotes")+"</p></div>"};
+const toast25Base=toast;
+toast=function(m){if(m==="⚠️ GPS")m=lt("gpsError");if(m==="⚠️ ELONO1|…")m=lt("importError");toast25Base(m)};
+function subcatOptions(cat,value){const keys=SUBCATS.filter(s=>s[5]===cat).map(s=>s[0]);
+ const list=keys.length?keys:["other"];
+ return list.map(k=>'<option value="'+k+'"'+(k===value?" selected":"")+">"+esc(subcatLabel(k))+"</option>").join("")}
+function populateSubcatSelect(sel,cat,value){if(!sel)return;sel.innerHTML=subcatOptions(cat,value||sel.value);
+ if(value&&SUBCAT_BY_KEY[value])sel.value=value}
+function insertSubcatAfter(catSelect,id,value){
+ if(!catSelect||document.getElementById(id))return;
+ const label=document.createElement("label");label.textContent=lt("subcat");label.htmlFor=id;
+ const sel=document.createElement("select");sel.id=id;populateSubcatSelect(sel,catSelect.value,value);
+ catSelect.insertAdjacentElement("afterend",sel);sel.insertAdjacentElement("beforebegin",label);
+ catSelect.addEventListener("change",()=>populateSubcatSelect(sel,catSelect.value));
+}
+const setType25Base=setType;
+setType=function(ty){setType25Base(ty);const cat=document.getElementById("fCat"),sub=document.getElementById("fSubcat");
+ if(cat&&sub)populateSubcatSelect(sub,cat.value)};
+const saveEntry25Base=saveEntry;
+saveEntry=function(){const sub=document.getElementById("fSubcat");const subcat=sub?sub.value:"";
+ const before=(S.entries||[])[0]&&S.entries[0].id;saveEntry25Base();
+ const newest=(S.entries||[])[0];if(subcat&&newest&&newest.id!==before){newest.subcat=subcat;save();render()}};
+const saveReceipt25Base=saveReceipt;
+saveReceipt=function(){const sub=document.getElementById("rcSubcat");const subcat=sub?sub.value:"";
+ const before=(S.entries||[])[0]&&S.entries[0].id;saveReceipt25Base();
+ const newest=(S.entries||[])[0];if(subcat&&newest&&newest.id!==before){newest.subcat=subcat;save();render()}};
+const saveCards25Base=saveCards;
+saveCards=function(){pendingCards.forEach(x=>{if(!x.subcat)x.subcat=inferSubcat(x,x.note)});saveCards25Base()};
+const addPerson25Base=addPerson;
+addPerson=function(){const roleEl=document.getElementById("npRole"),bizEl=document.getElementById("npBiz");
+ const roleText=roleEl?roleEl.value:"",biz=bizEl?bizEl.value:"";const before=(S.contacts||[]).length;
+ addPerson25Base();const c=(S.contacts||[])[S.contacts.length-1];
+ if(c&&(S.contacts||[]).length>before){const k=keyFrom(ROLE_ALIASES,roleText);if(k){c.roleKeys=c.roleKeys||{};c.roleKeys[biz]=k;save();render()}}};
+const applyImport25Base=applyImport;
+applyImport=function(){const roleEl=document.getElementById("impRole"),bizEl=document.getElementById("impBiz");
+ const roleText=roleEl?roleEl.value.trim():"",biz=bizEl?bizEl.value:"";const before=new Set((S.contacts||[]).map(c=>c.id));
+ applyImport25Base();const k=keyFrom(ROLE_ALIASES,roleText);
+ if(k){(S.contacts||[]).filter(c=>!before.has(c.id)).forEach(c=>{c.roleKeys=c.roleKeys||{};c.roleKeys[biz]=k});save();render()}};
+function decorateEmojiDOM(){
+ const navIcons=role==="worker"?[EMOJI.add]:[EMOJI.home,EMOJI.biz,EMOJI.add,EMOJI.plans,EMOJI.more];
+ document.querySelectorAll("#bottomNav button .ic").forEach((el,i)=>{if(navIcons[i])el.textContent=navIcons[i]});
+ const searchBtn=document.getElementById("searchBtn");if(searchBtn){searchBtn.textContent=EMOJI.search;searchBtn.setAttribute("aria-label",at("search"))}
+ document.querySelectorAll("select").forEach(sel=>{
+  Array.from(sel.options).forEach(o=>{
+   if(PAY_EMOJI[o.value])o.textContent=payName(o.value);
+   else if(CAT_EMOJI[o.value])o.textContent=catLabel(o.value);
+   else if(BIZ_EMOJI[o.value])o.textContent=bn(o.value);
+   else if(SUBCAT_BY_KEY[o.value])o.textContent=subcatLabel(o.value);
+   else if(o.value==="import")o.textContent="➕ "+ct("doImport");
+   else if(o.value==="merge")o.textContent="🔀 "+ct("doMerge");
+   else if(o.value==="skip")o.textContent="⏭️ "+ct("doSkip");
+   else{const rk=keyFrom(ROLE_ALIASES,o.value);if(rk&&o.value)o.textContent=displayRole(o.value,rk)}
+  })});
+ const fCat=document.getElementById("fCat");if(fCat)insertSubcatAfter(fCat,"fSubcat",inferSubcat({cat:fCat.value,note:""},""));
+ const rcCat=document.getElementById("rcCat");if(rcCat)insertSubcatAfter(rcCat,"rcSubcat",inferSubcat({cat:rcCat.value,note:""},""));
+ document.querySelectorAll("#confirmCard .card").forEach((card,i)=>{
+  const selects=card.querySelectorAll("select");if(selects.length<3)return;
+  const catSel=selects[1],id="cardSubcat"+i;
+  if(!document.getElementById(id)){insertSubcatAfter(catSel,id,pendingCards[i]&&pendingCards[i].subcat);
+   const sub=document.getElementById(id);if(sub)sub.addEventListener("change",()=>updCard(i,"subcat",sub.value))}});
+ const curF=document.getElementById("curF"),curE=document.getElementById("curE");
+ if(curF)curF.textContent="💵 FCFA";if(curE)curE.textContent="💶 Euro €";
+ const npRole=document.getElementById("npRole");if(npRole)npRole.placeholder=lt("rolePh");
+ const impRole=document.getElementById("impRole");if(impRole)impRole.placeholder=lt("rolePh");
+ const fNote=document.getElementById("fNote");if(fNote)fNote.placeholder=lt("notePh");
+ const rcNote=document.getElementById("rcNote");if(rcNote)rcNote.placeholder=lt("notePh");
+ document.querySelectorAll(".tile").forEach(tile=>{
+  const act=tile.getAttribute("onclick")||"";const m=act.match(/go\('([^']+)'\)/);if(!m)return;
+  const icons={assets:"🌽",animals:"🐷🐔",sanit:"🚿",debts:"💸",transfers:"🇩🇪➡️🇨🇲",plans:"📋",contacts:"👥",version:"🏷️"};
+  const ic=tile.querySelector(".ic");if(ic&&icons[m[1]])ic.textContent=icons[m[1]];
+ });
+ document.querySelectorAll("#app h2,#app h3").forEach(h=>{
+  h.textContent=h.textContent.replace("💳 "+t("debts"),"💸 "+t("debts")).replace("💼 "+t("perBiz"),"🏪 "+t("perBiz")).replace("💶 "+t("transfers"),"🇩🇪➡️🇨🇲 "+t("transfers"));
+ });
+ document.querySelectorAll("button").forEach(b=>{
+  const act=b.getAttribute("onclick")||"";
+  if(/animalAct\([^,]+,'born'\)/.test(act))b.textContent="🐣 "+t("born");
+  if(/animalAct\([^,]+,'sold'\)/.test(act))b.textContent="💰 "+t("sold");
+  if(/animalAct\([^,]+,'sick'\)/.test(act))b.textContent="🤒 "+t("isSick");
+  if(/animalAct\([^,]+,'died'\)/.test(act))b.textContent="🕊️ "+t("died");
+  if(/payDebt\(/.test(act)&&!b.textContent.startsWith("💸"))b.textContent="💸 "+b.textContent;
+  if(/setHomePeriod|setSanitPeriod|setAnimalPeriod|setInsPeriod/.test(act)){
+   const icon=act.includes("'week'")?"📆":act.includes("'month'")?"🗓️":"🌍";
+   if(!b.textContent.startsWith(icon))b.textContent=icon+" "+b.textContent}
+ });
+ document.querySelectorAll(".taskcard").forEach((card,i)=>{
+  const p=(S.tasks||[])[i];if(!p||!p.due)return;const rows=card.querySelectorAll(".row");
+  const dueRow=rows[4];if(!dueRow)return;const icon=p.st!==0&&dayDiff(p.due)<0?"🔴":p.st!==0&&dayDiff(p.due)<=3?"🟡":"📅";
+  const first=dueRow.querySelector("span");if(first&&!/^[🔴🟡📅]/.test(first.textContent))first.textContent=icon+" "+first.textContent;
+ });
+ ["pigs","chickens"].forEach(sp=>{
+  const card=document.getElementById("animalStats-"+sp);if(!card)return;
+  const st=animalStats(sp,animalPeriod);const rows=Array.from(card.querySelectorAll(".row")).slice(-Math.min(14,st.events.length));
+  rows.forEach((row,i)=>{const ev=st.events[i];if(!ev)return;const spans=row.querySelectorAll("span");
+   const noteSpan=spans[1];if(noteSpan&&!/^\p{Extended_Pictographic}/u.test(noteSpan.textContent))noteSpan.textContent=eventLabel(ev.type)+" · "+noteSpan.textContent});
+ });
+ document.querySelectorAll(".contactcard .mut,.relchip").forEach(el=>{
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let node;
+  while(node=walker.nextNode()){let txt=node.nodeValue;
+   ROLE_DEFS.forEach(r=>{[r[2],r[3],r[4]].forEach(label=>{
+    const re=new RegExp("(^|[:·]\\s*)"+label.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=\\s*(·|›|$))","g");
+    txt=txt.replace(re,"$1"+r[1]+" "+r[lang||"fr"])})});
+   REL_DEFS.forEach(r=>{[r[2],r[3],r[4]].forEach(label=>{
+    txt=txt.split(" · "+label+" ›").join(" · "+r[1]+" "+r[lang||"fr"]+" ›")})});
+   node.nodeValue=txt}
+ });
+ document.querySelectorAll("#app .row b").forEach(b=>{
+  const txt=b.textContent.trim();const rk=keyFrom(ROLE_ALIASES,txt);
+  if(rk&&ROLE_BY_KEY[rk]&&txt.length<40)b.textContent=displayRole(txt,rk);
+ });
+ document.querySelectorAll("#app .card").forEach(card=>{
+  const h=card.querySelector("h2");if(!h)return;
+  if(h.textContent.includes(t("stock"))){
+   card.querySelectorAll(".row").forEach((row,i)=>{const k=(S.stock||[])[i];if(!k||row.dataset.unitDone)return;
+    row.dataset.unitDone="1";const right=row.querySelector("div:last-child");
+    if(right){const u=document.createElement("div");u.className="mut";u.textContent=unitLabel(k.unitKey||keyFrom(UNIT_ALIASES,k.unit));right.appendChild(u)}});
+  }
+ });
+ ["pigs","chickens"].forEach(sp=>{
+  const card=document.getElementById("animalStats-"+sp);if(!card)return;
+  const icons=["🏁","🐣","🛒","💰","🕊️","🍖","📌"];
+  Array.from(card.querySelectorAll(".row")).slice(0,7).forEach((row,i)=>{
+   const first=row.querySelector("span");if(first&&icons[i]&&!/^\p{Extended_Pictographic}/u.test(first.textContent))first.textContent=icons[i]+" "+first.textContent});
+ });
+ document.querySelectorAll("#app .row .mut").forEach(el=>{
+  if(el.textContent.includes(t("owesUs")))el.textContent=el.textContent.replace(t("owesUs"),"⬇️ "+t("owesUs"));
+  if(el.textContent.includes(t("weOwe")))el.textContent=el.textContent.replace(t("weOwe"),"⬆️ "+t("weOwe"));
+ });
+ const mock=document.getElementById("demoAndroidCard");
+ if(mock)mock.querySelectorAll(".row b").forEach(b=>{if(!b.textContent.startsWith("👤"))b.textContent="👤 "+b.textContent});
+}
+const vEntry25Base=vEntry;
+vEntry=function(){applyExampleLanguage();let html=vEntry25Base();const x=(S.entries||[]).find(e=>e.id===curEntry);
+ if(x&&x.subcat)html=html.replace("<b>"+esc(catLabel(x.cat))+"</b>","<b>"+esc(subcatLabel(x.subcat))+" · "+esc(catLabel(x.cat))+"</b>");
+ return html};
+const render25Base=render;
+render=function(){applyExampleLanguage();render25Base();decorateEmojiDOM()};
+const demoSteps25Base=demoSteps;
+demoSteps=function(){const steps=demoSteps25Base();
+ steps.splice(steps.length-1,0,{sel:"#langExampleCard",prepare:()=>go("more"),text:lt("demoStep"),delay:12000});
+ return steps};
+const showWhatsNew25Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew25Base(groups);
+ wnDemoStart=groups.some(g=>g.v==="2.5.0")?Math.max(0,demoSteps().length-2):groups.some(g=>g.v==="2.4.0")?2:wnDemoStart};
+applyExampleLanguage();
 
 /* ===== Elono Business 2.1.1: Update-Zwang =====
    Prueft version.json (ohne Cache) und laedt bei neuerer Version automatisch
