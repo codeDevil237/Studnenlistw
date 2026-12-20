@@ -510,3 +510,13 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 .lbhMeta{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;
   background:#000;color:#fff;font-size:12px;font-weight:900}
 @media print{.lbhRow,.lbhBar,.lbhMeta{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* ===== 1.8.0: Personen-Register ===== */
+.personRegisterTitle{flex:1 0 100%;font-weight:900;color:#334155}
+.personRegisterHint{flex:1 0 100%;color:#64748b;font-size:13px;line-height:1.4}
+.personChip small{color:#64748b;font-weight:800}
+.personZero{opacity:.78;border-style:dashed}
+.deletePersonBtn{color:#991b1b;border-color:#fecaca;background:#fff1f2;font-weight:800}
+.personZeroRow{color:#64748b}
+.whatsNewRegister{margin:10px 0}
+@media print{.deletePersonBtn{display:none!important}}

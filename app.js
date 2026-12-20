@@ -8,12 +8,20 @@ const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.ge
 
 let month = today().slice(0,7);
 let entries = [];
-let customColors = JSON.parse(localStorage.getItem("stundenliste_colors")||"{}");       // geladener Bereich inkl. Puffer für Kollisionen
+let customColors = JSON.parse(localStorage.getItem("stundenliste_colors")||"{}");
+// Personen-Register (1.8.0): Namen bleiben, auch wenn alle Einträge
+// gelöscht werden. Serverseitig ist person_colors das Register,
+// lokal ist es der Rückfall, falls die Datenbank nicht erreichbar ist.
+let registeredPersons = [];
+try{ registeredPersons = JSON.parse(localStorage.getItem("stundenliste_persons")||"[]"); }catch{}
+let hiddenPersons = new Set();
+try{ hiddenPersons = new Set(JSON.parse(localStorage.getItem("stundenliste_hidden_persons")||"[]")); }catch{}
+const serverPersons = new Set();
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.7.0";
+const APP_VERSION = "1.8.0";
 const CHANGELOG = [
-  ["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
+  ["1.8.0","cl180"],["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
   ["1.3.0","cl130"],["1.2.0","cl120"],["1.1.0","cl110"],["1.0.0","cl100"]
 ];
 
@@ -107,17 +115,88 @@ const fromDb = e => ({id:e.id,name:e.name,date:e.work_date,start:String(e.start_
 function localAll(){ try{return JSON.parse(localStorage.getItem("stundenliste_entries")||"[]")}catch{return[]} }
 function localSave(all){ localStorage.setItem("stundenliste_entries", JSON.stringify(all)); }
 
+function savePersonRegister(){
+  try{
+    localStorage.setItem("stundenliste_persons",JSON.stringify(registeredPersons));
+    localStorage.setItem("stundenliste_hidden_persons",JSON.stringify([...hiddenPersons]));
+    localStorage.setItem("stundenliste_colors",JSON.stringify(customColors));
+  }catch{}
+}
+async function registerPerson(name){
+  const clean=L.cleanPersonName(name), key=L.normName(clean);
+  if (!clean) return;
+  hiddenPersons.delete(key);
+  const known=registeredPersons.some(p=>L.normName(p.name)===key);
+  const color=(customColors[key] && !L.isReservedColor(customColors[key])) ? customColors[key] : L.colorFor(clean,customColors);
+  registeredPersons=L.registerPersonName(registeredPersons,clean,color);
+  if (!customColors[key] || L.isReservedColor(customColors[key])) customColors[key]=color;
+  savePersonRegister();
+  if (shared && !serverPersons.has(key)){
+    try{
+      await rpc("set_color",{p_code:groupCode(),p_name:clean,p_color:color});
+      serverPersons.add(key);
+    }catch{ /* lokales Register bleibt als Rückfall */ }
+  }
+  return known;
+}
+async function registerEntryPerson(entry){
+  if (!entry || (entry.kind||"ist")!=="ist" || entry.demo) return;
+  await registerPerson(entry.name);
+}
+function personRegisterList(monthAll){
+  return L.mergePersonRegistry(registeredPersons,monthAll,hiddenPersons)
+    .sort((a,b)=>a.name.localeCompare(b.name,locale()));
+}
+async function deletePersonName(name){
+  const clean=L.cleanPersonName(name), key=L.normName(clean);
+  if (!clean) return false;
+  const entryCount=entries.filter(e=>(e.kind||"ist")==="ist" && L.normName(e.name)===key).length;
+  const question=entryCount ? t("personDeleteWithEntries",{name:clean,n:entryCount}) : t("personDeleteConfirm",{name:clean});
+  if (!confirm(question)) return false;
+  registeredPersons=registeredPersons.filter(p=>L.normName(p.name)!==key);
+  delete customColors[key];
+  hiddenPersons.add(key);
+  savePersonRegister();
+  if (!shared){ render(); alert(t("personDeleted",{name:clean})); return true; }
+  try{
+    await rpc("delete_person",{p_code:groupCode(),p_name:clean});
+    serverPersons.delete(key);
+    hiddenPersons.delete(key);
+    savePersonRegister();
+    render();
+    alert(entryCount ? t("personDeletedStillEntries",{name:clean}) : t("personDeleted",{name:clean}));
+    return true;
+  }catch(err){
+    render();
+    alert(t("personDeleteSqlNeeded",{name:clean,msg:err.message}));
+    return false;
+  }
+}
+function openPersonRegister(){
+  const el=$("legend");
+  if (el) el.scrollIntoView({behavior:"smooth",block:"center"});
+}
 async function load(){
   const r = L.monthRange(month);
   if (shared){
     const rows = await rpc("list_entries",{p_code:groupCode(),p_from:r.loadStart,p_to:r.loadEnd});
     entries = (rows||[]).map(fromDb);
     try{ const cols = await rpc("list_colors",{p_code:groupCode()})||[];
-      for (const c of cols) customColors[c.name.trim().toLowerCase()]=c.color;
+      for (const c of cols){
+        const clean=L.cleanPersonName(c.name), key=L.normName(clean);
+        if (!clean) continue;
+        customColors[key]=c.color;
+        serverPersons.add(key);
+        if (!hiddenPersons.has(key))
+          registeredPersons=L.registerPersonName(registeredPersons,clean,c.color);
+      }
+      savePersonRegister();
     }catch{}
   } else {
     entries = localAll().filter(e => e.date >= r.loadStart && e.date < r.loadEnd);
   }
+  for (const name of [...new Set(entries.filter(e=>(e.kind||"ist")==="ist" && !e.demo).map(e=>e.name))])
+    await registerPerson(name);
   render();
   if (typeof adminCode !== "undefined" && adminCode) renderPlanAdmin();
 }
@@ -130,6 +209,7 @@ async function persist(entry){
     const all = localAll(); const i = all.findIndex(e=>e.id===entry.id);
     if (i>=0) all[i]=entry; else all.push(entry); localSave(all);
   }
+  await registerEntryPerson(entry);
 }
 async function removeEntry(id){
   if (shared) await rpc("delete_entry",{p_code:groupCode(),p_id:id});
@@ -303,12 +383,16 @@ function render(){
   const all = monthEntries();
   const bad = badIds(entries);
   const monthAll = entries.filter(e=>e.date.startsWith(month) && (e.kind||"ist")==="ist"); // Chef-Plan nur in der Master-Analyse
-  const persons = [...new Set(monthAll.map(e=>e.name))].sort((a,b)=>a.localeCompare(b,locale()));
+  const registerList = personRegisterList(monthAll);
+  const persons = registerList.map(p=>p.name);
   $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
   const pf = $("personFilter"), cur = pf.value;
   pf.innerHTML = `<option value="">${esc(t("allPersons"))}</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
-  $("legend").innerHTML = persons.map(p=>`<span class="chip personChip"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span><strong>${esc(p)}</strong> <button type="button" data-color-btn="${esc(p)}">${esc(t("color"))}</button></span>`).join("") +
-    `<span class="chip lbhChip"><span class="dot" style="background:${L.LBH_COLOR}"></span><strong>${esc(t("lbhLegend"))}</strong></span>`;
+  $("legend").innerHTML = `<span class="personRegisterTitle">${esc(t("personRegisterTitle"))}</span>` +
+    registerList.map(p=>`<span class="chip personChip ${p.shifts?"":"personZero"}"><span class="dot" style="background:${L.colorFor(p.name,customColors)}"></span><strong>${esc(p.name)}</strong> <small>${esc(p.shifts?tp("shiftCount",p.shifts):t("noEntries"))}</small> <button type="button" data-color-btn="${esc(p.name)}">${esc(t("color"))}</button> <button type="button" class="deletePersonBtn" data-delete-person="${esc(p.name)}">${esc(t("deleteName"))}</button></span>`).join("") +
+    `<span class="chip lbhChip"><span class="dot" style="background:${L.LBH_COLOR}"></span><strong>${esc(t("lbhLegend"))}</strong></span>
+     <span class="personRegisterHint">${esc(t("personRegisterHint"))}</span>`;
+  $("legend").querySelectorAll("[data-delete-person]").forEach(btn=>btn.onclick=()=>deletePersonName(btn.dataset.deletePerson));
   $("legend").querySelectorAll("[data-color-btn]").forEach(btn=>btn.onclick=()=>{
     const name=btn.dataset.colorBtn;
     $("colorPalette").innerHTML = `<div class="card" style="margin:8px 0"><strong>${esc(t("colorFor",{name}))}</strong><div class="row wrap" style="margin-top:8px">` +
@@ -319,7 +403,9 @@ function render(){
       // Schwarz/Fast-Schwarz ist für LBH reserviert, keine Person darf es wählen.
       if (L.isReservedColor(color)){ alert(t("blackReserved")); render(); return; }
       customColors[name.trim().toLowerCase()]=color;
-      localStorage.setItem("stundenliste_colors",JSON.stringify(customColors));
+      registeredPersons=L.registerPersonName(registeredPersons,name,color);
+      hiddenPersons.delete(L.normName(name));
+      savePersonRegister();
       $("colorPalette").innerHTML="";
       render();
       if (shared){ try{ await rpc("set_color",{p_code:groupCode(),p_name:name,p_color:color}); }
@@ -430,18 +516,20 @@ function render(){
   const stats = L.summarizeEntries(all);
   const byPerson = stats.byPerson, byDay = stats.byDay;
   const maxNet = Math.max(0,...persons.map(p=>byPerson[p] ? byPerson[p].netMin : 0));
-  const chartHTML = persons.filter(p=>byPerson[p]).map(p=>{
-    const bar=L.proportionalBar(byPerson[p].netMin,maxNet,stats.totals.netMin);
+  const chartHTML = persons.map(p=>{
+    const netMin=byPerson[p] ? byPerson[p].netMin : 0;
+    const bar=L.proportionalBar(netMin,maxNet,stats.totals.netMin);
     return `<div class="netChartRow">
       <span class="netChartName"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span><strong>${esc(p)}</strong></span>
       <span class="netChartTrack" aria-hidden="true"><span class="netChartBar" style="width:${bar.widthPct.toFixed(4)}%;background:${L.colorFor(p,customColors)}"></span></span>
-      <span class="netChartValue">${esc(t("netHours",{hours:fmtHours(byPerson[p].netMin)}))} · ${fmtNum(bar.sharePct,1)} %</span>
+      <span class="netChartValue">${esc(t("netHours",{hours:fmtHours(netMin)}))} · ${fmtNum(bar.sharePct,1)} %</span>
     </div>`;
   }).join("");
   $("summary").innerHTML = persons.length ?
     `<p class="hint">${esc(t("summaryHint"))}<br>${esc(t("lbhNotCounted"))}</p>
      <table><tr><th>${esc(t("person"))}</th><th>${esc(t("shifts"))}</th><th>${esc(t("gross"))}</th><th>${esc(t("break"))}</th><th>${esc(t("net"))}</th></tr>` +
-    persons.filter(p=>byPerson[p]).map(p=>`<tr><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong> <button type="button" data-info-person="${esc(p)}" title="${esc(t("infoTitle",{name:p}))}" aria-label="${esc(t("infoAria",{name:p}))}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">${esc(t("correct"))}</button></td><td>${byPerson[p].shifts}</td><td>${fmtHours(byPerson[p].grossMin)}</td><td>−${fmtHours(byPerson[p].breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(byPerson[p].netMin)}))}</strong></td></tr>`).join("") + `</table>
+    persons.map(p=>{const st=byPerson[p]||{shifts:0,grossMin:0,breakMin:0,netMin:0};
+      return `<tr class="${st.shifts?"":"personZeroRow"}"><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong>${st.shifts?"":` <small>${esc(t("noEntries"))}</small>`} ${st.shifts?`<button type="button" data-info-person="${esc(p)}" title="${esc(t("infoTitle",{name:p}))}" aria-label="${esc(t("infoAria",{name:p}))}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">${esc(t("correct"))}</button>`:""} <button type="button" class="summaryCorrectBtn deletePersonBtn" data-delete-person="${esc(p)}">${esc(t("deleteName"))}</button></td><td>${st.shifts}</td><td>${fmtHours(st.grossMin)}</td><td>−${fmtHours(st.breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(st.netMin)}))}</strong></td></tr>`;}).join("") + `</table>
      <div class="netChart" role="img" aria-label="${esc(t("netChartTitle"))}">
        <strong>${esc(t("netChartTitle"))}</strong>
        ${chartHTML}
@@ -449,6 +537,7 @@ function render(){
      </div>
      <div id="personInfo"></div>`
     : `<p class="empty">${esc(t("noData"))}</p>`;
+  $("summary").querySelectorAll("[data-delete-person]").forEach(btn=>btn.onclick=()=>deletePersonName(btn.dataset.deletePerson));
   $("summary").querySelectorAll("[data-info-person]").forEach(btn=>btn.onclick=()=>{
     const name=btn.dataset.infoPerson, box=$("personInfo");
     if (box.dataset.open===name){ box.innerHTML=""; box.dataset.open=""; return; }
@@ -917,6 +1006,8 @@ $("impDoBtn").onclick = async () => {
     await load();
     return;
   }
+  if ((chosen[0]||deletions[0]||importCandidates[0])?.kind!=="plan")
+    for (const name of [...new Set(importCandidates.map(c=>c.name))]) await registerPerson(name);
   const firstDate=(chosen[0]||deletions[0]).date;
   month = firstDate.slice(0,7);
   importCandidates=[]; importMissing=[]; importErrors=[]; clearImportImage();
@@ -1078,17 +1169,20 @@ showAdmin();
 // Die Art (Ist/Chef-Plan) jedes Eintrags bleibt dabei erhalten.
 let undoAction = null;
 let undoTimer = null;
-function showUndoToast(message, action){
+function showUndoToast(message, action, extra={}){
   let toast=$("undoToast");
   if (!toast){ toast=document.createElement("div"); toast.id="undoToast"; document.body.appendChild(toast); }
   toast.className="undoToast"; toast.hidden=false;
   toast.innerHTML=`<span>${esc(message)}</span>
+    ${extra.personRegister?`<button type="button" id="undoPersonRegisterBtn">${esc(t("showPersonRegister"))}</button>`:""}
     <button type="button" id="undoDeleteBtn">${esc(t("undo"))}</button>
     <button type="button" id="undoCloseBtn" aria-label="${esc(t("close"))}">✖</button>`;
   undoAction=action;
   clearTimeout(undoTimer);
   undoTimer=setTimeout(()=>{ toast.hidden=true; undoAction=null; },15000);
   $("undoCloseBtn").onclick=()=>{ toast.hidden=true; undoAction=null; clearTimeout(undoTimer); };
+  const registerBtn=$("undoPersonRegisterBtn");
+  if (registerBtn) registerBtn.onclick=()=>{ toast.hidden=true; clearTimeout(undoTimer); openPersonRegister(); };
   $("undoDeleteBtn").onclick=async()=>{
     const act=undoAction; if (!act) return;
     undoAction=null; clearTimeout(undoTimer); toast.hidden=true;
@@ -1176,8 +1270,9 @@ function showPersonCorrection(name){
         for (const e of targets) await removeEntry(e.id);
         closeInfoModal();
         await load();
-        showUndoToast(tp("deletedCount",snapshot.length),
-          {restore:snapshot,deleteIds:[]});
+        const deletedNames=[...new Set(snapshot.map(e=>e.name))].join(", ");
+        showUndoToast(tp("deletedCount",snapshot.length)+" "+t("personKeptRegister",{name:deletedNames}),
+          {restore:snapshot,deleteIds:[]},{personRegister:true});
       }catch(err){ alert(t("deleteFailed",{msg:err.message})); }
     };
   };
@@ -1246,7 +1341,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1254,9 +1349,9 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>${t("whatsNew170")}</li><li>${t("whatsNew170b")}</li>
+      <li>${t("whatsNew180")}</li><li>${t("whatsNew180b")}</li>
     </ul>
-    ${lbhRowHTML({startMin:810,endMin:1320,durationMin:510,...L.dayTimelineGeometry(810,1320)}, today())}
+    <div class="legend whatsNewRegister"><span class="chip personChip personZero"><span class="dot" style="background:#0891b2"></span><strong>Alex</strong> <small>${esc(t("noEntries"))}</small></span></div>
     <div class="row wrap">
       <button type="button" class="primary" id="whatsNewHelp">${esc(t("explainCollisions"))}</button>
       <button type="button" data-close-info>✅ ${esc(t("understood"))}</button>
@@ -1301,4 +1396,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=28").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=29").catch(()=>{});

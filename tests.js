@@ -368,3 +368,36 @@ for (const key of ["lbhName","lbhLegend","lbhExplain","help11","blackReserved","
   for (const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key],lang.code+" "+key);
 assert.strictEqual(I18N.DICT.de.lbhName,"LBH · Lebenshilfe");
 console.log("LBH-Tests bestanden ✔");
+
+// 1.8.0: Personen-Register – Namen bleiben ohne Einträge erhalten
+let registry180=L.registerPersonName([],"  Marta   Test ","#123456");
+assert.deepStrictEqual(registry180,[{name:"Marta Test",color:"#123456"}]);
+registry180=L.registerPersonName(registry180,"marta test","#654321");
+assert.strictEqual(registry180.length,1,"Kein Doppeleintrag im Register");
+assert.strictEqual(registry180[0].color,"#123456","Vorhandene Farbe nicht überschreiben");
+const merged180=L.mergePersonRegistry(registry180,[
+  e(1,"Alex","2026-12-04","07:00","15:00"),
+  {...e(2,"Plan Only","2026-12-04","07:00","15:00"),kind:"plan"}
+],[]);
+assert.deepStrictEqual(merged180.map(p=>[p.name,p.shifts,p.registered]),
+  [["Marta Test",0,true],["Alex",1,false]],"0-Person bleibt, Plan-Name nicht registriert");
+assert.deepStrictEqual(
+  L.mergePersonRegistry(registry180,[],["marta test"]),[],
+  "Aktiv gelöschter/ausgeblendeter Name erscheint nicht");
+const stats180=L.summarizeEntries([e(1,"Alex","2026-12-04","07:00","15:00")]);
+assert.strictEqual(stats180.totals.shifts,1);
+assert.deepStrictEqual(L.proportionalBar(0,stats180.byPerson.Alex.netMin,stats180.totals.netMin),
+  {widthPct:0,sharePct:0},"0-Person bekommt keinen Balken");
+for (const key of ["personRegisterTitle","personRegisterHint","noEntries","deleteName",
+  "personDeleteConfirm","personDeleteWithEntries","personDeleteSqlNeeded",
+  "personKeptRegister","help12","whatsNew180","cl180"])
+  for (const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key],lang.code+" "+key);
+const app180=require("fs").readFileSync(__dirname+"/app.js","utf8");
+assert(app180.includes('rpc("delete_person"'),"delete_person RPC wird genutzt");
+assert(app180.includes("personDeleteSqlNeeded"),"RPC-fehlt-Fallback vorhanden");
+assert(app180.includes("stundenliste_hidden_persons"),"Lokales Ausblenden als Rückfall");
+const personsSql=require("fs").readFileSync(__dirname+"/persons.sql","utf8");
+assert(personsSql.includes("create or replace function delete_person(p_code text, p_name text)"));
+assert(personsSql.includes("security definer") && personsSql.includes("perform check_code(p_code)"));
+assert(personsSql.includes("grant execute on function delete_person(text,text) to anon"));
+console.log("Personen-Register-Tests bestanden ✔");

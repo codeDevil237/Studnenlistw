@@ -388,6 +388,39 @@
     }
     return missing.sort((a,b)=>(a.date+a.start+normName(a.name)).localeCompare(b.date+b.start+normName(b.name)));
   }
-  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,proportionalBar,unionMinutes,planOpenMinutes,normName,classifyImport,importMissingEntries};
+  // Personen-Register (1.8.0): Namen bleiben erhalten, auch wenn alle
+  // Einträge einer Person gelöscht werden. Nur aktives Löschen des
+  // Namens entfernt ihn. Chef-Plan-Namen werden nicht registriert.
+  function cleanPersonName(name){ return String(name||"").trim().replace(/\s+/g," "); }
+  function mergePersonRegistry(registered, entries, hidden){
+    const hiddenSet=new Set([...(hidden||[])].map(normName));
+    const byKey=new Map();
+    for (const person of registered||[]){
+      const name=cleanPersonName(person && person.name);
+      if (!name || hiddenSet.has(normName(name))) continue;
+      byKey.set(normName(name),{name,color:(person&&person.color)||colorFor(name),registered:true,shifts:0});
+    }
+    for (const e of entries||[]){
+      if ((e.kind||"ist")!=="ist") continue;
+      const name=cleanPersonName(e.name), key=normName(name);
+      if (!name) continue;
+      if (!byKey.has(key)) byKey.set(key,{name,color:colorFor(name),registered:false,shifts:0});
+      byKey.get(key).shifts++;
+    }
+    return [...byKey.values()];
+  }
+  function registerPersonName(registered, name, color){
+    const clean=cleanPersonName(name);
+    if (!clean) return [...(registered||[])];
+    const key=normName(clean), out=[];
+    let found=false;
+    for (const person of registered||[]){
+      if (normName(person.name)===key){ found=true; out.push({name:cleanPersonName(person.name),color:person.color||color||colorFor(clean)}); }
+      else out.push({name:cleanPersonName(person.name),color:person.color});
+    }
+    if (!found) out.push({name:clean,color:color||colorFor(clean)});
+    return out;
+  }
+  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,classifyImport,importMissingEntries};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

@@ -6,6 +6,26 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.8.0 — 2026-12-20 (Prüf-Link ?v=29)
+Personen-Register: Wer sich persönlich einträgt oder per Ist-Import
+übernommen wird, bleibt mit Name und Farbe gespeichert, auch wenn
+später alle Einträge gelöscht werden. Serverseitig ist die vorhandene
+Tabelle person_colors das Register (automatisch per set_color),
+lokal gibt es ein Register als Rückfall. Personenliste/Legende,
+Namensvorschläge und Personenfilter zeigen Register-Namen auch ohne
+Einträge im Monat, markiert mit „keine Einträge“ bzw. Schichtanzahl;
+Statistik/Charts bleiben korrekt (0-Personen ohne Balken, Summen
+unverändert). Nur der Button „Namen löschen“ entfernt einen Namen
+aktiv aus dem Register, mit Bestätigung und Warnung, falls noch
+Einträge vorhanden sind; Einträge werden dabei nicht automatisch
+gelöscht. Chef-Plan-Namen werden nicht automatisch registriert.
+Nach dem Löschen in der Schnell-Korrektur zeigt die App, dass der
+Name im Register bleibt, mit Button zur Personenliste. Für das
+serverseitige Namen-Löschen einmalig persons.sql in Supabase
+ausführen (delete_person); fehlt die RPC, wird der Name lokal
+ausgeblendet und ehrlich auf den SQL-Schritt hingewiesen.
+Alle Texte in 7 Sprachen, einmaliger „Das ist neu“-Hinweis.
+
 ## 1.7.0 — 2026-12-20 (Prüf-Link ?v=28)
 LBH · Lebenshilfe: Lücken zwischen Team-Schichten stehen als
 schwarze Zeile mit Uhrzeiten und exakt proportionalem 24h-Balken

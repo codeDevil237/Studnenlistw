@@ -102,19 +102,20 @@ const seed = [
 ];
 localStorage.setItem("stundenliste_entries", JSON.stringify(seed));
 localStorage.setItem("stundenliste_seeded","1");
-localStorage.setItem("stundenliste_last_seen_version","1.7.0");
+localStorage.setItem("stundenliste_last_seen_version","1.8.0");
 const ddmm = d => String(d).padStart(2,"0")+"."+String(now.getMonth()+1).padStart(2,"0");
 const sheetText = ["Alex",
   ddmm(1)+" 07:00-15:00", ddmm(2)+" 23:00-07:00",
   ddmm(4)+" 07:00-15:00", ddmm(5)+" 07:00-15:00"].join("\n");
 let confirmResult = true;
 const alerts = [];
+const confirmMessages = [];
 const context = {
   console, setTimeout, clearTimeout, Intl, Date, JSON, Math, Promise, Set, Map,
   document: documentStub, localStorage, sessionStorage,
   navigator: {}, crypto: require("crypto").webcrypto,
   alert: m => alerts.push(String(m)),
-  confirm: () => confirmResult,
+  confirm: m => { confirmMessages.push(String(m)); return confirmResult; },
   prompt: () => null,
   URL: {createObjectURL:()=>"blob:testbild", revokeObjectURL:()=>{}},
   Blob: class {}, CSS: {escape:s=>String(s)},
@@ -212,9 +213,8 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.deepStrictEqual([monthGaps[0].startMin,monthGaps[0].endMin],[360,420]);
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("1.7.0"), "What's New 1.7.0");
-  assert(whatsHtml.includes("13:30–22:00"), "What's New LBH-Beispiel");
-  assert(whatsHtml.includes("left:56.2500%;width:35.4167%"), "LBH-Beispiel exakt 35,4167 %");
+  assert(whatsHtml.includes("1.8.0"), "What's New 1.8.0");
+  assert(whatsHtml.includes(I18N.DICT.de.noEntries), "What's New Personen-Register");
   context.showCollisionHelp();
   assert(elById("infoModal").innerHTML.includes("LBH"), "Hilfe erklärt LBH");
   context.showLbhInfo();
@@ -320,5 +320,39 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(preview.includes("imgSticky"), "AR Bildfenster");
   context.setLanguage("de"); await tick();
 
+
+  // --- 1.8.0: Personen-Register bleibt ohne Einträge ---
+  await context.registerPerson("Marta Test");
+  context.render(); await tick();
+  assert(elById("legend").innerHTML.includes("Marta Test"), "Register-Name in Personenliste");
+  assert(elById("legend").innerHTML.includes(I18N.DICT.de.noEntries), "0-Person markiert");
+  assert(elById("nameList").innerHTML.includes("Marta Test"), "Register-Name in Vorschlägen");
+  assert(elById("personFilter").innerHTML.includes("Marta Test"), "Register-Name im Filter");
+  assert(elById("summary").innerHTML.includes("Marta Test"), "0-Person in Zusammenfassung");
+  assert(elById("summary").innerHTML.includes("width:0.0000%"), "0-Person ohne Balken");
+  assert(JSON.parse(localStorage.getItem("stundenliste_persons")).some(p=>p.name==="Marta Test"),
+    "Lokales Register gespeichert");
+  // Alle Alex-Einträge löschen: Name bleibt auffindbar
+  localStorage.setItem("stundenliste_entries", JSON.stringify(entriesNow().filter(e=>e.name!=="Alex")));
+  await context.load(); await tick();
+  assert(elById("legend").innerHTML.includes("Alex"), "Alex bleibt nach Löschen aller Einträge");
+  assert(elById("nameList").innerHTML.includes("Alex"), "Alex bleibt in Vorschlägen");
+  // Neuen Ist-Namen per persist registrieren, Plan-Namen nicht
+  await context.persist({id:"m1",name:"Neue Person",date:day(6),start:"07:00",end:"15:00",note:"",demo:false,kind:"ist"});
+  await context.persist({id:"p-only",name:"Plan Only",date:day(6),start:"07:00",end:"15:00",note:"",demo:false,kind:"plan"});
+  await context.load(); await tick();
+  const regNow=JSON.parse(localStorage.getItem("stundenliste_persons"));
+  assert(regNow.some(p=>p.name==="Neue Person"), "Ist-Name automatisch registriert");
+  assert(!regNow.some(p=>p.name==="Plan Only"), "Plan-Name nicht registriert");
+  // Namen aktiv löschen (ohne Einträge) und mit Einträgen warnen
+  confirmResult=true; confirmMessages.length=0;
+  await context.deletePersonName("Marta Test"); await tick();
+  assert(!elById("legend").innerHTML.includes("Marta Test"), "Aktiv gelöschter Name weg");
+  assert(confirmMessages[0].includes("Marta Test"), "Bestätigung vor Namen-Löschen");
+  confirmMessages.length=0;
+  await context.deletePersonName("Neue Person"); await tick();
+  assert(confirmMessages[0].includes("1"), "Warnung bei vorhandenen Einträgen");
+  assert(elById("legend").innerHTML.includes("Neue Person"), "Name mit Einträgen erscheint weiter");
+  assert(entriesNow().some(e=>e.id==="m1"), "Einträge beim Namen-Löschen nicht gelöscht");
   console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig)");
 })().catch(err => { console.error(err); process.exit(1); });
