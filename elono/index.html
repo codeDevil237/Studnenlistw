@@ -84,7 +84,9 @@ code{background:#eef3ef;padding:2px 6px;border-radius:6px;font-size:15px;word-br
 .seg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .seg3 button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 4px;font-size:17px;font-weight:800;cursor:pointer;min-height:56px}
 .seg3 button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-#demoOverlay{position:fixed;inset:0;z-index:90;touch-action:none}
+#demoOverlay{position:fixed;inset:0;z-index:90;pointer-events:none}
+#demoBubble{pointer-events:auto}
+.demoTapped{outline:5px solid #ffb020!important;outline-offset:2px}
 #demoSpot{position:fixed;z-index:91;border:4px solid #ffb020;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,20,14,.62);pointer-events:none;display:none;transition:left .45s ease,top .45s ease,width .45s ease,height .45s ease}
 body.demo-lock{overflow:hidden;overscroll-behavior:none}
 body.demo-lock main{padding-bottom:calc(30dvh + 130px)}
@@ -132,7 +134,7 @@ body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .m
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.5.0</span></h1>
+  <h1>Elono Business <span class="eur">2.6.0</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -521,7 +523,7 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:+document.getElementById("trEur").value||0,fee:+document.getElementById("trFee").value||0,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.5.0";
+const APP_VERSION="2.6.0";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -932,6 +934,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.6.0",date:"2026-12-20",fr:"👆 Démo vraiment touchable : touchez les recettes/détails, la période semaine/mois/année ou presque n'importe quel bouton, carte, ligne ou champ — la carte démo explique tout de suite ce que c'est et ce qui se passerait en vrai. Les périodes changent pour de vrai dans la démo ; enregistrer, supprimer, appeler, partager ou choisir un fichier sont seulement expliqués, rien n'est enregistré. Démo en 16 étapes.",
+  de:"👆 Demo wirklich antippbar: Tippe auf Einnahmen/Details, den Zeitraum Woche/Monat/Jahr oder fast jeden Knopf, jede Karte, Zeile oder jedes Feld – die Demo-Karte erklärt sofort, was es ist und was in echt passieren würde. Zeiträume schalten in der Demo wirklich um; Speichern, Löschen, Anrufen, Teilen oder Datei-Auswahl werden nur erklärt, nichts wird gespeichert. Demo jetzt 16 Schritte.",
+  en:"👆 Demo you can really tap: tap income/details, the week/month/year period, or almost any button, card, row or field — the demo card immediately explains what it is and what would happen for real. Periods really switch in the demo; saving, deleting, calling, sharing or choosing a file are only explained, nothing is saved. Demo now 16 steps."},
  {v:"2.5.0",date:"2026-12-20",fr:"🌐🇨🇲 Tous les exemples suivent la langue choisie : affaires, catégories/produits (🥚 Œufs), tâches, contacts, dettes, stock, animaux, saisons et rapport sont en français, allemand ou anglais. Les valeurs fixes sont enregistrées comme clés et traduites automatiquement ; vos propres notes restent comme écrites. Emojis partout pour reconnaître vite. Démo en 15 étapes.",
   de:"🌐🇩🇪 Alle Beispiele folgen der gewählten Sprache: Geschäfte, Kategorien/Produkte (🥚 Eier), Aufgaben, Kontakte, Schulden, Lager, Tiere, Saisons und Bericht auf Französisch, Deutsch oder Englisch. Feste Werte werden als Schlüssel gespeichert und automatisch übersetzt; eigene Notizen bleiben wie geschrieben. Emojis überall zum schnellen Erkennen. Demo jetzt 15 Schritte.",
   en:"🌐🇬🇧 All examples follow the chosen language: businesses, categories/products (🥚 Eggs), tasks, contacts, debts, stock, animals, seasons and the report in French, German or English. Fixed values are stored as keys and translated automatically; your own notes stay as written. Emojis everywhere for quick recognition. Demo now 15 steps."},
@@ -977,7 +982,7 @@ function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
 const V21T={
-fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 15 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
+fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 16 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
 insInc:"⬆ Recettes — détails",insExp:"⬇ Dépenses — détails",insProfit:"💰 Bénéfice — détails",d7:"7 jours",d30:"30 jours",dAll:"Tout",byBiz:"Par affaire (toucher = ouvrir)",byCat:"Par catégorie",byPay:"Par paiement",perDay:"Par jour",largest:"Plus gros montants",allEntries:"Toutes les entrées (toucher = détail)",vsPrev:"par rapport à la période avant",margin:"Marge",entryDetail:"Détail de l'entrée",date:"Date",clearFilter:"✖ Toutes les affaires",demoSentence:"Aujourd'hui nourriture achetée 20000 espèces",demoConfirm:"L'application a compris ! Vérifiez la carte, puis touchez Enregistrer.",demoSavedSim:"En vrai, ce serait enregistré maintenant. Dans la démo : rien n'est enregistré.",
 s1:"Bienvenue chez Elono Business ! En haut, vous pouvez changer la langue à tout moment.",
 s2:"Voici toutes les recettes. Touchez dessus pour voir plus.",
@@ -994,7 +999,7 @@ s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : tou
 sApple:"🍎 Apple / iPhone : importer un contact — Contacts, toucher la personne, « Partager le contact », « Enregistrer dans Fichiers », puis ici choisir le fichier. L'explication vous guide pas à pas.",
 sAndroid:"🤖 Android : importer des contacts — le répertoire s'ouvre, cochez les personnes, touchez Importer. Seules les personnes choisies arrivent dans l'application.",
 demoAndroidT:"🤖 Android — répertoire (exemple)",demoAndroidDone:"Facile ! En vrai, seules les personnes cochées arrivent. Dans la démo : rien n'est enregistré."},
-de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 15 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
+de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 16 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
 insInc:"⬆ Einnahmen – Details",insExp:"⬇ Ausgaben – Details",insProfit:"💰 Gewinn – Details",d7:"7 Tage",d30:"30 Tage",dAll:"Alles",byBiz:"Je Geschäft (antippen = öffnen)",byCat:"Je Kategorie",byPay:"Je Zahlungsart",perDay:"Je Tag",largest:"Größte Posten",allEntries:"Alle Einträge (antippen = Details)",vsPrev:"gegenüber dem Zeitraum davor",margin:"Marge",entryDetail:"Eintrag-Details",date:"Datum",clearFilter:"✖ Alle Geschäfte",demoSentence:"Heute Futter gekauft 20000 bar",demoConfirm:"Die App hat es verstanden! Karte prüfen, dann Speichern antippen.",demoSavedSim:"In echt wäre jetzt gespeichert. In der Demo: nichts gespeichert.",
 s1:"Willkommen bei Elono Business! Oben kannst du jederzeit die Sprache wechseln.",
 s2:"Das sind alle Einnahmen. Tippe darauf, um mehr zu sehen.",
@@ -1011,7 +1016,7 @@ s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen un
 sApple:"🍎 Apple / iPhone: Kontakt importieren – Kontakte öffnen, Person antippen, „Kontakt teilen“, „In Dateien sichern“, dann hier die Datei auswählen. Die Anleitung führt dich Schritt für Schritt.",
 sAndroid:"🤖 Android: Kontakte importieren – Telefonbuch öffnet sich, Personen anhaken, Importieren antippen. Nur Ausgewählte kommen in die App.",
 demoAndroidT:"🤖 Android – Telefonbuch (Beispiel)",demoAndroidDone:"So einfach! In echt kommen nur die Angehakten rein. In der Demo: nichts gespeichert."},
-en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 15 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
+en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 16 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
 insInc:"⬆ Income — details",insExp:"⬇ Expenses — details",insProfit:"💰 Profit — details",d7:"7 days",d30:"30 days",dAll:"All",byBiz:"Per business (tap = open)",byCat:"Per category",byPay:"Per payment",perDay:"Per day",largest:"Largest items",allEntries:"All entries (tap = details)",vsPrev:"compared with the period before",margin:"Margin",entryDetail:"Entry details",date:"Date",clearFilter:"✖ All businesses",demoSentence:"Bought feed today 20000 cash",demoConfirm:"The app understood! Check the card, then tap Save.",demoSavedSim:"In real life it would save now. In the demo: nothing is saved.",
 s1:"Welcome to Elono Business! At the top you can change the language anytime.",
 s2:"This is all the income. Tap it to see more.",
@@ -2101,6 +2106,9 @@ de:{title:"✨ Das ist neu in Version {v}",demo:"▶ Demo ansehen",ok:"✅ Verst
 en:{title:"✨ What's new in version {v}",demo:"▶ Watch the demo",ok:"✅ Got it",open:"✨ What's new",openHint:"Read the new things from the last updates again.",version:"Version",demoStep:"After every update, this “✨ What's new” card shows the new things once. Here under “More” you can reopen it anytime."}};
 function nt(k){return (V241T[lang||"fr"]||V241T.fr)[k]||k}
 const WHATS_NEW=[
+ {v:"2.6.0",items:[
+  {icon:"👆",audience:"all",fr:"Nouveau dans la démo : touchez les recettes, la période ou presque tout — une explication vient tout de suite. Rien n'est enregistré.",de:"Neu in der Demo: Tippe auf Einnahmen, den Zeitraum oder fast alles andere – sofort kommt eine Erklärung. Nichts wird gespeichert.",en:"New in the demo: tap income, the period or almost anything else — an explanation appears right away. Nothing is saved."},
+  {icon:"📅",audience:"all",fr:"Dans la démo, semaine / mois / année changent vraiment les chiffres, pour bien voir la différence.",de:"In der Demo schalten Woche / Monat / Jahr die Zahlen wirklich um, damit du den Unterschied siehst.",en:"In the demo, week / month / year really switch the numbers so you can see the difference."}]},
  {v:"2.5.0",items:[
   {icon:"🌐",audience:"all",fr:"Tous les exemples sont maintenant dans votre langue : en français, tout l'exemple est en français.",de:"Alle Beispiele sind jetzt in deiner Sprache: Auf Französisch ist das ganze Beispiel französisch.",en:"All examples are now in your language: in French, the whole example is French."},
   {icon:"🥚",audience:"all",fr:"Les catégories fixes se traduisent toutes seules : Eier devient Œufs, Futter devient Aliments.",de:"Feste Kategorien übersetzen sich von selbst: Eier wird Œufs, Futter wird Aliments.",en:"Fixed categories translate by themselves: Eier becomes Œufs, Futter becomes Aliments."},
@@ -2625,6 +2633,200 @@ const showWhatsNew25Base=showWhatsNew;
 showWhatsNew=function(groups){showWhatsNew25Base(groups);
  wnDemoStart=groups.some(g=>g.v==="2.5.0")?Math.max(0,demoSteps().length-2):groups.some(g=>g.v==="2.4.0")?2:wnDemoStart};
 applyExampleLanguage();
+
+/* ===== Elono Business 2.6.0: Demo wirklich antippbar =====
+   Bobby-Feedback 2026-12-20: In der Demo stand "auf Details tippen",
+   aber der Overlay schluckte jeden Tipp. Jetzt ist der Overlay
+   durchlaessig (nur die Demo-Karte faengt Tipps), und ein Capture-
+   Handler faengt jeden Tipp auf App-Elemente ab, BEVOR Inline-Handler
+   laufen: Sichere Sachen (Zeitraum, Insights, Navigation) werden
+   sichtbar simuliert, alles Speichernde/Loeschende/Externe wird nur
+   erklaert. So wird in der Demo nie etwas gespeichert oder geloescht. */
+const V26T={
+fr:{hint:"👆 Explication — rien n'est enregistré · « Suivant » continue la démo",
+ tapFirst:"👆 Touchez maintenant les recettes / « Détails › » : les détails s'ouvrent vraiment ici dans la démo.",
+ tapPeriod:" Touchez vous-même Semaine, Mois ou Année : les chiffres changent tout de suite.",
+ tapAttention:" Touchez une ligne : je vous explique où elle mène.",
+ tapInsights:" Touchez aussi la période, une affaire ou une entrée : tout s'explique.",
+ demoStep:"👆 Nouveau : dans la démo, touchez presque tout — recettes/détails, 📅 semaine/mois/année, boutons, cartes, lignes et champs. La carte en bas explique tout de suite ce que c'est. Essayez ici les dépenses ! Enregistrer ou supprimer est seulement expliqué, rien n'est enregistré.",
+ period:"📅 Période « {label} » : tous les chiffres montrent maintenant {range}. Semaine, mois et année changent seulement l'affichage — rien n'est enregistré.",
+ insightsInc:"⬆️ Détails des recettes ouverts : total, affaires, catégories, paiements et chaque entrée de la période. Touchez la période ou une ligne pour plus d'explications.",
+ insightsExp:"⬇️ Détails des dépenses ouverts : total, affaires, catégories, paiements et chaque entrée de la période. Touchez la période ou une ligne pour plus d'explications.",
+ insightsProfit:"💰 Détails du bénéfice ouverts : recettes moins dépenses, par affaire, catégorie et paiement. Touchez la période ou une ligne pour plus d'explications.",
+ nav:"🧭 « {label} » : en vrai, ce bouton ouvre cette partie de l'application. Je vous la montre ici dans la démo — rien n'est enregistré.",
+ openItem:"👀 « {label} » : en vrai, toucher ouvre les détails. Je vous les montre ici dans la démo, sans rien changer.",
+ field:"✏️ Champ « {label} » : en vrai, vous écrivez ou dictez ici. Dans la démo, je n'ouvre pas le clavier et rien n'est enregistré.",
+ choice:"🔘 « {label} » : ce choix change seulement l'affichage ou prépare une entrée. Dans la démo, rien n'est enregistré.",
+ danger:"🛡️ « {label} » : en vrai, cela enregistrerait, supprimerait ou changerait des données. Dans la démo, je l'explique seulement — rien n'est enregistré ni supprimé.",
+ external:"📲 « {label} » : en vrai, cela ouvrirait le téléphone, WhatsApp, une carte, un fichier ou le partage. Dans la démo, je ne l'ouvre pas — seulement l'explication.",
+ mic:"🎤 « {label} » : en vrai, vous parlez et l'application comprend l'entrée, puis vous confirmez avant d'enregistrer. Dans la démo, le micro reste fermé.",
+ search:"🔍 « {label} » : en vrai, la recherche trouve personnes, affaires, tâches et entrées. Dans la démo, je l'explique seulement.",
+ backup:"💾 « {label} » : en vrai, la sauvegarde garde toutes les données dans un fichier ou les réimporte. Dans la démo, aucun fichier n'est créé ni choisi.",
+ report:"📋 « {label} » : en vrai, le rapport du mois est prêt à copier ou partager sur WhatsApp. Dans la démo, rien n'est envoyé.",
+ language:"🌐 « {label} » : en vrai, vous changez ici la langue FR/DE/EN. Dans la démo, la langue reste comme elle est.",
+ role:"👑👷 « {label} » : en vrai, cela change entre patron et employé. Dans la démo, le rôle reste patron pour tout montrer.",
+ contact:"👥 « {label} » : en vrai, cela concerne les contacts du patron — ouvrir, ajouter ou importer du répertoire. Dans la démo, aucun contact n'est lu ni enregistré.",
+ check:"☑️ « {label} » : en vrai, vous cochez les contacts à importer. Ici, c'est seulement un exemple — aucun contact n'est importé.",
+ generic:"👆 « {label} » : en vrai, toucher ceci fait l'action écrite dessus. Dans la démo, je vous l'explique et rien n'est enregistré.",
+ card:"👆 « {label} » : cette carte montre des informations. Si elle a un « › » ou un bouton, toucher ouvre les détails en vrai. Ici, rien n'est enregistré."},
+de:{hint:"👆 Erklärung – nichts wird gespeichert · „Weiter“ führt die Demo fort",
+ tapFirst:" 👆 Tippe jetzt selbst auf Einnahmen / „Details ›“: Die Details öffnen sich hier in der Demo wirklich.",
+ tapPeriod:" Tippe selbst auf Woche, Monat oder Jahr: Die Zahlen schalten sofort um.",
+ tapAttention:" Tippe auf eine Zeile: Ich erkläre dir, wohin sie führt.",
+ tapInsights:" Tippe auch auf den Zeitraum, ein Geschäft oder einen Eintrag: Alles wird erklärt.",
+ demoStep:"👆 Neu: Tippe in der Demo auf fast alles – Einnahmen/Details, 📅 Woche/Monat/Jahr, Knöpfe, Karten, Zeilen und Felder. Die Karte unten erklärt sofort, was es ist. Probier hier die Ausgaben aus! Speichern oder Löschen wird nur erklärt, nichts wird gespeichert.",
+ period:"📅 Zeitraum „{label}“: Alle Zahlen zeigen jetzt {range}. Woche, Monat und Jahr ändern nur die Ansicht – nichts wird gespeichert.",
+ insightsInc:"⬆️ Einnahmen-Details geöffnet: Gesamtbetrag, Geschäfte, Kategorien, Zahlungsarten und jeder Eintrag im Zeitraum. Tippe auf den Zeitraum oder eine Zeile für mehr Erklärungen.",
+ insightsExp:"⬇️ Ausgaben-Details geöffnet: Gesamtbetrag, Geschäfte, Kategorien, Zahlungsarten und jeder Eintrag im Zeitraum. Tippe auf den Zeitraum oder eine Zeile für mehr Erklärungen.",
+ insightsProfit:"💰 Gewinn-Details geöffnet: Einnahmen minus Ausgaben, je Geschäft, Kategorie und Zahlungsart. Tippe auf den Zeitraum oder eine Zeile für mehr Erklärungen.",
+ nav:"🧭 „{label}“: In echt öffnet dieser Knopf diesen Bereich der App. Ich zeige ihn dir hier in der Demo – nichts wird gespeichert.",
+ openItem:"👀 „{label}“: In echt öffnet ein Tipp die Details. Ich zeige sie dir hier in der Demo, ohne etwas zu ändern.",
+ field:"✏️ Feld „{label}“: In echt schreibst oder diktierst du hier. In der Demo öffne ich keine Tastatur und nichts wird gespeichert.",
+ choice:"🔘 „{label}“: Diese Auswahl ändert nur die Ansicht oder bereitet einen Eintrag vor. In der Demo wird nichts gespeichert.",
+ danger:"🛡️ „{label}“: In echt würde das Daten speichern, löschen oder ändern. In der Demo erkläre ich es nur – nichts wird gespeichert oder gelöscht.",
+ external:"📲 „{label}“: In echt würde das Telefon, WhatsApp, Karte, Datei-Auswahl oder Teilen öffnen. In der Demo öffne ich es nicht – nur die Erklärung.",
+ mic:"🎤 „{label}“: In echt sprichst du, die App versteht den Eintrag, und du bestätigst vor dem Speichern. In der Demo bleibt das Mikrofon zu.",
+ search:"🔍 „{label}“: In echt findet die Suche Personen, Geschäfte, Aufgaben und Einträge. In der Demo erkläre ich sie nur.",
+ backup:"💾 „{label}“: In echt sichert das alle Daten in eine Datei oder spielt sie wieder ein. In der Demo wird keine Datei erstellt oder ausgewählt.",
+ report:"📋 „{label}“: In echt ist der Monatsbericht fertig zum Kopieren oder Teilen per WhatsApp. In der Demo wird nichts gesendet.",
+ language:"🌐 „{label}“: In echt wechselst du hier die Sprache FR/DE/EN. In der Demo bleibt die Sprache, wie sie ist.",
+ role:"👑👷 „{label}“: In echt wechselt das zwischen Master und Mitarbeiter. In der Demo bleibt die Rolle Master, damit du alles siehst.",
+ contact:"👥 „{label}“: In echt geht es hier um die Master-Kontakte – öffnen, hinzufügen oder aus dem Telefonbuch importieren. In der Demo wird kein Kontakt gelesen oder gespeichert.",
+ check:"☑️ „{label}“: In echt hakst du die Kontakte zum Importieren an. Hier ist es nur ein Beispiel – kein Kontakt wird importiert.",
+ generic:"👆 „{label}“: In echt macht ein Tipp genau das, was darauf steht. In der Demo erkläre ich es dir und nichts wird gespeichert.",
+ card:"👆 „{label}“: Diese Karte zeigt Informationen. Mit „›“ oder Knopf öffnet ein Tipp in echt die Details. Hier wird nichts gespeichert."},
+en:{hint:"👆 Explanation — nothing is saved · “Next” continues the demo",
+ tapFirst:" 👆 Now tap income / “Details ›” yourself: the details really open here in the demo.",
+ tapPeriod:" Tap Week, Month or Year yourself: the numbers switch right away.",
+ tapAttention:" Tap a line: I'll explain where it leads.",
+ tapInsights:" Also tap the period, a business or an entry: everything gets explained.",
+ demoStep:"👆 New: in the demo, tap almost anything — income/details, 📅 week/month/year, buttons, cards, rows and fields. The card below explains right away what it is. Try the expenses here! Saving or deleting is only explained, nothing is saved.",
+ period:"📅 Period “{label}”: all numbers now show {range}. Week, month and year only change the view — nothing is saved.",
+ insightsInc:"⬆️ Income details opened: total, businesses, categories, payments and every entry in the period. Tap the period or a row for more explanations.",
+ insightsExp:"⬇️ Expense details opened: total, businesses, categories, payments and every entry in the period. Tap the period or a row for more explanations.",
+ insightsProfit:"💰 Profit details opened: income minus expenses, per business, category and payment. Tap the period or a row for more explanations.",
+ nav:"🧭 “{label}”: for real, this button opens that part of the app. I'll show it here in the demo — nothing is saved.",
+ openItem:"👀 “{label}”: for real, tapping opens the details. I'll show them here in the demo without changing anything.",
+ field:"✏️ Field “{label}”: for real, you type or dictate here. In the demo I don't open the keyboard and nothing is saved.",
+ choice:"🔘 “{label}”: this choice only changes the view or prepares an entry. In the demo, nothing is saved.",
+ danger:"🛡️ “{label}”: for real, this would save, delete or change data. In the demo I only explain it — nothing is saved or deleted.",
+ external:"📲 “{label}”: for real, this would open the phone, WhatsApp, a map, a file picker or sharing. In the demo I don't open it — explanation only.",
+ mic:"🎤 “{label}”: for real, you speak, the app understands the entry, and you confirm before saving. In the demo the microphone stays off.",
+ search:"🔍 “{label}”: for real, search finds people, businesses, tasks and entries. In the demo I only explain it.",
+ backup:"💾 “{label}”: for real, backup keeps all data in a file or imports it back. In the demo no file is created or chosen.",
+ report:"📋 “{label}”: for real, the monthly report is ready to copy or share on WhatsApp. In the demo nothing is sent.",
+ language:"🌐 “{label}”: for real, you change the language FR/DE/EN here. In the demo the language stays as it is.",
+ role:"👑👷 “{label}”: for real, this switches between master and worker. In the demo the role stays master so you can see everything.",
+ contact:"👥 “{label}”: for real, this is about the master's contacts — open, add or import from the phone book. In the demo no contact is read or saved.",
+ check:"☑️ “{label}”: for real, you tick the contacts to import. Here it is only an example — no contact is imported.",
+ generic:"👆 “{label}”: for real, tapping this does what it says. In the demo I explain it and nothing is saved.",
+ card:"👆 “{label}”: this card shows information. With a “›” or a button, tapping opens details for real. Here nothing is saved."}};
+function xt(k,vars){let s=(V26T[lang||"fr"]||V26T.fr)[k]||k;
+ Object.entries(vars||{}).forEach(([a,b])=>s=s.split("{"+a+"}").join(b));return s}
+function demoLabel(el){
+ let s=(el.getAttribute&&(el.getAttribute("aria-label")||el.getAttribute("title")||el.getAttribute("placeholder")))||"";
+ if(!s&&el.tagName==="SELECT"&&el.selectedOptions&&el.selectedOptions[0])s=el.selectedOptions[0].textContent;
+ if(!s)s=el.innerText||el.textContent||el.value||"";
+ s=String(s).replace(/\s+/g," ").trim();
+ if(s.length>72)s=s.slice(0,69).trim()+"…";
+ return s||"Elono Business";
+}
+function demoExplain(txt,target){
+ if(!demo.on)return;
+ demo.auto=false;demoTimersClear();
+ const btn=document.getElementById("demoAutoBtn");if(btn)btn.textContent=wt("play");
+ const hint=document.getElementById("demoHint");if(hint)hint.textContent=xt("hint");
+ demoSetText(txt);
+ const bub=document.getElementById("demoBubble");if(bub)bub.scrollTop=0;
+ document.querySelectorAll(".demoTapped").forEach(x=>x.classList.remove("demoTapped"));
+ if(target&&target.isConnected){target.classList.add("demoTapped");demoMoveTo(target)}
+}
+function demoArg(act,fn){const m=act.match(new RegExp(fn+"\\(\\s*'([^']*)'"));return m?m[1]:null}
+function demoHandleTap(el){
+ const label=demoLabel(el),act=(el.getAttribute&&el.getAttribute("onclick"))||"",id=el.id||"";
+ /* Zeitraum-Chips: sicher umschalten + erklaeren */
+ let m=act.match(/(setHomePeriod|setInsPeriod|setSanitPeriod|setAnimalPeriod)\('(\w+)'\)/);
+ if(m){const fn={setHomePeriod:setHomePeriod,setInsPeriod:setInsPeriod,setSanitPeriod:setSanitPeriod,setAnimalPeriod:setAnimalPeriod}[m[1]];
+  fn(m[2]);const chip=document.getElementById(id);
+  demoExplain(xt("period",{label:pt(m[2]),range:periodLabel(m[2])}),chip);return}
+ /* Einnahmen/Ausgaben/Gewinn-Details: wirklich oeffnen (nur Ansicht) */
+ m=act.match(/openInsights\('(inc|exp|profit)'(?:\s*,\s*'?([\w]+)'?)?\)/);
+ if(m){openInsights(m[1],m[2]&&m[2]!=="curBiz"?m[2]:(m[2]==="curBiz"?curBiz:null));
+  demoExplain(xt(m[1]==="inc"?"insightsInc":m[1]==="exp"?"insightsExp":"insightsProfit"),
+   document.getElementById("insTotal"));return}
+ /* Android-Beispiel: Anhaken simulieren */
+ if(el.closest&&el.closest("#demoAndroidCard")){
+  const row=el.closest(".row");const chk=row&&row.querySelector("[id^='demoChk']");
+  if(chk)chk.textContent=chk.textContent==="☑"?"☐":"☑";
+  demoExplain(xt("check",{label:label}),row||el);return}
+ /* Sichere Navigation / Detailansichten zeigen */
+ let v=demoArg(act,"go");
+ if(v){go(v);demoExplain(xt("nav",{label:label}),
+   document.querySelector("#app .card, #app h2, main"));return}
+ let b=demoArg(act,"openBiz");
+ if(b||/openBiz\(curBiz\)/.test(act)){openBiz(b||curBiz);
+  demoExplain(xt("openItem",{label:label}),document.getElementById("detailInsights")||document.querySelector("#app .card"));return}
+ let c=demoArg(act,"openContact");
+ if(c){openContact(c);demoExplain(xt("openItem",{label:label}),
+   document.querySelector("#app .card"));return}
+ let en=demoArg(act,"openEntry");
+ if(en){openEntry(en);demoExplain(xt("openItem",{label:label}),
+   document.querySelector("#app .card"));return}
+ /* Eingabefelder: erklaeren, keine Tastatur */
+ if(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)){demoExplain(xt("field",{label:label}),el);return}
+ /* Harmlose Auswahl (nur Ansicht/Vorbereitung) wirklich umschalten */
+ m=act.match(/(setType|setCur|setReportOffset)\('?([\w-]+)'?\)/);
+ if(m){try{({setType:setType,setCur:setCur,setReportOffset:setReportOffset}[m[1]])(m[1]==="setReportOffset"?parseInt(m[2],10):m[2])}catch(e){}
+  demoExplain(xt("choice",{label:label}),document.getElementById(id)||el);return}
+ /* Alles andere nur erklaeren, nach Art sortiert */
+ const hay=(act+" "+id+" "+label).toLowerCase();
+ let key="generic";
+ if(/startdictation|dictat|micbtn|🎤/.test(hay))key="mic";
+ else if(/opensearch|search|🔍|recherch|suche/.test(hay))key="search";
+ else if(/backup|sauvegarde|sicherung/.test(hay))key="backup";
+ else if(/report|rapport|bericht/.test(hay))key="report";
+ else if(/showlang|setlang|langbtn|🌐/.test(hay))key="language";
+ else if(/togglerole|rolebtn/.test(hay))key="role";
+ else if(/contact|importguide|importsel|phonebook|répertoire|telefonbuch/.test(hay))key="contact";
+ else if(/tel:|wa\.me|whatsapp|share|copy|clipboard|window\.open|mapopen|gps|file|photo|📞|📲|📤|📂|📸/.test(hay))key="external";
+ else if(/save|add|delete|remove|reload|import|export|undo|pay|restock|cycle|edit|setfontsize|confirm|apply|🗑|💾|➕/.test(hay))key="danger";
+ else if(el.classList&&(el.classList.contains("card")||el.classList.contains("row")))key="card";
+ demoExplain(xt(key,{label:label}),el);
+}
+document.addEventListener("click",e=>{
+ if(!demo.on)return;
+ if(e.target.closest&&e.target.closest("#demoBubble,#demoOffer,#whatsNew"))return;
+ const el=e.target.closest?e.target.closest(
+  "button,a,input,select,textarea,label,[onclick],.clickable,.clickcard,.tile,.relchip,.row,.card,nav,header"):null;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ if(el)demoHandleTap(el);
+ else demoExplain(xt("card",{label:demoLabel(e.target)}),null);
+},true);
+document.addEventListener("submit",e=>{if(demo.on){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener("keydown",e=>{
+ if(!demo.on||(e.target.closest&&e.target.closest("#demoBubble")))return;
+ if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();
+  const el=e.target.closest?e.target.closest("button,a,input,select,textarea,[onclick],.clickable,.clickcard,.tile"):null;
+  if(el)demoHandleTap(el)}
+},true);
+/* Demo-Schritte an die neue Interaktion anpassen + eigener Schritt */
+const demoSteps26Base=demoSteps;
+demoSteps=function(){const steps=demoSteps26Base();
+ if(steps[0])steps[0].text+=xt("tapFirst");
+ steps.forEach(st=>{
+  if(st.sel==="#periodCard")st.text+=xt("tapPeriod");
+  if(st.sel==="#attentionCard")st.text+=xt("tapAttention");
+  if(st.sel==="#insTotal")st.text+=xt("tapInsights");
+ });
+ steps.splice(steps.length-1,0,{sel:"#cardExpense",
+  prepare:()=>{homePeriod="month";insPeriod="month";go("home")},
+  text:xt("demoStep"),delay:14000});
+ return steps};
+const showWhatsNew26Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew26Base(groups);
+ wnDemoStart=groups.some(g=>g.v==="2.6.0")?Math.max(0,demoSteps().length-2)
+  :groups.some(g=>g.v==="2.5.0")?Math.max(0,demoSteps().length-3)
+  :groups.some(g=>g.v==="2.4.0")?2:wnDemoStart};
 
 /* ===== Elono Business 2.1.1: Update-Zwang =====
    Prueft version.json (ohne Cache) und laedt bei neuerer Version automatisch
