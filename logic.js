@@ -421,6 +421,53 @@
     if (!found) out.push({name:clean,color:color||colorFor(clean)});
     return out;
   }
-  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,classifyImport,importMissingEntries};
+
+  // Namensauswahl (1.9.0): alphabetisch, Live-Filter nach Anfangs-
+  // buchstaben. Groß-/Kleinschreibung und Umlaute sind tolerant
+  // (ä/a, ö/o, ü/u, ß/ss), aber es wird nie ein ähnlicher Name
+  // geraten oder ersetzt.
+  function foldNameSearch(value){
+    return cleanPersonName(value)
+      .replace(/ß/g,"ss").replace(/ẞ/g,"ss")
+      .replace(/æ/g,"ae").replace(/Æ/g,"ae")
+      .replace(/œ/g,"oe").replace(/Œ/g,"oe")
+      .replace(/ø/g,"o").replace(/Ø/g,"o")
+      .replace(/đ/g,"d").replace(/Đ/g,"d")
+      .replace(/ł/g,"l").replace(/Ł/g,"l")
+      .replace(/ı/g,"i").replace(/İ/g,"i")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .toLowerCase();
+  }
+  function sortPersonNames(people, locale){
+    return [...(people||[])].sort((a,b)=>{
+      const an=typeof a==="string"?a:(a&&a.name)||"";
+      const bn=typeof b==="string"?b:(b&&b.name)||"";
+      return an.localeCompare(bn,locale||"de",{sensitivity:"base",numeric:true});
+    });
+  }
+  function filterPersonNames(people, query, locale){
+    const cleanQuery=cleanPersonName(query);
+    const foldedQuery=foldNameSearch(cleanQuery);
+    const sorted=sortPersonNames(people,locale);
+    if (!foldedQuery)
+      return {query:cleanQuery,prefix:sorted,contains:[],total:sorted.length,exact:null,isNew:false};
+    const prefix=[], contains=[];
+    let exact=null;
+    for (const person of sorted){
+      const name=typeof person==="string"?person:(person&&person.name)||"";
+      const folded=foldNameSearch(name);
+      if (!folded) continue;
+      if (folded===foldedQuery) exact=person;
+      const wordPrefix=folded.split(" ").some(word=>word.startsWith(foldedQuery));
+      if (folded.startsWith(foldedQuery) || wordPrefix) prefix.push(person);
+      // Teiltreffer erst ab zwei Zeichen: „A“ zeigt wirklich nur
+      // Namen mit A am Anfang, „Ab“ darf danach auch Treffer im
+      // Namen zeigen – getrennt und alphabetisch.
+      else if (foldedQuery.length>=2 && folded.includes(foldedQuery)) contains.push(person);
+    }
+    return {query:cleanQuery,prefix,contains,total:prefix.length+contains.length,
+      exact,isNew:!!cleanQuery && !exact};
+  }
+  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

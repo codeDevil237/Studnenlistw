@@ -102,7 +102,7 @@ const seed = [
 ];
 localStorage.setItem("stundenliste_entries", JSON.stringify(seed));
 localStorage.setItem("stundenliste_seeded","1");
-localStorage.setItem("stundenliste_last_seen_version","1.8.0");
+localStorage.setItem("stundenliste_last_seen_version","1.9.0");
 const ddmm = d => String(d).padStart(2,"0")+"."+String(now.getMonth()+1).padStart(2,"0");
 const sheetText = ["Alex",
   ddmm(1)+" 07:00-15:00", ddmm(2)+" 23:00-07:00",
@@ -213,8 +213,9 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.deepStrictEqual([monthGaps[0].startMin,monthGaps[0].endMin],[360,420]);
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("1.8.0"), "What's New 1.8.0");
-  assert(whatsHtml.includes(I18N.DICT.de.noEntries), "What's New Personen-Register");
+  assert(whatsHtml.includes("1.9.0"), "What's New 1.9.0");
+  assert(whatsHtml.includes(I18N.DICT.de.noEntries), "What's New Namensauswahl-Beispiel");
+  assert(whatsHtml.includes("Abel") && whatsHtml.includes("Anna"), "What's New zeigt A-Namen");
   context.showCollisionHelp();
   assert(elById("infoModal").innerHTML.includes("LBH"), "Hilfe erklärt LBH");
   context.showLbhInfo();
@@ -326,7 +327,9 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   context.render(); await tick();
   assert(elById("legend").innerHTML.includes("Marta Test"), "Register-Name in Personenliste");
   assert(elById("legend").innerHTML.includes(I18N.DICT.de.noEntries), "0-Person markiert");
-  assert(elById("nameList").innerHTML.includes("Marta Test"), "Register-Name in Vorschlägen");
+  elById("fName").value=""; elById("fName")._listeners.focus[0]();
+  assert(elById("fNameOptions").innerHTML.includes("Marta Test"), "Register-Name in Namensauswahl");
+  assert.strictEqual(elById("fName").getAttribute("aria-expanded"),"true");
   assert(elById("personFilter").innerHTML.includes("Marta Test"), "Register-Name im Filter");
   assert(elById("summary").innerHTML.includes("Marta Test"), "0-Person in Zusammenfassung");
   assert(elById("summary").innerHTML.includes("width:0.0000%"), "0-Person ohne Balken");
@@ -336,7 +339,8 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   localStorage.setItem("stundenliste_entries", JSON.stringify(entriesNow().filter(e=>e.name!=="Alex")));
   await context.load(); await tick();
   assert(elById("legend").innerHTML.includes("Alex"), "Alex bleibt nach Löschen aller Einträge");
-  assert(elById("nameList").innerHTML.includes("Alex"), "Alex bleibt in Vorschlägen");
+  elById("fName").value=""; elById("fName")._listeners.focus[0]();
+  assert(elById("fNameOptions").innerHTML.includes("Alex"), "Alex bleibt in Namensauswahl");
   // Neuen Ist-Namen per persist registrieren, Plan-Namen nicht
   await context.persist({id:"m1",name:"Neue Person",date:day(6),start:"07:00",end:"15:00",note:"",demo:false,kind:"ist"});
   await context.persist({id:"p-only",name:"Plan Only",date:day(6),start:"07:00",end:"15:00",note:"",demo:false,kind:"plan"});
@@ -354,5 +358,56 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(confirmMessages[0].includes("1"), "Warnung bei vorhandenen Einträgen");
   assert(elById("legend").innerHTML.includes("Neue Person"), "Name mit Einträgen erscheint weiter");
   assert(entriesNow().some(e=>e.id==="m1"), "Einträge beim Namen-Löschen nicht gelöscht");
+
+  // --- 1.9.0: Namensauswahl alphabetisch + Live-Filter ---
+  for (const name of ["Abel","Anna","Sabine","Ömer"]) await context.registerPerson(name);
+  context.render(); await tick();
+  const fName=elById("fName"), fOptions=elById("fNameOptions");
+  const fireName=(type,ev={})=>fName._listeners[type].forEach(fn=>fn({preventDefault(){},...ev}));
+  fName.value=""; fireName("focus");
+  let pickerHtml=fOptions.innerHTML;
+  assert(pickerHtml.indexOf("Abel")<pickerHtml.indexOf("Alex") &&
+         pickerHtml.indexOf("Alex")<pickerHtml.indexOf("Anna") &&
+         pickerHtml.indexOf("Anna")<pickerHtml.indexOf("Neue Person"),
+         "Namensauswahl alphabetisch");
+  assert(pickerHtml.includes(I18N.DICT.de.noEntries), "Register-Name ohne Einträge wählbar");
+  assert(!pickerHtml.includes("Plan Only"), "Plan-Name nicht in Namensauswahl");
+  fName.value="A"; fireName("input");
+  pickerHtml=fOptions.innerHTML;
+  assert(pickerHtml.includes("3 Namen"), "Trefferzahl bei A");
+  assert(pickerHtml.includes("Abel") && pickerHtml.includes("Alex") && pickerHtml.includes("Anna"));
+  assert(!pickerHtml.includes("Sabine") && !pickerHtml.includes("Neue Person"),
+    "A zeigt nur A-Namen");
+  fName.value="Ab"; fireName("input");
+  pickerHtml=fOptions.innerHTML;
+  assert(pickerHtml.indexOf("Abel")<pickerHtml.indexOf("Sabine"), "Präfix vor Teiltreffer");
+  assert(pickerHtml.includes(I18N.DICT.de.namePickerContains), "Teiltreffer-Gruppe beschriftet");
+  fName.value="o"; fireName("input");
+  assert(fOptions.innerHTML.includes("Ömer"), "Umlaut-Toleranz in UI");
+  // Tastatur: A -> Pfeil runter -> Enter wählt Abel
+  fName.value="A"; fireName("input");
+  fireName("keydown",{key:"ArrowDown"});
+  assert(fOptions.innerHTML.includes("isActive"), "Aktive Option markiert");
+  fireName("keydown",{key:"Enter"});
+  assert.strictEqual(fName.value,"Abel","Enter wählt aktiven Namen");
+  assert.strictEqual(fName.getAttribute("aria-expanded"),"false");
+  // Auswahl per Tipp (Funktion hinter den Options-Buttons)
+  fName.value=""; fireName("focus");
+  assert.strictEqual(context.chooseNamePicker(fName,2),true);
+  assert.strictEqual(fName.value,"Anna","Tipp-Auswahl übernimmt Namen");
+  // Neuer Name bleibt möglich, kein ähnlicher Ersatz
+  fName.value="Zora Neu"; fireName("input");
+  pickerHtml=fOptions.innerHTML;
+  assert(pickerHtml.includes("als neuen Namen verwenden"), "Neuer Name angeboten");
+  assert.strictEqual(context.chooseNamePicker(fName,0),true);
+  assert.strictEqual(fName.value,"Zora Neu");
+  // Escape schließt, Import-Namensfeld hat dieselbe Auswahl
+  fName.value="A"; fireName("input"); fireName("keydown",{key:"Escape"});
+  assert.strictEqual(fOptions.hidden,true,"Escape schließt Auswahl");
+  const impName=elById("impName");
+  impName.value="A";
+  impName._listeners.focus.forEach(fn=>fn({preventDefault(){}}));
+  assert(elById("impNameOptions").innerHTML.includes("Anna"), "Import-Namensauswahl filtert");
+  assert(!elById("impNameOptions").innerHTML.includes("Sabine"), "Import: A nur A-Namen");
   console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig)");
 })().catch(err => { console.error(err); process.exit(1); });

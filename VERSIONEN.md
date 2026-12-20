@@ -6,6 +6,19 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.9.0 — 2026-12-20 (Prüf-Link ?v=30)
+Namensauswahl: Antippen des Namensfelds zeigt alle Register- und
+Eintrags-Namen alphabetisch mit Farbpunkt, Schichtanzahl bzw.
+„keine Einträge“ und Trefferzahl. Tippen filtert sofort nach
+Anfangsbuchstaben (A zeigt nur A-Namen), Teiltreffer kommen ab
+zwei Zeichen getrennt danach; Groß-/Kleinschreibung und Umlaute
+sind tolerant (ä/a, ö/o, ü/u, ß/ss). Neuer Name bleibt über
+„als neuen Namen verwenden“ möglich und landet beim Speichern im
+Register; die App ersetzt nie automatisch einen ähnlichen Namen.
+Dieselbe Auswahl gibt es im Import-Namensfeld, mit großen
+Tippzielen und Tastatursteuerung (Pfeile, Enter, Escape).
+Alle Texte in 7 Sprachen, einmaliger „Das ist neu“-Hinweis.
+
 ## 1.8.0 — 2026-12-20 (Prüf-Link ?v=29)
 Personen-Register: Wer sich persönlich einträgt oder per Ist-Import
 übernommen wird, bleibt mit Name und Farbe gespeichert, auch wenn

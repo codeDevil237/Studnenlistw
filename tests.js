@@ -401,3 +401,41 @@ assert(personsSql.includes("create or replace function delete_person(p_code text
 assert(personsSql.includes("security definer") && personsSql.includes("perform check_code(p_code)"));
 assert(personsSql.includes("grant execute on function delete_person(text,text) to anon"));
 console.log("Personen-Register-Tests bestanden ✔");
+
+// 1.9.0: Namensauswahl alphabetisch + Live-Filter
+const pickerPeople=[
+  {name:"Zora",shifts:2},{name:"Anna",shifts:1},{name:"Abel",shifts:0},
+  {name:"Alex",shifts:0},{name:"Sabine",shifts:3},{name:"Berta",shifts:1},
+  {name:"Ömer",shifts:0},{name:"Omar",shifts:1},{name:"Weiß",shifts:1}
+];
+assert.deepStrictEqual(
+  L.filterPersonNames(pickerPeople,"","de").prefix.map(p=>p.name),
+  ["Abel","Alex","Anna","Berta","Omar","Ömer","Sabine","Weiß","Zora"],
+  "Alle Namen alphabetisch");
+const pickerA=L.filterPersonNames(pickerPeople,"A","de");
+assert.deepStrictEqual(pickerA.prefix.map(p=>p.name),["Abel","Alex","Anna"],
+  "A zeigt nur A-Namen");
+assert.deepStrictEqual(pickerA.contains,[],"Bei einem Buchstaben keine Teiltreffer");
+assert.strictEqual(pickerA.total,3);
+const pickerAb=L.filterPersonNames(pickerPeople,"Ab","de");
+assert.deepStrictEqual(pickerAb.prefix.map(p=>p.name),["Abel"]);
+assert.deepStrictEqual(pickerAb.contains.map(p=>p.name),["Sabine"],
+  "Teiltreffer getrennt nach Präfix");
+assert.deepStrictEqual(
+  L.filterPersonNames(pickerPeople,"o","de").prefix.map(p=>p.name),
+  ["Omar","Ömer"],"Umlaut-Toleranz ö/o");
+assert.deepStrictEqual(
+  L.filterPersonNames(pickerPeople,"weiss","de").prefix.map(p=>p.name),
+  ["Weiß"],"ß/ss-Toleranz");
+assert.strictEqual(L.filterPersonNames(pickerPeople,"anna","de").exact.name,"Anna");
+assert.strictEqual(L.filterPersonNames(pickerPeople,"Zora Neu","de").isNew,true);
+assert.strictEqual(L.foldNameSearch("  Ömer   Weiß "),"omer weiss");
+for (const key of ["namePickerCount_one","namePickerCount_other","namePickerPrefix",
+  "namePickerContains","namePickerNoMatch","namePickerNew","help13",
+  "whatsNew190","whatsNew190b","cl190"])
+  for (const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key],lang.code+" "+key);
+const index190=require("fs").readFileSync(__dirname+"/index.html","utf8");
+assert(index190.includes('id="fNameOptions"') && index190.includes('role="combobox"'));
+assert(index190.includes('id="impNameOptions"'),"Namensauswahl auch im Import");
+assert(!index190.includes('list="nameList"'),"Keine reine Browser-Datalist mehr");
+console.log("Namensauswahl-Tests bestanden ✔");

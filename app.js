@@ -17,11 +17,12 @@ try{ registeredPersons = JSON.parse(localStorage.getItem("stundenliste_persons")
 let hiddenPersons = new Set();
 try{ hiddenPersons = new Set(JSON.parse(localStorage.getItem("stundenliste_hidden_persons")||"[]")); }catch{}
 const serverPersons = new Set();
+let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.9.0";
 const CHANGELOG = [
-  ["1.8.0","cl180"],["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
+  ["1.9.0","cl190"],["1.8.0","cl180"],["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
   ["1.3.0","cl130"],["1.2.0","cl120"],["1.1.0","cl110"],["1.0.0","cl100"]
 ];
 
@@ -146,6 +147,127 @@ async function registerEntryPerson(entry){
 function personRegisterList(monthAll){
   return L.mergePersonRegistry(registeredPersons,monthAll,hiddenPersons)
     .sort((a,b)=>a.name.localeCompare(b.name,locale()));
+}
+
+// ---------- Namensauswahl (1.9.0) ----------
+// Antippen zeigt alle Register-/Eintrags-Namen alphabetisch.
+// Tippen filtert sofort nach Anfangsbuchstaben; Teiltreffer kommen
+// ab zwei Zeichen getrennt danach. Ein neuer Name bleibt möglich
+// und wird nie automatisch durch einen ähnlichen ersetzt.
+const namePickers = new Map();
+function namePickerPeople(){
+  if (currentRegisterList.length) return currentRegisterList;
+  const monthAll=entries.filter(e=>e.date.startsWith(month) && (e.kind||"ist")==="ist");
+  return personRegisterList(monthAll);
+}
+function closeNamePicker(input){
+  const state=namePickers.get(input && input.id);
+  if (!state) return;
+  state.open=false; state.active=-1; state.items=[];
+  state.box.hidden=true;
+  input.setAttribute("aria-expanded","false");
+  if (input.removeAttribute) input.removeAttribute("aria-activedescendant");
+}
+function closeAllNamePickers(exceptId){
+  for (const [id,state] of namePickers) if (id!==exceptId) closeNamePicker(state.input);
+}
+function renderNamePicker(input){
+  const state=namePickers.get(input.id);
+  if (!state) return;
+  const result=L.filterPersonNames(namePickerPeople(),input.value,locale());
+  const items=[];
+  const optionHtml=(person,index)=>{
+    const name=typeof person==="string"?person:person.name;
+    const shifts=typeof person==="string"?null:person.shifts;
+    return `<button type="button" class="nameOption ${index===state.active?"isActive":""}" id="${input.id}Option${index}" role="option" aria-selected="${index===state.active}" data-name-option="${index}">
+      <span class="dot" style="background:${L.colorFor(name,customColors)}"></span>
+      <span class="nameOptionName">${esc(name)}</span>
+      ${shifts===0?`<small>${esc(t("noEntries"))}</small>`:shifts?`<small>${esc(tp("shiftCount",shifts))}</small>`:""}
+    </button>`;
+  };
+  let html=`<span class="nameOptionsHead">${esc(tp("namePickerCount",result.total))}</span>`;
+  if (result.prefix.length){
+    if (result.query) html+=`<span class="nameOptionsGroup">${esc(t("namePickerPrefix"))}</span>`;
+    for (const person of result.prefix){ items.push({name:person.name||person}); html+=optionHtml(person,items.length-1); }
+  }
+  if (result.contains.length){
+    html+=`<span class="nameOptionsGroup">${esc(t("namePickerContains"))}</span>`;
+    for (const person of result.contains){ items.push({name:person.name||person}); html+=optionHtml(person,items.length-1); }
+  }
+  if (!result.total)
+    html+=`<span class="nameOptionsEmpty">${esc(t("namePickerNoMatch"))}</span>`;
+  const showNew=result.isNew && (!result.total || result.query.length>=3 || result.query.includes(" "));
+  if (showNew){
+    const index=items.length;
+    items.push({name:result.query,isNew:true});
+    html+=`<button type="button" class="nameOption nameOptionNew ${index===state.active?"isActive":""}" id="${input.id}Option${index}" role="option" aria-selected="${index===state.active}" data-name-option="${index}">
+      <span class="nameOptionPlus" aria-hidden="true">➕</span>
+      <span class="nameOptionName">${esc(t("namePickerNew",{name:result.query}))}</span>
+    </button>`;
+  }
+  state.items=items;
+  if (state.active>=items.length) state.active=items.length-1;
+  state.box.innerHTML=html;
+  state.box.hidden=false;
+  state.open=true;
+  input.setAttribute("aria-expanded","true");
+  if (state.active>=0) input.setAttribute("aria-activedescendant",input.id+"Option"+state.active);
+  else if (input.removeAttribute) input.removeAttribute("aria-activedescendant");
+  state.box.querySelectorAll("[data-name-option]").forEach(btn=>{
+    btn.addEventListener("pointerdown",ev=>ev.preventDefault());
+    btn.addEventListener("click",ev=>{
+      ev.preventDefault(); ev.stopPropagation();
+      chooseNamePicker(input,Number(btn.dataset.nameOption));
+    });
+  });
+}
+function chooseNamePicker(input,index){
+  const state=namePickers.get(input.id);
+  const item=state && state.items[index];
+  if (!item) return false;
+  input.value=item.name;
+  closeNamePicker(input);
+  if (input.focus) input.focus();
+  return true;
+}
+function moveNamePicker(input,delta){
+  const state=namePickers.get(input.id);
+  if (!state) return;
+  if (!state.open){ renderNamePicker(input); }
+  if (!state.items.length) return;
+  state.active=state.active<0
+    ? (delta>0?0:state.items.length-1)
+    : (state.active+delta+state.items.length)%state.items.length;
+  renderNamePicker(input);
+  const active=state.box.querySelector(".nameOption.isActive");
+  if (active && active.scrollIntoView) active.scrollIntoView({block:"nearest"});
+}
+function setupNamePicker(inputId,boxId){
+  const input=$(inputId), box=$(boxId);
+  if (!input || !box || namePickers.has(inputId)) return;
+  const state={input,box,open:false,active:-1,items:[]};
+  namePickers.set(inputId,state);
+  input.addEventListener("focus",()=>{ closeAllNamePickers(inputId); renderNamePicker(input); });
+  input.addEventListener("click",()=>{ closeAllNamePickers(inputId); renderNamePicker(input); });
+  input.addEventListener("input",()=>{ state.active=-1; renderNamePicker(input); });
+  input.addEventListener("keydown",ev=>{
+    if (ev.key==="ArrowDown"){ ev.preventDefault(); moveNamePicker(input,1); }
+    else if (ev.key==="ArrowUp"){ ev.preventDefault(); moveNamePicker(input,-1); }
+    else if (ev.key==="Enter" && state.open && state.active>=0){
+      ev.preventDefault(); chooseNamePicker(input,state.active);
+    }
+    else if (ev.key==="Escape" && state.open){ ev.preventDefault(); closeNamePicker(input); }
+    else if (ev.key==="Tab") closeNamePicker(input);
+  });
+}
+setupNamePicker("fName","fNameOptions");
+setupNamePicker("impName","impNameOptions");
+document.addEventListener("click",ev=>{
+  const inside=ev.target.closest && ev.target.closest(".namePicker");
+  if (!inside) closeAllNamePickers();
+});
+function refreshOpenNamePickers(){
+  for (const state of namePickers.values()) if (state.open) renderNamePicker(state.input);
 }
 async function deletePersonName(name){
   const clean=L.cleanPersonName(name), key=L.normName(clean);
@@ -384,8 +506,8 @@ function render(){
   const bad = badIds(entries);
   const monthAll = entries.filter(e=>e.date.startsWith(month) && (e.kind||"ist")==="ist"); // Chef-Plan nur in der Master-Analyse
   const registerList = personRegisterList(monthAll);
+  currentRegisterList = registerList;
   const persons = registerList.map(p=>p.name);
-  $("nameList").innerHTML = persons.map(p=>`<option value="${esc(p)}">`).join("");
   const pf = $("personFilter"), cur = pf.value;
   pf.innerHTML = `<option value="">${esc(t("allPersons"))}</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
   $("legend").innerHTML = `<span class="personRegisterTitle">${esc(t("personRegisterTitle"))}</span>` +
@@ -415,6 +537,7 @@ function render(){
     $("customColorPick").onchange=e=>save(e.target.value);
   });
 
+  refreshOpenNamePickers();
   const istPairs = L.conflictPairs(entries.filter(e=>(e.kind||"ist")==="ist"))
     .filter(pair=>pair.a.date.startsWith(month) || pair.b.date.startsWith(month) ||
       pair.startDate.startsWith(month) || pair.endDate.startsWith(month));
@@ -1341,7 +1464,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1349,9 +1472,9 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>${t("whatsNew180")}</li><li>${t("whatsNew180b")}</li>
+      <li>${t("whatsNew190")}</li><li>${t("whatsNew190b")}</li>
     </ul>
-    <div class="legend whatsNewRegister"><span class="chip personChip personZero"><span class="dot" style="background:#0891b2"></span><strong>Alex</strong> <small>${esc(t("noEntries"))}</small></span></div>
+    <div class="whatsNewNamePicker" aria-hidden="true"><span class="nameOptionsHead">${esc(tp("namePickerCount",3))}</span><span class="nameOption"><span class="dot" style="background:#2563eb"></span><span class="nameOptionName">Abel</span></span><span class="nameOption"><span class="dot" style="background:#0891b2"></span><span class="nameOptionName">Alex</span> <small>${esc(t("noEntries"))}</small></span><span class="nameOption"><span class="dot" style="background:#7c3aed"></span><span class="nameOptionName">Anna</span></span></div>
     <div class="row wrap">
       <button type="button" class="primary" id="whatsNewHelp">${esc(t("explainCollisions"))}</button>
       <button type="button" data-close-info>✅ ${esc(t("understood"))}</button>
@@ -1396,4 +1519,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=29").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=30").catch(()=>{});
