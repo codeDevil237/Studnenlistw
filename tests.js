@@ -121,3 +121,27 @@ assert.strictEqual(L.shiftType(e(1,"A","2026-12-03","06:00","14:00")),"frueh");
 assert.strictEqual(L.shiftType(e(1,"A","2026-12-03","14:00","22:00")),"spaet");
 assert.strictEqual(L.shiftType(e(1,"A","2026-12-03","22:00","06:00")),"nacht");
 console.log("Tages-Timeline-Tests bestanden ✔");
+
+// 1.4.1: Nachtschicht-Beschriftung und Spuren ohne Verdeckung
+assert.strictEqual(L.segmentTimeLabel(night, segStart), "ab 22:00 ↦");
+assert.strictEqual(L.segmentTimeLabel(night, segNext), "↪ bis 06:00");
+assert(!L.segmentTimeLabel(night, segNext).includes("22:00"));
+assert.strictEqual(
+  L.segmentTimeLabel(e(1,"A","2026-12-03","07:00","15:00"),
+    L.daySegment(e(1,"A","2026-12-03","07:00","15:00"),"2026-12-03")),
+  "07:00–15:00");
+const laneItems=[
+  {id:"a",seg:{startMin:0,endMin:360}},
+  {id:"b",seg:{startMin:120,endMin:420}},   // überlappt a -> eigene Spur
+  {id:"c",seg:{startMin:420,endMin:900}},   // Ablösung an b -> darf Spur teilen
+  {id:"d",seg:{startMin:1320,endMin:1440}}
+];
+const lanes=L.assignLanes(laneItems);
+assert.strictEqual(lanes.length,2);
+for (const lane of lanes)
+  for (let i=0;i<lane.length;i++) for (let j=i+1;j<lane.length;j++)
+    assert(lane[i].seg.endMin<=lane[j].seg.startMin || lane[j].seg.endMin<=lane[i].seg.startMin,
+      "Spur überdeckt sich");
+assert(!lanes.some(l=>l.some(x=>x.id==="a") && l.some(x=>x.id==="b"))); // Überlappung getrennt
+assert(lanes.some(l=>l.some(x=>x.id==="c") && l.length>1)); // Ablösung darf Spur teilen
+console.log("Lesbarkeits-/Spuren-Tests bestanden ✔");

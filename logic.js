@@ -44,6 +44,27 @@
     if (start>=660 && start<1080) return "spaet";
     return "nacht";
   }
+  // Beschriftung des an einem Tag sichtbaren Schichtstücks. Wichtig:
+  // Auf der Morgens-Fortsetzung steht die Endzeit, nie die Startzeit
+  // des Vorabends; auf dem Abend-Startsegment steht die Startzeit.
+  function segmentTimeLabel(entry, segment){
+    if (segment.continuesBefore && segment.continuesAfter)
+      return "↪ " + entry.start + "–" + entry.end + " ↦";
+    if (segment.continuesBefore) return "↪ bis " + entry.end;
+    if (segment.continuesAfter) return "ab " + entry.start + " ↦";
+    return entry.start + "–" + entry.end;
+  }
+  // Segmente so auf Spuren verteilen, dass sich nichts überdeckt.
+  // Ablösung Ende = Beginn darf dieselbe Spur teilen.
+  function assignLanes(items){
+    const lanes=[];
+    for (const item of items){
+      let lane=lanes.findIndex(l=>l.every(x=>x.seg.endMin<=item.seg.startMin));
+      if (lane<0){ lanes.push([]); lane=lanes.length-1; }
+      lanes[lane].push(item);
+    }
+    return lanes;
+  }
   function conflictPairs(entries){
     const pairs=[];
     for (let i=0;i<entries.length;i++) for (let j=i+1;j<entries.length;j++){
@@ -190,6 +211,6 @@
       return {...c, dup, sameDay: !!old && !dup, replaceId: (!dup&&old)?old.id:null, oldStart: old?old.start:null, oldEnd: old?old.end:null};
     });
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,shiftType,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

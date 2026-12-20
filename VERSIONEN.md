@@ -6,6 +6,19 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.4.1 — 2026-12-20 (Prüf-Link ?v=24)
+Lesbarkeits-Korrektur nach Bobbys Handy-Screenshot: Die Tagesansicht
+ist jetzt eine ruhige Liste fast volle Bildschirmbreite. Je Schicht
+eine eigene Zeile mit Farbpunkt/Farbstreifen, vollem Namen und
+normalen Uhrzeiten als Text (z. B. 22:00–06:00 +1 Tag), darunter nur
+ein dünner farbiger Zeitbalken ohne Emoji und ohne Text im Balken.
+Nichts wird mit … abgeschnitten, überlappende Schichten stehen als
+eigene Zeilen und verdecken sich nicht. Nachtschicht-Fortsetzung
+morgens klar als „↪ bis 06:00“ beschriftet, nie mit der Startzeit
+des Vorabends. Freie Tage eine schlanke Zeile. Kollision bleibt rot
+gestreift + ⚠️ + genaue Erklärung per Tipp. Einmaliger
+„Das ist neu“-Hinweis zur lesbaren Tagesansicht.
+
 ## 1.4.0 — 2026-12-20 (Prüf-Link ?v=23)
 Kompakte Tages-Timeline als Hauptübersicht: Jeder Tag des Monats ist
 eine schlanke Zeile mit Datum, darunter eine 00–24-Uhr-Achse mit

@@ -11,8 +11,9 @@ let entries = [];
 let customColors = JSON.parse(localStorage.getItem("stundenliste_colors")||"{}");       // geladener Bereich inkl. Puffer für Kollisionen
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 const CHANGELOG = [
+  ["1.4.1","Tagesansicht lesbar gemacht: ruhige Liste fast volle Breite, je Schicht voller Name und normale Uhrzeiten als Text, darunter nur ein dünner Farbbalken ohne Emoji. Nichts wird abgeschnitten, Nachtschicht-Fortsetzung klar beschriftet, freie Tage schlank."],
   ["1.4.0","Kompakte Tages-Timeline: Jeder Tag als schlanke Zeile mit farbigen Schichtbalken von 00 bis 24 Uhr. Antippen zeigt Details; Kollisionen bleiben rot markiert und exakt erklärt."],
   ["1.3.0","Kollisionen zeigen jetzt exakt, wer sich wann und wie lange überschneidet – mit Zeitstrahl. Tages- und Schichtkarten sind übersichtlicher."],
   ["1.2.0","Re-Upload: Identisches wird still übersprungen, nur Abweichungen werden nachgefragt. Metall-Look mit SecuriTeam-Logo, Einzel-Eintrag aufklappbar."],
@@ -252,9 +253,8 @@ function render(){
   for (const date of allDates)
     if (filtered.some(e=>L.daySegment(e,date))) segmentDates.add(date);
   const datesToShow = (!q && !pf.value) ? allDates : allDates.filter(d=>segmentDates.has(d));
-  const typeIcon = {frueh:"🌅",spaet:"🌇",nacht:"🌙"};
   const typeName = {frueh:"Frühschicht",spaet:"Spätschicht",nacht:"Nachtschicht"};
-  let html = `<div class="timelineHead" aria-hidden="true"><span class="timelineDateSpacer"></span>
+  let html = `<div class="timelineHead" aria-hidden="true">
     <span class="timelineScale"><i style="left:0">00</i><i style="left:25%">06</i><i style="left:50%">12</i><i style="left:75%">18</i><i style="left:100%">24</i></span></div>`;
   for (const date of datesToShow){
     const segments = filtered.map(e=>({e,seg:L.daySegment(e,date)})).filter(x=>x.seg)
@@ -266,37 +266,46 @@ function render(){
     const dObj = new Date(date+"T12:00:00");
     const dayLabel = dObj.toLocaleDateString("de-DE",{day:"numeric",month:"short"});
     const weekday = dObj.toLocaleDateString("de-DE",{weekday:"short"});
-    // Überlappende Schichten bekommen eigene Zeilen (Lanes), freie Schichten teilen sich eine Zeile.
-    const lanes=[];
-    for (const item of segments){
-      let lane=lanes.findIndex(l=>l.every(x=>x.seg.endMin<=item.seg.startMin));
-      if (lane<0){ lanes.push([]); lane=lanes.length-1; }
-      lanes[lane].push(item);
-    }
-    const laneHTML = lanes.map(lane=>`<div class="dayLane">${lane.map(({e,seg})=>{
+    // Jede Schicht ist eine eigene ruhige Zeile: Name + normale Uhrzeiten
+    // als Text, darunter nur ein dünner Farbbalken ohne Text/Emoji.
+    // So wird nichts abgeschnitten und nichts verdeckt sich.
+    const rowsHTML = segments.map(({e,seg})=>{
       const left=(seg.startMin/1440*100).toFixed(2), width=((seg.endMin-seg.startMin)/1440*100).toFixed(2);
-      const myPairs=pairsByEntry.get(e.id)||[];
+      const myPairs=(pairsByEntry.get(e.id)||[]).filter(pair=>{
+        const base=L.parseDate(date)/60000;
+        return Math.min(pair.end,base+seg.endMin)>Math.max(pair.start,base+seg.startMin);
+      });
       const base=L.parseDate(date)/60000;
+      const segDur=Math.max(1,seg.endMin-seg.startMin);
       const overlaps=myPairs.map(pair=>{
         const a=Math.max(pair.start,base+seg.startMin), b=Math.min(pair.end,base+seg.endMin);
         if (b<=a) return "";
-        return `<span class="barOverlap" style="left:${((a-base)/1440*100).toFixed(2)}%;width:${((b-a)/1440*100).toFixed(2)}%"></span>`;
+        return `<span class="barOverlap" style="left:${(((a-base)-seg.startMin)/segDur*100).toFixed(2)}%;width:${((b-a)/segDur*100).toFixed(2)}%"></span>`;
       }).join("");
-      const cont=(seg.continuesBefore?"↪ ":"")+(seg.continuesAfter?" ↦":"");
-      const label=`${typeIcon[L.shiftType(e)]} ${e.name} ${e.start}–${e.end}${cont}`;
-      return `<button type="button" class="shiftBar ${myPairs.length?"hasConflict":""}" data-entry-segment="${esc(e.id)}"
-        data-entry-detail="${esc(e.id)}" title="${esc(label)}${e.note?" · "+esc(e.note):""}"
-        aria-label="${esc(fmtDay(date))}: ${esc(label)}, ${typeName[L.shiftType(e)]}${myPairs.length?", mit Kollision":""}. Details anzeigen"
-        style="left:${left}%;width:${width}%;--person:${L.colorFor(e.name,customColors)}">
-        <span class="shiftBarLabel">${esc(label)}${myPairs.length?' <span class="barWarn">⚠️</span>':""}</span>${overlaps}</button>`;
-    }).join("")}</div>`).join("");
+      const timeLabel = seg.continuesBefore
+        ? `↪ bis ${e.end} <small>(Nachtschicht ab ${e.start})</small>`
+        : `${e.start}–${e.end}${seg.continuesAfter?' <small>+1 Tag ↦</small>':""}`;
+      const plainTime = seg.continuesBefore ? `bis ${e.end}, Nachtschicht ab ${e.start}` : `${e.start} bis ${e.end}${seg.continuesAfter?", Folgetag":""}`;
+      const conflictAttr = myPairs.length ? ` data-open-conflict="${esc(registerConflict(myPairs[0]))}"` : "";
+      return `<div class="shiftRow ${myPairs.length?"hasConflict":""}" data-entry-segment="${esc(e.id)}" style="--person:${L.colorFor(e.name,customColors)}">
+        <button type="button" class="shiftRowMain" data-entry-detail="${esc(e.id)}"
+          aria-label="${esc(fmtDay(date))}: ${esc(e.name)}, ${esc(plainTime)}, ${typeName[L.shiftType(e)]}${myPairs.length?", mit Kollision":""}. Details anzeigen">
+          <span class="shiftRowText"><span class="dot" style="background:${L.colorFor(e.name,customColors)}"></span><strong class="shiftRowName">${esc(e.name)}</strong>${myPairs.length?' <span class="barWarn" aria-hidden="true">⚠️</span>':""}</span>
+          <span class="shiftRowTime">${timeLabel}</span>
+        </button>
+        <button type="button" class="shiftTrackBtn" ${myPairs.length?conflictAttr:`data-entry-detail="${esc(e.id)}"`}
+          aria-label="${myPairs.length?"Kollision genau erklären":"Details anzeigen"}: ${esc(e.name)}, ${esc(plainTime)}">
+          <span class="shiftTrack" aria-hidden="true"><span class="shiftBar ${myPairs.length?"hasConflict":""}" style="left:${left}%;width:${width}%">${overlaps}</span></span>
+        </button>
+      </div>`;
+    }).join("");
     html += `<section class="dayTimeline ${dayPairs.length?"hasConflict":""} ${segments.length?"":"isEmpty"}" data-day="${date}">
       <div class="dayTimelineHead">
         <div class="dayDate"><strong>${esc(dayLabel)}</strong><small>${esc(weekday)}</small></div>
         <div class="dayTimelineMeta">${segments.length?`${starting.length} ${starting.length===1?"Schicht":"Schichten"} · ${L.hours(dayNet)} Std. netto`:"— frei —"}
           ${dayPairs.length?`<button type="button" class="dayConflictBtn" data-open-conflict="${esc(registerConflict(dayPairs[0]))}">⚠️ ${dayPairs.length===1?"Kollision":dayPairs.length+" Kollisionen"}</button>`:""}</div>
       </div>
-      ${segments.length?`<div class="dayLanes">${laneHTML}</div>`:`<div class="dayEmptyTrack" aria-hidden="true"></div>`}
+      ${segments.length?`<div class="shiftRows">${rowsHTML}</div>`:""}
     </section>`;
   }
   $("list").innerHTML = datesToShow.length ? html : `<p class="empty">Keine Einträge gefunden.</p>`;
@@ -670,8 +679,8 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>🔴 Das rote Stück im Zeitstrahl ist die doppelt belegte Zeit.</li>
       <li>👇 „Zu den Einträgen springen“ bringt dich direkt zu den beiden Schichten.</li>
-      <li>🗓️ In der Tages-Timeline ist jede Schicht ein farbiger Balken von 00 bis 24 Uhr. Antippen zeigt alle Details.</li>
-      <li>🌅 Früh, 🌇 Spät und 🌙 Nacht erkennst du am Symbol im Balken; ↪/↦ heißt: Nachtschicht geht über Mitternacht weiter.</li>
+      <li>🗓️ In der Tagesliste steht jede Schicht als eigene Zeile mit vollem Namen und Uhrzeiten; darunter zeigt ein dünner Farbbalken von 00 bis 24 Uhr die Lage. Antippen zeigt alle Details.</li>
+      <li>🌙 Nachtschicht: Abends steht z. B. „22:00–06:00 +1 Tag ↦“, am Folgetag morgens „↪ bis 06:00“.</li>
       <li>✅ Ablösung zur gleichen Uhrzeit, z. B. 07:00 Ende und 07:00 Beginn, ist keine Kollision.</li>
       <li>🌙 Nachtschichten über Mitternacht werden mit beiden Daten gezeigt.</li>
     </ul>
@@ -681,9 +690,9 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">✨ Das ist neu</div>
     <h2>Stundenliste ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>🗓️ <strong>Kompakte Tages-Timeline:</strong> Jeder Tag ist eine schlanke Zeile. Farbige Balken zeigen von 00 bis 24 Uhr, wer wann arbeitet.</li>
-      <li>🌅🌇🌙 <strong>Früh, Spät, Nacht</strong> erkennst du am Symbol; Nachtschichten laufen sichtbar in den Folgetag weiter.</li>
-      <li>👆 <strong>Balken antippen</strong> zeigt Details mit Brutto, Pause, Netto, Bereich, Ändern und Löschen.</li>
+      <li>🗓️ <strong>Lesbare Tagesliste:</strong> Jede Schicht ist eine eigene Zeile mit vollem Namen und normalen Uhrzeiten – nichts wird mehr abgeschnitten.</li>
+      <li>🎨 Darunter zeigt nur ein <strong>dünner Farbbalken</strong> von 00 bis 24 Uhr, wann die Schicht liegt. Keine Emojis in den Balken.</li>
+      <li>🌙 <strong>Nachtschicht klar beschriftet:</strong> abends „22:00–06:00 +1 Tag“, morgens „↪ bis 06:00“.</li>
       <li>⚠️ <strong>Kollisionen bleiben rot markiert</strong> und lassen sich weiterhin exakt erklären.</li>
     </ul>
     ${exampleConflictCard()}
@@ -731,4 +740,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=23").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=24").catch(()=>{});
