@@ -6,6 +6,31 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.6.1 — 2026-12-20 (Prüf-Link ?v=27)
+Exakte 24-Stunden-Zeitleiste: Balken prozentual korrekt nach
+left = Startminute/1440 und width = Segmentdauer/1440, ohne
+Mindestbreite, ohne Pfeil-Badges auf dem Balken und ohne Ränder, die
+das Segment verlängern. 12 Stunden füllen genau 50 % der Leiste.
+Nachtschichten werden anteilig an beiden Tagen gezeigt, z. B.
+21:00–09:00 als 12,5 % am Starttag (21–24 Uhr) und 37,5 % am
+Folgetag (00–09 Uhr). Skala 00/06/12/18/24 sitzt im selben Raster
+wie die Tageskarten (Datumsleiste + Schichtzeilen-Einzug) und liegt
+dadurch exakt über den Leisten; Rasterlinien alle 2 Stunden,
+stärkere Linien bei 06/12/18. Auch die Kollisions-Leiste zeigt
+jetzt echte 24-Stunden-Kalendertage (bei Überschneidung über
+Mitternacht beide Tage) statt eines gezoomten Fensters mit
+Mindestbreite. Dazu Statistiken und Charts exakt geprüft:
+Personen-/Tages-Summen aus exakten Minuten (Brutto − Pause = Netto,
+Pausenabzug §4 ArbZG), neuer Netto-Balken je Person exakt
+proportional zum größten Wert mit Prozentanteil an der
+Netto-Gesamtsumme und gemeinsamer Skala, Nachtschichten zählen
+genau einmal am Starttag (Tagesanzeige sagt jetzt „startende
+Schichten · netto (Starttag)“, reine Fortsetzung wird als solche
+beschriftet), offene Planzeit in der Master-Analyse als
+Vereinigung ohne Doppelzählung bei überlappenden Plan-Schichten,
+CSV-Stunden mit 4 Dezimalstellen statt gerundeter Zwischenwerte.
+Einmaliger „Das ist neu“-Hinweis in allen 7 Sprachen.
+
 ## 1.6.0 — 2026-12-20 (Prüf-Link ?v=26)
 Korrektur-Erkennung beim Import: Wird ein korrigierter Stundenzettel
 erneut hochgeladen (Text oder Screenshot), gleicht die App jeden

@@ -427,3 +427,77 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 [dir="rtl"] .versionRow{grid-template-columns:1fr 64px}
 [dir="rtl"] .versionRow strong{order:2}
 @media print{.langBtn,.imgCompare,.impCheckedToggle,.imageViewer{display:none!important}}
+
+/* ===== 1.6.1: exakte 24-Stunden-Zeitleiste ===== */
+/* Skala nutzt exakt dasselbe Raster wie die Tageskarten:
+   Kartenrand+Padding (9px) | Datumsleiste 52px | Abstand 8px |
+   Schichtzeilen-Einzug 11px (4px Farbstreifen + 7px Padding).
+   Dadurch liegen 00/06/12/18/24 genau über den Leisten. */
+.timelineHead{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;
+  padding:0 9px;margin:10px 0 3px;color:#64748b;font-size:11px;font-weight:800}
+.timelineScaleWrap{display:block;min-width:0;padding-left:11px}
+.timelineScale{position:relative;display:block;height:16px;direction:ltr}
+.timelineScale i{position:absolute;top:0;transform:translateX(-50%);font-style:normal;line-height:16px}
+.timelineScale i:first-child{transform:none}
+.timelineScale i:last-child{transform:translateX(-100%)}
+/* Raster: feine Linie alle 2 Stunden, stärkere Linien bei 06/12/18.
+   Linien sind auf der exakten Prozentposition zentriert. */
+.shiftTrack,.timelineTrack{
+  background:
+    linear-gradient(90deg,
+      transparent calc(25% - .75px),rgba(71,85,105,.55) calc(25% - .75px),
+      rgba(71,85,105,.55) calc(25% + .75px),transparent calc(25% + .75px),
+      transparent calc(50% - .75px),rgba(71,85,105,.7) calc(50% - .75px),
+      rgba(71,85,105,.7) calc(50% + .75px),transparent calc(50% + .75px),
+      transparent calc(75% - .75px),rgba(71,85,105,.55) calc(75% - .75px),
+      rgba(71,85,105,.55) calc(75% + .75px),transparent calc(75% + .75px)),
+    repeating-linear-gradient(90deg,
+      transparent 0,transparent calc(100%/12 - .5px),
+      rgba(100,116,139,.32) calc(100%/12 - .5px),
+      rgba(100,116,139,.32) calc(100%/12 + .5px),
+      transparent calc(100%/12 + .5px),transparent calc(100%/12)),
+    #eef2f7;
+  border:none;border-radius:3px;box-shadow:inset 0 1px 3px rgba(15,23,42,.14)}
+.shiftTrack{height:12px}
+.shiftBar{border-radius:2px;box-shadow:none}
+.shiftBar.contAfter{border-top-right-radius:0;border-bottom-right-radius:0}
+.shiftBar.contBefore{border-top-left-radius:0;border-bottom-left-radius:0}
+.shiftBar.hasConflict{outline:none;box-shadow:inset 0 0 0 1px rgba(220,38,38,.85)}
+.barOverlap{border:none}
+.contArrow{display:none!important}
+.conflictDayTimeline+.conflictDayTimeline{margin-top:12px;padding-top:10px;border-top:1px dashed #cbd5e1}
+.timelineScaleRow{display:grid;grid-template-columns:minmax(92px,34%) 1fr;gap:10px;align-items:end;
+  color:#64748b;font-size:11px;font-weight:800}
+.timelineTrack{height:24px}
+.timelineShift{top:3px;bottom:3px;border-radius:2px}
+.timelineOverlap{border:none}
+[dir="rtl"] .dayTimeline,[dir="rtl"] .timelineHead{direction:ltr}
+[dir="rtl"] .dayContent{direction:rtl}
+[dir="rtl"] .shiftTrackBtn{direction:ltr}
+@media (max-width:560px){
+  .timelineHead{grid-template-columns:44px minmax(0,1fr);gap:6px;padding:0 8px}
+  .timelineScaleRow{grid-template-columns:1fr;gap:0}
+  .timelineScaleRow>span:first-child{display:none}
+}
+/* Netto-Balken in der Zusammenfassung: exakt proportional, keine Mindestbreite */
+.netChart{margin:14px 0 4px;display:grid;gap:7px}
+.netChartRow{display:grid;grid-template-columns:minmax(92px,30%) 1fr auto;gap:9px;align-items:center}
+.netChartName{display:flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere}
+.netChartTrack{position:relative;display:block;height:16px;border-radius:3px;overflow:hidden;background:#eef2f7;
+  box-shadow:inset 0 1px 3px rgba(15,23,42,.14)}
+.netChartBar{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.netChartValue{font-weight:800;white-space:nowrap}
+.netChartScale{display:grid;grid-template-columns:minmax(92px,30%) 1fr auto;gap:9px;color:#64748b;
+  font-size:12px;font-weight:800}
+.netChartScale span:nth-child(2){text-align:right}
+@media (max-width:560px){
+  .netChartRow,.netChartScale{grid-template-columns:minmax(74px,28%) 1fr auto;gap:7px}
+  .netChartValue{font-size:13px}
+}
+/* Alle Balken teilen dieselbe Spaltenbreite, sonst wären sie nicht vergleichbar */
+.netChart{display:grid;grid-template-columns:minmax(92px,30%) minmax(0,1fr) auto;gap:7px 9px;align-items:center}
+.netChart>strong{grid-column:1/-1}
+.netChartRow,.netChartScale{display:contents}
+.netChartScale span{color:#64748b;font-size:12px;font-weight:800}
+.netChartScale span:nth-child(2){text-align:right}
+@media (max-width:560px){.netChart{grid-template-columns:minmax(74px,28%) minmax(0,1fr) auto;gap:7px}}

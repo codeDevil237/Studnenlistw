@@ -102,7 +102,7 @@ const seed = [
 ];
 localStorage.setItem("stundenliste_entries", JSON.stringify(seed));
 localStorage.setItem("stundenliste_seeded","1");
-localStorage.setItem("stundenliste_last_seen_version","1.6.0");
+localStorage.setItem("stundenliste_last_seen_version","1.6.1");
 const ddmm = d => String(d).padStart(2,"0")+"."+String(now.getMonth()+1).padStart(2,"0");
 const sheetText = ["Alex",
   ddmm(1)+" 07:00-15:00", ddmm(2)+" 23:00-07:00",
@@ -160,6 +160,40 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   for (const lang of I18N.LANGS)
     assert(elById("infoModal").innerHTML.includes(lang.name), "Eigenname "+lang.name);
   context.setLanguage("de"); await tick();
+
+  // --- 1.6.1: exakte 24-Stunden-Leiste in der Tagesansicht ---
+  const listHtml = elById("list").innerHTML;
+  assert(listHtml.includes("timelineScaleWrap"), "Skala im Tagesraster");
+  for (const label of ["00","06","12","18","24"])
+    assert(listHtml.includes(">"+label+"</i>"), "Skalenlabel "+label);
+  // Seed: Alex Tag 2, 22:00–06:00 -> Starttag 91,6667 % / 8,3333 %, Folgetag 0 % / 25 %
+  assert(listHtml.includes("left:91.6667%;width:8.3333%"), "Nachtschicht Starttag exakt");
+  assert(listHtml.includes("left:0.0000%;width:25.0000%"), "Nachtschicht Folgetag exakt");
+  assert(!listHtml.includes("contArrow"), "Keine Pfeil-Badges auf dem Balken");
+  // Kollisions-Leiste: echte 24h-Tage, Überschneidung 21:00–09:00 anteilig
+  const pair161 = {a:{id:"x1",name:"Alex",date:day(2),start:"21:00",end:"09:00",kind:"ist"},
+                   b:{id:"x2",name:"Sam",date:day(2),start:"20:00",end:"10:00",kind:"ist"}};
+  Object.assign(pair161, context.StundenLogik.overlapInfo(pair161.a,pair161.b));
+  const conflictHtml = context.conflictTimeline(pair161);
+  assert.strictEqual((conflictHtml.match(/conflictDayTimeline/g)||[]).length,2,"Kollision: zwei 24h-Tage");
+  assert(conflictHtml.includes("left:87.5000%;width:12.5000%"), "Kollision Starttag 12,5 %");
+  assert(conflictHtml.includes("left:0.0000%;width:37.5000%"), "Kollision Folgetag 37,5 %");
+  assert.strictEqual((conflictHtml.match(/timelineScaleRow/g)||[]).length,2,"Kollision: Skala je Tag");
+  // CSS: Skala im selben Raster wie Tageskarten, kein Mindestbreiten-Trick
+  const css161 = fs.readFileSync(path.join(dir,"styles.css"),"utf8");
+  assert(css161.includes(".timelineHead{display:grid;grid-template-columns:52px"), "Skala-Raster Desktop");
+  assert(css161.includes(".timelineHead{grid-template-columns:44px"), "Skala-Raster Handy");
+  assert(css161.includes(".timelineScaleWrap{display:block;min-width:0;padding-left:11px}"), "Skala-Einzug = Schichtzeile");
+  assert(css161.includes("repeating-linear-gradient(90deg"), "2-Stunden-Raster");
+  assert(!/\.shiftBar\{[^}]*min-width/.test(css161), "Keine Mindestbreite am Balken");
+  assert(!/\.timelineShift\{[^}]*min-width/.test(css161), "Keine Mindestbreite an Kollisionsleiste");
+
+  // --- 1.6.1: Statistik-Summen und Netto-Balken ---
+  const summaryHtml = elById("summary").innerHTML;
+  assert(summaryHtml.includes("netChart"), "Netto-Chart vorhanden");
+  assert(summaryHtml.includes("width:100.0000%"), "Größter Netto-Balken = 100 %");
+  assert(summaryHtml.includes("30"), "Netto-Summe Seed 30 Std.");
+  assert(elById("daySummary").innerHTML.length > 0, "Tages-Summen vorhanden");
 
   // --- Screenshot-Import mit Bild-Abgleich ---
   elById("impKind").value = "ist";

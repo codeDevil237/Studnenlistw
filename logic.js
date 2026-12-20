@@ -38,6 +38,25 @@
     return {startMin:start-base,endMin:end-base,
       continuesBefore:iv.start<base,continuesAfter:iv.end>base+1440};
   }
+  // Exakte Geometrie einer 24-Stunden-Tagesleiste. Keine Mindestbreite:
+  // left = Startminute/1440, width = Segmentdauer/1440 (jeweils in Prozent).
+  function dayTimelineGeometry(startMin,endMin){
+    const start=Math.max(0,Math.min(1440,startMin));
+    const end=Math.max(start,Math.min(1440,endMin));
+    return {startMin:start,endMin:end,durationMin:end-start,
+      leftPct:start/1440*100,widthPct:(end-start)/1440*100};
+  }
+  function entryDayGeometry(entry,date){
+    const seg=daySegment(entry,date);
+    return seg ? {...seg,...dayTimelineGeometry(seg.startMin,seg.endMin)} : null;
+  }
+  // Absolutes Intervall auf einen Kalendertag zuschneiden (Kollisionsleiste).
+  function intervalDayGeometry(iv,date){
+    const base=parseDate(date)/60000;
+    const start=Math.max(iv.start,base), end=Math.min(iv.end,base+1440);
+    if (end<=start) return null;
+    return dayTimelineGeometry(start-base,end-base);
+  }
   function shiftType(entry){
     const start=minutes(entry.start);
     if (start>=240 && start<660) return "frueh";
@@ -213,6 +232,48 @@
     return 0;
   }
   function netMinutes(durationMin){ return durationMin - breakDeduction(durationMin); }
+  // Statistik aus exakten Minuten (keine gerundeten Zwischenwerte).
+  // Nachtschichten zählen genau einmal, zugeordnet zum Starttag/-monat.
+  function summarizeEntries(entries){
+    const byPerson={}, byDay={};
+    const totals={grossMin:0,breakMin:0,netMin:0,shifts:0};
+    for (const e of entries){
+      const gross=interval(e).durationMin, pause=breakDeduction(gross), net=gross-pause;
+      const person=byPerson[e.name] ||= {name:e.name,grossMin:0,breakMin:0,netMin:0,shifts:0};
+      person.grossMin+=gross; person.breakMin+=pause; person.netMin+=net; person.shifts++;
+      byDay[e.date]=(byDay[e.date]||0)+net;
+      totals.grossMin+=gross; totals.breakMin+=pause; totals.netMin+=net; totals.shifts++;
+    }
+    return {byPerson,byDay,totals};
+  }
+  // Balken exakt proportional: Breite relativ zum Maximum, Anteil an der Summe.
+  // Keine Mindestbreite, damit kleine Werte nicht größer wirken als sie sind.
+  function proportionalBar(value,max,total){
+    return {widthPct:max>0 ? value/max*100 : 0,
+            sharePct:total>0 ? value/total*100 : 0};
+  }
+  // Vereinigung absoluter Intervalle [start,end] in Minuten, ohne Doppelzählung.
+  function unionMinutes(intervals){
+    const sorted=intervals.filter(iv=>iv[1]>iv[0]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    let total=0, cur=null;
+    for (const iv of sorted){
+      if (!cur) cur=[...iv];
+      else if (iv[0]<=cur[1]) cur[1]=Math.max(cur[1],iv[1]);
+      else { total+=cur[1]-cur[0]; cur=[...iv]; }
+    }
+    if (cur) total+=cur[1]-cur[0];
+    return total;
+  }
+  // Offene Planzeit ohne Doppelzählung, auch wenn Plan-Schichten überlappen:
+  // Vereinigung aller Plan-Intervalle minus Ist-Abdeckung.
+  function planOpenMinutes(planEntries, istEntries){
+    const gaps=[];
+    for (const pe of planEntries){
+      const base=parseDate(pe.date)/60000;
+      for (const g of planGaps(pe,istEntries)) gaps.push([base+g[0],base+g[1]]);
+    }
+    return unionMinutes(gaps);
+  }
   // Namen tolerant vergleichen: Groß-/Kleinschreibung und Leerzeichen
   // egal. Ähnliche, aber andere Schreibweisen werden NICHT geraten.
   function normName(s){ return String(s||"").trim().replace(/\s+/g," ").toLowerCase(); }
@@ -282,6 +343,6 @@
     }
     return missing.sort((a,b)=>(a.date+a.start+normName(a.name)).localeCompare(b.date+b.start+normName(b.name)));
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,normName,classifyImport,importMissingEntries};
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,proportionalBar,unionMinutes,planOpenMinutes,normName,classifyImport,importMissingEntries};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

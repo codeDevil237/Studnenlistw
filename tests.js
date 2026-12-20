@@ -232,3 +232,83 @@ for (const key of ["impGroupCorrected","impOld","impNew","imgModeSplit","imgMode
                    "imgModeBig","imgChecked","imgProgress","imgUncheckedWarn"])
   for (const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key], lang.code+" "+key);
 console.log("Sprach-Tests bestanden ✔ ("+deKeys.length+" Schlüssel × 7 Sprachen)");
+
+// 1.6.1: exakte 24-Stunden-Geometrie (left/width in Prozent, keine Mindestbreite)
+const geoEq=(geo,left,width,label)=>{
+  assert(geo, label+" fehlt");
+  assert(Math.abs(geo.leftPct-left)<1e-9, label+" left "+geo.leftPct+" != "+left);
+  assert(Math.abs(geo.widthPct-width)<1e-9, label+" width "+geo.widthPct+" != "+width);
+};
+// 21:00–09:00: Starttag 21–24 = 3 Std. = 12,5 %, Folgetag 00–09 = 9 Std. = 37,5 %
+const night2109=e(1,"A","2026-12-03","21:00","09:00");
+geoEq(L.entryDayGeometry(night2109,"2026-12-03"),87.5,12.5,"21–09 Starttag");
+geoEq(L.entryDayGeometry(night2109,"2026-12-04"),0,37.5,"21–09 Folgetag");
+assert.strictEqual(
+  L.entryDayGeometry(night2109,"2026-12-03").widthPct+
+  L.entryDayGeometry(night2109,"2026-12-04").widthPct,50);
+// 19:30–06:00
+const night1930=e(1,"A","2026-12-03","19:30","06:00");
+geoEq(L.entryDayGeometry(night1930,"2026-12-03"),81.25,18.75,"19:30–06 Starttag");
+geoEq(L.entryDayGeometry(night1930,"2026-12-04"),0,25,"19:30–06 Folgetag");
+// Tagesschichten
+geoEq(L.entryDayGeometry(e(1,"A","2026-12-05","02:30","08:00"),"2026-12-05"),
+  150/1440*100,330/1440*100,"02:30–08:00"); // 10,4167 % / 22,9167 %
+geoEq(L.entryDayGeometry(e(1,"A","2026-12-05","08:00","13:30"),"2026-12-05"),
+  480/1440*100,330/1440*100,"08:00–13:30"); // 33,3333 % / 22,9167 %
+// 12 Stunden am selben Tag = exakt 50 % der Leiste
+geoEq(L.entryDayGeometry(e(1,"A","2026-12-05","06:00","18:00"),"2026-12-05"),25,50,"12 Std.");
+// Sehr kurze Schicht wird nicht künstlich verbreitert (10 Min. = 0,6944 %)
+geoEq(L.dayTimelineGeometry(600,610),600/1440*100,10/1440*100,"10 Min. ohne Mindestbreite");
+// Kollisions-Intervall auf Kalendertage zugeschnitten (21:00–09:00 Überschneidung)
+const ovGeo=L.overlapInfo(e(1,"A","2026-12-03","21:00","09:00"),
+                          e(2,"B","2026-12-03","20:00","10:00"));
+geoEq(L.intervalDayGeometry(ovGeo,"2026-12-03"),87.5,12.5,"Kollision Starttag");
+geoEq(L.intervalDayGeometry(ovGeo,"2026-12-04"),0,37.5,"Kollision Folgetag");
+assert.strictEqual(L.intervalDayGeometry(ovGeo,"2026-12-05"),null);
+console.log("24-Stunden-Geometrie-Tests bestanden ✔");
+
+// 1.6.1: Statistiken/Charts mit nachgerechneten Beispielen
+const stats161=L.summarizeEntries([
+  e(1,"Alex","2026-12-03","21:00","09:00"),   // 720 brutto, 45 Pause, 675 netto
+  e(2,"Alex","2026-12-04","07:00","15:30"),   // 510 brutto, 30 Pause, 480 netto
+  e(3,"Sam","2026-12-04","02:30","08:00"),    // 330 brutto, 0 Pause, 330 netto
+  e(4,"Sam","2026-12-04","08:00","13:30")     // 330 brutto, 0 Pause, 330 netto
+]);
+assert.deepStrictEqual(
+  [stats161.byPerson.Alex.grossMin,stats161.byPerson.Alex.breakMin,stats161.byPerson.Alex.netMin,stats161.byPerson.Alex.shifts],
+  [1230,75,1155,2]);
+assert.deepStrictEqual(
+  [stats161.byPerson.Sam.grossMin,stats161.byPerson.Sam.breakMin,stats161.byPerson.Sam.netMin,stats161.byPerson.Sam.shifts],
+  [660,0,660,2]);
+assert.deepStrictEqual(
+  [stats161.totals.grossMin,stats161.totals.breakMin,stats161.totals.netMin,stats161.totals.shifts],
+  [1890,75,1815,4]);
+assert.strictEqual(stats161.totals.grossMin-stats161.totals.breakMin,stats161.totals.netMin);
+// Nachtschicht zählt genau einmal am Starttag, nicht zusätzlich am Folgetag
+assert.strictEqual(stats161.byDay["2026-12-03"],675);
+assert.strictEqual(stats161.byDay["2026-12-04"],1140);
+assert.strictEqual(Object.values(stats161.byDay).reduce((a,b)=>a+b,0),stats161.totals.netMin);
+// Balken exakt proportional zum Maximum, Anteil an der Gesamtsumme, keine Mindestbreite
+const barAlex=L.proportionalBar(1155,1155,1815);
+const barSam=L.proportionalBar(660,1155,1815);
+assert(Math.abs(barAlex.widthPct-100)<1e-9 && Math.abs(barAlex.sharePct-1155/1815*100)<1e-9);
+assert(Math.abs(barSam.widthPct-660/1155*100)<1e-9);   // 57,142857 %
+assert(Math.abs(barSam.sharePct-660/1815*100)<1e-9);   // 36,363636 %
+assert(Math.abs(barAlex.sharePct+barSam.sharePct-100)<1e-9);
+assert.deepStrictEqual(L.proportionalBar(0,0,0),{widthPct:0,sharePct:0});
+assert(Math.abs(L.proportionalBar(1,1000,1000).widthPct-0.1)<1e-9); // nicht künstlich verbreitert
+// Offene Planzeit ohne Doppelzählung bei überlappenden Plan-Schichten
+assert.strictEqual(L.planOpenMinutes([
+  e(1,"Plan A","2026-12-03","07:00","15:00"),
+  e(2,"Plan B","2026-12-03","10:00","18:00")
+],[e(3,"Alex","2026-12-03","07:00","12:00")]),360); // offen 12:00–18:00, einmal
+assert.strictEqual(L.unionMinutes([[0,60],[30,90],[120,150],[150,180]]),150);
+// Plan-Ist über Mitternacht: Plan 21–09, Ist 21–03 und 06–09 -> offen 03–06
+assert.strictEqual(L.planOpenMinutes(
+  [e(1,"Plan","2026-12-03","21:00","09:00")],
+  [e(2,"Alex","2026-12-03","21:00","03:00"),e(3,"Sam","2026-12-04","06:00","09:00")]),180);
+// Unterbesetzung mit Nachtschicht-Fortsetzung am Folgetag
+assert.deepStrictEqual(
+  L.understaffed([e(1,"Alex","2026-12-03","22:00","06:00")],"2026-12-04",0,480,1),
+  [[360,480,0]]);
+console.log("Statistik-/Chart-Tests bestanden ✔");
