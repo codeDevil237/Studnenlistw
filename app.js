@@ -11,8 +11,9 @@ let entries = [];
 let customColors = JSON.parse(localStorage.getItem("stundenliste_colors")||"{}");       // geladener Bereich inkl. Puffer für Kollisionen
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.4.0";
 const CHANGELOG = [
+  ["1.4.0","Kompakte Tages-Timeline: Jeder Tag als schlanke Zeile mit farbigen Schichtbalken von 00 bis 24 Uhr. Antippen zeigt Details; Kollisionen bleiben rot markiert und exakt erklärt."],
   ["1.3.0","Kollisionen zeigen jetzt exakt, wer sich wann und wie lange überschneidet – mit Zeitstrahl. Tages- und Schichtkarten sind übersichtlicher."],
   ["1.2.0","Re-Upload: Identisches wird still übersprungen, nur Abweichungen werden nachgefragt. Metall-Look mit SecuriTeam-Logo, Einzel-Eintrag aufklappbar."],
   ["1.1.0","Personenfarben wählbar, Import aus Text und Screenshots, Chef-Wochenplan nur in der Master-Analyse."],
@@ -159,28 +160,44 @@ function conflictCard(pair, opts={}){
     ${opts.focus!==false && focusIds ? `<button type="button" class="conflictJump" data-focus-ids="${esc(focusIds)}">👇 Zu den Einträgen springen</button>` : ""}
   </article>`;
 }
+const conflictPairByKey = new Map();
+function conflictKey(pair){ return [pair.a.id,pair.b.id,pair.start].join("|"); }
+function registerConflict(pair){ const key=conflictKey(pair); conflictPairByKey.set(key,pair); return key; }
 function conflictMini(pair,currentId){
   const other=pair.a.id===currentId ? pair.b : pair.a;
-  return `<button type="button" class="entryConflict" data-focus-ids="${esc([pair.a.id,pair.b.id].filter(Boolean).join(","))}">
+  return `<button type="button" class="entryConflict" data-open-conflict="${esc(registerConflict(pair))}">
     <span>🔴 <strong>${pair.startTime}–${pair.endTime} Uhr</strong> (${durationLabel(pair.durationMin)}) mit <strong>${esc(other.name)}</strong> · ${shiftLabel(other)}</span>
+    <span aria-hidden="true">›</span></button>`;
+}
+function conflictCompact(pair){
+  return `<button type="button" class="conflictCompact" data-open-conflict="${esc(registerConflict(pair))}">
+    <span class="conflictCompactIcon" aria-hidden="true">⚠️</span>
+    <span class="conflictCompactMain"><strong>${esc(fmtShortDay(pair.startDate))} · ${pair.startTime}–${pair.endTime} Uhr</strong>
+    <small>${esc(pair.a.name)} × ${esc(pair.b.name)} · ${durationLabel(pair.durationMin)} doppelt belegt</small></span>
     <span aria-hidden="true">›</span></button>`;
 }
 function focusEntries(ids){
   const list=String(ids||"").split(",").filter(Boolean);
   if (!list.length) return;
-  const find=id=>document.getElementById("entry-"+id);
-  if (!list.some(id=>find(id))){
+  const findAll=id=>[...document.querySelectorAll(`[data-entry-segment="${CSS.escape(String(id))}"]`)];
+  if (!list.some(id=>findAll(id).length)){
     $("search").value=""; $("personFilter").value=""; render();
   }
-  const els=list.map(find).filter(Boolean);
+  const els=list.flatMap(findAll);
   if (!els.length) return;
   els[0].scrollIntoView({behavior:"smooth",block:"center"});
   els.forEach(el=>{ el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); });
   setTimeout(()=>els.forEach(el=>el.classList.remove("flash")),2600);
 }
 document.addEventListener("click",ev=>{
+  const open=ev.target.closest && ev.target.closest("[data-open-conflict]");
+  if (open){
+    const pair=conflictPairByKey.get(open.dataset.openConflict);
+    if (pair) showInfoModal(`<h2>⚠️ Kollision genau erklärt</h2>${conflictCard(pair)}<button type="button" class="primary modalOk" data-close-info>Verstanden</button>`);
+    return;
+  }
   const btn=ev.target.closest && ev.target.closest("[data-focus-ids]");
-  if (btn) focusEntries(btn.dataset.focusIds);
+  if (btn){ closeInfoModal(); focusEntries(btn.dataset.focusIds); }
 });
 
 function render(){
@@ -222,50 +239,68 @@ function render(){
   $("conflicts").hidden = !istPairs.length;
   if (istPairs.length) $("conflicts").innerHTML =
     `<div class="conflictsTitle"><strong>⚠️ ${istPairs.length} ${istPairs.length===1?"Kollision":"Kollisionen"} in diesem Monat</strong>
-     <span>Rot markiert ist genau die Zeit, in der sich zwei Schichten überschneiden. Antippen springt zu den Einträgen.</span></div>` +
-    istPairs.map(pair=>conflictCard(pair)).join("");
+     <span>Rot markiert ist genau die doppelt belegte Zeit. Antippen zeigt die genaue Erklärung.</span></div>` +
+    istPairs.map(pair=>conflictCompact(pair)).join("");
 
   const q = $("search").value.trim().toLowerCase();
-  const shown = monthAll.filter(e => (!pf.value || e.name===pf.value) && (!q || (e.name+" "+e.note).toLowerCase().includes(q)))
-                   .sort((a,b)=> (a.date+a.start).localeCompare(b.date+b.start));
-  let html = "", lastDay = "";
-  const shownByDay = {};
-  for (const e of shown) (shownByDay[e.date] = shownByDay[e.date] || []).push(e);
-  for (const e of shown){
-    if (e.date !== lastDay){
-      const dayEntries=shownByDay[e.date];
-      const dayNet=dayEntries.reduce((sum,x)=>sum+L.netMinutes(L.interval(x).durationMin),0);
-      const dayConflicts=dayEntries.filter(x=>pairsByEntry.has(x.id)).length;
-      html += `<div class="dayHead"><h3 class="day">${esc(fmtDay(e.date))}</h3>
-        <span class="dayMeta">${dayEntries.length} ${dayEntries.length===1?"Schicht":"Schichten"} · ${L.hours(dayNet)} Std. netto${dayConflicts?` · <strong class="dayConflict">⚠️ ${dayConflicts} mit Kollision</strong>`:""}</span></div>`;
-      lastDay = e.date;
+  const filtered = entries.filter(e => (e.kind||"ist")==="ist" &&
+    (!pf.value || e.name===pf.value) && (!q || (e.name+" "+e.note).toLowerCase().includes(q)));
+  const [yy,mm] = month.split("-").map(Number);
+  const daysInMonth = new Date(yy,mm,0).getDate();
+  const allDates = Array.from({length:daysInMonth},(_,i)=>month+"-"+String(i+1).padStart(2,"0"));
+  const segmentDates = new Set();
+  for (const date of allDates)
+    if (filtered.some(e=>L.daySegment(e,date))) segmentDates.add(date);
+  const datesToShow = (!q && !pf.value) ? allDates : allDates.filter(d=>segmentDates.has(d));
+  const typeIcon = {frueh:"🌅",spaet:"🌇",nacht:"🌙"};
+  const typeName = {frueh:"Frühschicht",spaet:"Spätschicht",nacht:"Nachtschicht"};
+  let html = `<div class="timelineHead" aria-hidden="true"><span class="timelineDateSpacer"></span>
+    <span class="timelineScale"><i style="left:0">00</i><i style="left:25%">06</i><i style="left:50%">12</i><i style="left:75%">18</i><i style="left:100%">24</i></span></div>`;
+  for (const date of datesToShow){
+    const segments = filtered.map(e=>({e,seg:L.daySegment(e,date)})).filter(x=>x.seg)
+      .sort((a,b)=>a.seg.startMin-b.seg.startMin || a.e.name.localeCompare(b.e.name,"de"));
+    const starting = segments.filter(x=>x.e.date===date);
+    const dayNet = starting.reduce((sum,x)=>sum+L.netMinutes(L.interval(x.e).durationMin),0);
+    const dayPairs = istPairs.filter(pair=>pair.startDate<=date && pair.endDate>=date &&
+      segments.some(x=>x.e.id===pair.a.id || x.e.id===pair.b.id));
+    const dObj = new Date(date+"T12:00:00");
+    const dayLabel = dObj.toLocaleDateString("de-DE",{day:"numeric",month:"short"});
+    const weekday = dObj.toLocaleDateString("de-DE",{weekday:"short"});
+    // Überlappende Schichten bekommen eigene Zeilen (Lanes), freie Schichten teilen sich eine Zeile.
+    const lanes=[];
+    for (const item of segments){
+      let lane=lanes.findIndex(l=>l.every(x=>x.seg.endMin<=item.seg.startMin));
+      if (lane<0){ lanes.push([]); lane=lanes.length-1; }
+      lanes[lane].push(item);
     }
-    const iv = L.interval(e);
-    const badges = [
-      iv.durationMin > 960 ? `<span class="badge red">über 16 Std.</span>` : iv.durationMin > 720 ? `<span class="badge yellow">über 12 Std.</span>` : "",
-      (e.kind==="plan" ? `<span class="badge plan">PLAN</span>` : "") + (e.demo ? `<span class="badge demo">Demo</span>` : "")
-    ].join(" ");
-    const created = e.createdAt ? new Date(e.createdAt).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
-    const edited = e.updatedAt && e.createdAt && e.updatedAt !== e.createdAt ? " · bearbeitet" : "";
-    const myPairs = pairsByEntry.get(e.id) || [];
-    html += `<article class="entry ${myPairs.length?"conflict":""}" id="entry-${esc(e.id)}" style="--person:${L.colorFor(e.name,customColors)}">
-      <div class="entryMain">
-        <div class="entryHead"><span class="dot entryDot" style="background:${L.colorFor(e.name,customColors)}"></span>
-          <strong class="entryName">${esc(e.name)}</strong>${badges}${noteChip(e)}</div>
-        <div class="entryTime">${e.start}<span aria-hidden="true">–</span>${e.end}${iv.overnight?' <span class="overnight">+1 Tag</span>':""}</div>
-        <div class="metricGrid" aria-label="Stunden">
-          <span><small>Brutto</small><strong>${L.hours(iv.durationMin)} Std.</strong></span>
-          <span><small>Pause</small><strong>${L.breakDeduction(iv.durationMin)?"−"+L.breakDeduction(iv.durationMin)+" Min.":"–"}</strong></span>
-          <span class="metricNet"><small>Netto</small><strong>${L.hours(L.netMinutes(iv.durationMin))} Std.</strong></span>
-        </div>
-        ${iv.durationMin>540?`<div class="meta">Pause darf z. B. 15 + 30 Min. aufgeteilt werden.</div>`:""}
-        ${myPairs.length?`<div class="entryConflicts"><strong>⚠️ Überschneidung${myPairs.length>1?"en":""}:</strong>${myPairs.map(pair=>conflictMini(pair,e.id)).join("")}</div>`:""}
-        <div class="meta">eingetragen ${esc(created)}${edited}</div>
+    const laneHTML = lanes.map(lane=>`<div class="dayLane">${lane.map(({e,seg})=>{
+      const left=(seg.startMin/1440*100).toFixed(2), width=((seg.endMin-seg.startMin)/1440*100).toFixed(2);
+      const myPairs=pairsByEntry.get(e.id)||[];
+      const base=L.parseDate(date)/60000;
+      const overlaps=myPairs.map(pair=>{
+        const a=Math.max(pair.start,base+seg.startMin), b=Math.min(pair.end,base+seg.endMin);
+        if (b<=a) return "";
+        return `<span class="barOverlap" style="left:${((a-base)/1440*100).toFixed(2)}%;width:${((b-a)/1440*100).toFixed(2)}%"></span>`;
+      }).join("");
+      const cont=(seg.continuesBefore?"↪ ":"")+(seg.continuesAfter?" ↦":"");
+      const label=`${typeIcon[L.shiftType(e)]} ${e.name} ${e.start}–${e.end}${cont}`;
+      return `<button type="button" class="shiftBar ${myPairs.length?"hasConflict":""}" data-entry-segment="${esc(e.id)}"
+        data-entry-detail="${esc(e.id)}" title="${esc(label)}${e.note?" · "+esc(e.note):""}"
+        aria-label="${esc(fmtDay(date))}: ${esc(label)}, ${typeName[L.shiftType(e)]}${myPairs.length?", mit Kollision":""}. Details anzeigen"
+        style="left:${left}%;width:${width}%;--person:${L.colorFor(e.name,customColors)}">
+        <span class="shiftBarLabel">${esc(label)}${myPairs.length?' <span class="barWarn">⚠️</span>':""}</span>${overlaps}</button>`;
+    }).join("")}</div>`).join("");
+    html += `<section class="dayTimeline ${dayPairs.length?"hasConflict":""} ${segments.length?"":"isEmpty"}" data-day="${date}">
+      <div class="dayTimelineHead">
+        <div class="dayDate"><strong>${esc(dayLabel)}</strong><small>${esc(weekday)}</small></div>
+        <div class="dayTimelineMeta">${segments.length?`${starting.length} ${starting.length===1?"Schicht":"Schichten"} · ${L.hours(dayNet)} Std. netto`:"— frei —"}
+          ${dayPairs.length?`<button type="button" class="dayConflictBtn" data-open-conflict="${esc(registerConflict(dayPairs[0]))}">⚠️ ${dayPairs.length===1?"Kollision":dayPairs.length+" Kollisionen"}</button>`:""}</div>
       </div>
-      <div class="actions"><button data-edit="${e.id}">✏️ Ändern</button><button data-del="${e.id}">🗑️ Löschen</button></div>
-    </article>`;
+      ${segments.length?`<div class="dayLanes">${laneHTML}</div>`:`<div class="dayEmptyTrack" aria-hidden="true"></div>`}
+    </section>`;
   }
-  $("list").innerHTML = html || `<p class="empty">Noch keine Einträge in diesem Monat.</p>`;
+  $("list").innerHTML = datesToShow.length ? html : `<p class="empty">Keine Einträge gefunden.</p>`;
+
 
   // Zusammenfassung (ungefiltert)
   const byPerson = {}, byDay = {};
@@ -340,6 +375,8 @@ $("entryForm").addEventListener("submit", async ev => {
 });
 $("cancelEdit").onclick = resetForm;
 $("list").addEventListener("click", async ev => {
+  const detailBtn = ev.target.closest && ev.target.closest("[data-entry-detail]");
+  if (detailBtn){ showEntryDetail(detailBtn.dataset.entryDetail); return; }
   const edit = ev.target.dataset.edit, del = ev.target.dataset.del;
   if (edit){
     const e = entries.find(x=>x.id===edit); if(!e) return;
@@ -592,6 +629,40 @@ function showInfoModal(html){
   ov.onclick=ev=>{ if (ev.target===ov || ev.target.closest("[data-close-info]")) closeInfoModal(); };
 }
 function closeInfoModal(){ const ov=$("infoModal"); if (ov) ov.hidden=true; }
+function showEntryDetail(id){
+  const e=entries.find(x=>x.id===id); if(!e) return;
+  const iv=L.interval(e);
+  const typeIcon={frueh:"🌅 Frühschicht",spaet:"🌇 Spätschicht",nacht:"🌙 Nachtschicht"};
+  const pairs=L.conflictsDetailedFor(e,entries.filter(x=>(x.kind||"ist")===(e.kind||"ist")));
+  const created=e.createdAt?new Date(e.createdAt).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+  const edited=e.updatedAt&&e.createdAt&&e.updatedAt!==e.createdAt?" · bearbeitet":"";
+  showInfoModal(`<div class="entryDetailHead"><span class="dot entryDot" style="background:${L.colorFor(e.name,customColors)}"></span>
+      <div><h2>${esc(e.name)}</h2><p class="hint">${esc(fmtDay(e.date))} · ${typeIcon[L.shiftType(e)]}</p></div></div>
+    <div class="entryTime">${e.start}<span aria-hidden="true">–</span>${e.end}${iv.overnight?' <span class="overnight">+1 Tag</span>':""}</div>
+    ${e.note?`<p>${noteChip(e)}</p>`:""}
+    <div class="metricGrid" aria-label="Stunden">
+      <span><small>Brutto</small><strong>${L.hours(iv.durationMin)} Std.</strong></span>
+      <span><small>Pause</small><strong>${L.breakDeduction(iv.durationMin)?"−"+L.breakDeduction(iv.durationMin)+" Min.":"–"}</strong></span>
+      <span class="metricNet"><small>Netto</small><strong>${L.hours(L.netMinutes(iv.durationMin))} Std.</strong></span>
+    </div>
+    ${iv.durationMin>540?`<p class="meta">Pause darf z. B. 15 + 30 Min. aufgeteilt werden.</p>`:""}
+    ${pairs.length?`<div class="entryConflicts"><strong>⚠️ Überschneidung${pairs.length>1?"en":""}:</strong>${pairs.map(pair=>conflictMini(pair,e.id)).join("")}</div>`:""}
+    <p class="meta">eingetragen ${esc(created)}${edited}</p>
+    <div class="row wrap">
+      <button type="button" class="primary" id="detailEditBtn">✏️ Ändern</button>
+      <button type="button" id="detailDeleteBtn">🗑️ Löschen</button>
+    </div>`);
+  $("detailEditBtn").onclick=()=>{
+    closeInfoModal(); editingId=e.id;
+    $("fName").value=e.name; $("fDate").value=e.date; $("fStart").value=e.start; $("fEnd").value=e.end; $("fNote").value=e.note;
+    $("formTitle").textContent="Schicht ändern"; $("submitBtn").textContent="Änderung speichern"; $("cancelEdit").hidden=false;
+    setManualOpen(true,true);
+  };
+  $("detailDeleteBtn").onclick=async()=>{
+    if (!confirm("Eintrag wirklich löschen?")) return;
+    try{ await removeEntry(e.id); closeInfoModal(); await load(); }catch(err){ alert(err.message); }
+  };
+}
 function showCollisionHelp(){
   showInfoModal(`<h2>⚠️ Kollisionen verstehen</h2>
     <p>Eine Kollision heißt: Zwei Schichten überschneiden sich. Die App zeigt jetzt genau, <strong>wer</strong> betroffen ist, <strong>wann</strong> die Überschneidung beginnt und endet und <strong>wie lange</strong> sie dauert.</p>
@@ -599,6 +670,8 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>🔴 Das rote Stück im Zeitstrahl ist die doppelt belegte Zeit.</li>
       <li>👇 „Zu den Einträgen springen“ bringt dich direkt zu den beiden Schichten.</li>
+      <li>🗓️ In der Tages-Timeline ist jede Schicht ein farbiger Balken von 00 bis 24 Uhr. Antippen zeigt alle Details.</li>
+      <li>🌅 Früh, 🌇 Spät und 🌙 Nacht erkennst du am Symbol im Balken; ↪/↦ heißt: Nachtschicht geht über Mitternacht weiter.</li>
       <li>✅ Ablösung zur gleichen Uhrzeit, z. B. 07:00 Ende und 07:00 Beginn, ist keine Kollision.</li>
       <li>🌙 Nachtschichten über Mitternacht werden mit beiden Daten gezeigt.</li>
     </ul>
@@ -608,9 +681,10 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">✨ Das ist neu</div>
     <h2>Stundenliste ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>⚠️ <strong>Kollisionen exakt sehen:</strong> beide Personen, ihre Schichten, rotes Überschneidungsfenster und Dauer.</li>
-      <li>👇 <strong>Antippen springt</strong> direkt zu den betroffenen Einträgen.</li>
-      <li>🗓️ <strong>Tage und Schichten klarer:</strong> große Zeiten, Bereich als Chip, Brutto/Pause/Netto auf einen Blick.</li>
+      <li>🗓️ <strong>Kompakte Tages-Timeline:</strong> Jeder Tag ist eine schlanke Zeile. Farbige Balken zeigen von 00 bis 24 Uhr, wer wann arbeitet.</li>
+      <li>🌅🌇🌙 <strong>Früh, Spät, Nacht</strong> erkennst du am Symbol; Nachtschichten laufen sichtbar in den Folgetag weiter.</li>
+      <li>👆 <strong>Balken antippen</strong> zeigt Details mit Brutto, Pause, Netto, Bereich, Ändern und Löschen.</li>
+      <li>⚠️ <strong>Kollisionen bleiben rot markiert</strong> und lassen sich weiterhin exakt erklären.</li>
     </ul>
     ${exampleConflictCard()}
     <div class="row wrap">
@@ -657,4 +731,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=22").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=23").catch(()=>{});

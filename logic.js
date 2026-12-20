@@ -29,6 +29,21 @@
       startDate:from.date,startTime:from.time,endDate:to.date,endTime:to.time,
       samePerson:String(a.name||"").trim().toLowerCase()===String(b.name||"").trim().toLowerCase()};
   }
+  // Sichtbares Stück einer Schicht an einem Kalendertag (Minuten 0–1440).
+  // Nachtschichten werden am Starttag bis 24:00 und am Folgetag ab 00:00 gezeigt.
+  function daySegment(entry, date){
+    const iv=interval(entry), base=parseDate(date)/60000;
+    const start=Math.max(iv.start,base), end=Math.min(iv.end,base+1440);
+    if (end<=start) return null;
+    return {startMin:start-base,endMin:end-base,
+      continuesBefore:iv.start<base,continuesAfter:iv.end>base+1440};
+  }
+  function shiftType(entry){
+    const start=minutes(entry.start);
+    if (start>=240 && start<660) return "frueh";
+    if (start>=660 && start<1080) return "spaet";
+    return "nacht";
+  }
   function conflictPairs(entries){
     const pairs=[];
     for (let i=0;i<entries.length;i++) for (let j=i+1;j<entries.length;j++){
@@ -175,6 +190,6 @@
       return {...c, dup, sameDay: !!old && !dup, replaceId: (!dup&&old)?old.id:null, oldStart: old?old.start:null, oldEnd: old?old.end:null};
     });
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,shiftType,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

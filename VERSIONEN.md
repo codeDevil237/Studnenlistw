@@ -6,6 +6,20 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.4.0 — 2026-12-20 (Prüf-Link ?v=23)
+Kompakte Tages-Timeline als Hauptübersicht: Jeder Tag des Monats ist
+eine schlanke Zeile mit Datum, darunter eine 00–24-Uhr-Achse mit
+farbigen Schichtbalken je Person. Früh/Spät/Nacht sind mit
+🌅/🌇/🌙 erkennbar, Nachtschichten laufen mit ↪/↦ sichtbar über
+Mitternacht in den Folgetag. Überlappende Schichten bekommen eigene
+Zeilen; das doppelt belegte Stück bleibt rot gestreift, der Tag trägt
+eine ⚠️-Markierung. Antippen eines Balkens zeigt Details
+(Brutto/Pause/Netto, Bereich/Notiz, Ändern/Löschen), Antippen einer
+Kollision weiterhin die exakte Erklärung aus 1.3.0. Konfliktliste oben
+kompakter. Einmaliger „Das ist neu“-Hinweis zur Tagesansicht.
+Import-Block, Re-Upload-Regel, Chef-Plan nur in der Master-Analyse
+und Pausenabzug unverändert.
+
 ## 1.3.0 — 2026-12-20 (Prüf-Link ?v=22)
 Kollisionen werden als genaue Überschneidungspaare gezeigt: Datum,
 beide Personen und Schichtzeiten, Bereich/Notiz, exaktes

@@ -110,3 +110,14 @@ const detailed=L.conflictsDetailedFor(e("x","Alex","2026-12-03","12:00","18:00")
   [e("x","Alex","2026-12-03","12:00","18:00"),e("y","Sam","2026-12-03","17:30","19:00")]);
 assert.strictEqual(detailed.length,1); assert.strictEqual(detailed[0].startTime,"17:30");
 console.log("Kollisionsfenster-Tests bestanden ✔");
+
+// Kompakte Tages-Timeline: Nachtschicht wird an beiden Tagen korrekt gezeigt
+const segStart=L.daySegment(night,"2026-12-03");
+const segNext=L.daySegment(night,"2026-12-04");
+assert.deepStrictEqual([segStart.startMin,segStart.endMin,segStart.continuesBefore,segStart.continuesAfter],[1320,1440,false,true]);
+assert.deepStrictEqual([segNext.startMin,segNext.endMin,segNext.continuesBefore,segNext.continuesAfter],[0,360,true,false]);
+assert.strictEqual(L.daySegment(night,"2026-12-05"),null);
+assert.strictEqual(L.shiftType(e(1,"A","2026-12-03","06:00","14:00")),"frueh");
+assert.strictEqual(L.shiftType(e(1,"A","2026-12-03","14:00","22:00")),"spaet");
+assert.strictEqual(L.shiftType(e(1,"A","2026-12-03","22:00","06:00")),"nacht");
+console.log("Tages-Timeline-Tests bestanden ✔");
