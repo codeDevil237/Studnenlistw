@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stundenliste</title>
-<link rel="stylesheet" href="styles.css?v=25">
+<link rel="stylesheet" href="styles.css?v=26">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -14,43 +14,44 @@
 </head>
 <body>
 <header class="hero">
+  <button id="langBtn" type="button" class="langBtn" aria-haspopup="dialog">🌐 DE</button>
   <div class="brandPlate"><img class="brandLogo" src="https://securiteam-sicherheit.de/wp-content/uploads/2021/06/SecuriTeam_Logo_quer-1024x249.png" alt="SecuriTeam Sicherheitsdienst" onerror="this.parentElement.classList.add('logoFallback');this.remove()"><span class="brandFallback">SecuriTeam</span></div>
-  <h1>🕐 Stundenliste</h1>
+  <h1>🕐 <span data-i18n="appTitle">Stundenliste</span></h1>
   <p class="companyLine">SecuriTeam-Sicherheitsdienst GmbH · Im Michelsfeld 6, 53227 Bonn</p>
-  <p class="hint">Link nur in der Gruppe teilen. Wer den Link und den Gruppen-Code hat, kann eintragen und ändern.</p>
-  <p class="versionPill">🏷️ Version 1.5.0</p>
+  <p class="hint" data-i18n="shareHint">Link nur in der Gruppe teilen. Wer den Link und den Gruppen-Code hat, kann eintragen und ändern.</p>
+  <p class="versionPill">🏷️ <span data-i18n="version">Version</span> 1.6.0</p>
   <p id="modeBanner" class="banner" hidden></p>
 </header>
 
 <section id="codeBox" class="card" hidden>
-  <h2>Gruppen-Code</h2>
-  <p>Einmal eingeben, wird auf diesem Gerät gemerkt.</p>
-  <div class="row"><input id="groupCode" type="password" autocomplete="off" placeholder="Gruppen-Code">
-  <button id="saveCode" class="primary">Öffnen</button></div>
+  <h2 data-i18n="groupCode">Gruppen-Code</h2>
+  <p data-i18n="groupCodeHint">Einmal eingeben, wird auf diesem Gerät gemerkt.</p>
+  <div class="row"><input id="groupCode" type="password" autocomplete="off" placeholder="Gruppen-Code" data-i18n-placeholder="groupCode">
+  <button id="saveCode" class="primary" data-i18n="open">Öffnen</button></div>
 </section>
 
 <main id="app" hidden>
   <section class="card importCard">
-    <h2>⚡ Schnell: Stunden reinkopieren</h2>
-    <p class="hint">Der einfachste Weg: Text aus WhatsApp hier einfügen oder Screenshot hochladen, Vorschau prüfen, übernehmen – fertig. Das Bild bleibt auf deinem Gerät.</p>
-    <label>Was importierst du?
+    <h2 data-i18n="importTitle">⚡ Schnell: Stunden reinkopieren</h2>
+    <p class="hint" data-i18n="importHint">Der einfachste Weg: Text aus WhatsApp hier einfügen oder Screenshot hochladen, Vorschau prüfen, übernehmen – fertig. Korrigierten Zettel einfach erneut hochladen: Die App erkennt selbst, was unverändert, korrigiert, neu oder fehlend ist. Das Bild bleibt auf deinem Gerät.</p>
+    <label><span data-i18n="importWhat">Was importierst du?</span>
       <select id="impKind">
-        <option value="ist">Ist-Stunden (gearbeitet)</option>
-        <option value="plan">Chef-Wochenplan (Soll)</option>
+        <option value="ist" data-i18n="kindIst">Ist-Stunden (gearbeitet)</option>
+        <option value="plan" data-i18n="kindPlan">Chef-Wochenplan (Soll)</option>
       </select>
     </label>
     <div class="row">
-      <label>Name (falls nicht im Text) <input id="impName" maxlength="40" placeholder="z. B. Mario"></label>
-      <label>Jahr <input id="impYear" type="number" min="2020" max="2100"></label>
+      <label><span data-i18n="nameIfNotInText">Name (falls nicht im Text)</span> <input id="impName" maxlength="40" placeholder="z. B. Mario"></label>
+      <label><span data-i18n="year">Jahr</span> <input id="impYear" type="number" min="2020" max="2100"></label>
     </div>
-    <label>Text <textarea id="impText" rows="7" placeholder="Mario&#10;Montag 02.11/13.30-15.00&#10;Donnerstag 12.11/13.30-18.00"></textarea></label>
+    <label><span data-i18n="text">Text</span> <textarea id="impText" rows="7" placeholder="Mario&#10;Montag 02.11/13.30-15.00&#10;Donnerstag 12.11/13.30-18.00"></textarea></label>
     <div class="row wrap">
-      <button id="impPreviewBtn" type="button">Vorschau anzeigen</button>
-      <label class="fileBtn">📷 Screenshot auswählen <input id="impImage" type="file" accept="image/*" hidden></label>
+      <button id="impPreviewBtn" type="button" data-i18n="previewShow">Vorschau anzeigen</button>
+      <label class="fileBtn"><span data-i18n="screenshotChoose">📷 Screenshot auswählen</span> <input id="impImage" type="file" accept="image/*" hidden></label>
     </div>
     <p id="impStatus" class="hint"></p>
     <div id="impPreview"></div>
-    <button id="impDoBtn" class="primary" type="button" hidden>Ausgewählte Einträge übernehmen</button>
+    <button id="impDoBtn" class="primary" type="button" hidden data-i18n="importDoDefault">Ausgewählte Einträge übernehmen</button>
   </section>
 
   <section class="card manualCard" id="manualCard">
@@ -60,19 +61,19 @@
     </button>
     <div id="manualBody" class="manualBody" hidden>
     <form id="entryForm">
-      <label>Name <input id="fName" list="nameList" required maxlength="40" placeholder="Dein Name"></label>
+      <label><span data-i18n="name">Name</span> <input id="fName" list="nameList" required maxlength="40" placeholder="Dein Name" data-i18n-placeholder="yourName"></label>
       <datalist id="nameList"></datalist>
-      <label>Datum <input id="fDate" type="date" required></label>
+      <label><span data-i18n="date">Datum</span> <input id="fDate" type="date" required></label>
       <div class="row">
-        <label>Beginn <input id="fStart" type="time" required></label>
-        <label>Ende <input id="fEnd" type="time" required></label>
+        <label><span data-i18n="start">Beginn</span> <input id="fStart" type="time" required></label>
+        <label><span data-i18n="end">Ende</span> <input id="fEnd" type="time" required></label>
       </div>
       <div class="presets" id="presets"></div>
-      <label>Notiz / Bereich (optional) <input id="fNote" maxlength="80" placeholder="z. B. LH, Vertretung …"></label>
+      <label><span data-i18n="noteArea">Notiz / Bereich (optional)</span> <input id="fNote" maxlength="80" placeholder="z. B. LH, Vertretung …" data-i18n-placeholder="notePlaceholder"></label>
       <div id="formWarn" class="warn" hidden></div>
       <div class="row">
         <button class="primary" type="submit" id="submitBtn">Eintragen</button>
-        <button type="button" id="cancelEdit" hidden>Abbrechen</button>
+        <button type="button" id="cancelEdit" hidden data-i18n="cancel">Abbrechen</button>
       </div>
     </form>
     </div>
@@ -80,16 +81,16 @@
 
   <section class="card">
     <div class="row spread">
-      <button id="prevMonth" aria-label="Voriger Monat">◀</button>
+      <button id="prevMonth" aria-label="Voriger Monat" data-i18n-aria="prevMonth">◀</button>
       <h2 id="monthTitle"></h2>
-      <button id="nextMonth" aria-label="Nächster Monat">▶</button>
+      <button id="nextMonth" aria-label="Nächster Monat" data-i18n-aria="nextMonth">▶</button>
     </div>
     <div class="row">
-      <input id="search" type="search" placeholder="Suche Name / Notiz">
+      <input id="search" type="search" placeholder="Suche Name / Notiz" data-i18n-placeholder="searchPlaceholder">
       <select id="personFilter"><option value="">Alle Personen</option></select>
     </div>
-    <div class="listIntro"><p class="hint">🎨 Auf „Farbe“ bei einer Person tippen und neue Farbe aussuchen – gilt dann für alle.</p>
-    <button id="collisionHelpBtn" type="button">⚠️ Kollisionen verstehen</button></div>
+    <div class="listIntro"><p class="hint" data-i18n="colorHint">🎨 Auf „Farbe“ bei einer Person tippen und neue Farbe aussuchen – gilt dann für alle.</p>
+    <button id="collisionHelpBtn" type="button" data-i18n="collisionHelpBtn">⚠️ Kollisionen verstehen</button></div>
     <div id="legend" class="legend"></div>
     <div id="colorPalette"></div>
     <div id="conflicts" class="conflicts" hidden></div>
@@ -98,56 +99,57 @@
 
   <section class="card noprint">
     <div class="row spread">
-      <h2>🔐 Analyse (Master)</h2>
+      <h2 data-i18n="analysisTitle">🔐 Analyse (Master)</h2>
       <button id="adminBtn" type="button">Master-Code eingeben</button>
     </div>
     <div id="adminArea" hidden>
-      <p class="hint">Nur mit Master-Code sichtbar. Offene Zeiten = Zeiten ohne eingetragene Schicht im gewählten Fenster.</p>
+      <p class="hint" data-i18n="masterHint">Nur mit Master-Code sichtbar. Offene Zeiten = Zeiten ohne eingetragene Schicht im gewählten Fenster.</p>
       <div class="row">
-        <label>Fenster von <input id="anaFrom" type="time" value="00:00"></label>
-        <label>bis <input id="anaTo" type="time" value="23:59"></label>
+        <label><span data-i18n="windowFrom">Fenster von</span> <input id="anaFrom" type="time" value="00:00"></label>
+        <label><span data-i18n="windowTo">bis</span> <input id="anaTo" type="time" value="23:59"></label>
       </div>
-      <h3>Chef-Wochenplan</h3>
-      <p class="hint">Finalen Wochenplan vom Chef oben unter „Stunden importieren“ als <strong>Chef-Wochenplan (Soll)</strong> hochladen (Screenshot oder Text). Die Analyse zeigt dann: Kollisionen im Plan, geplante Zeiten ohne Ist-Eintrag und Ist-Stunden ohne Plan.</p>
-      <button id="anaBtn" class="primary" type="button">Analyse anzeigen</button>
-      <h3>Plan-Einträge dieses Monats</h3>
+      <h3 data-i18n="bossPlan">Chef-Wochenplan</h3>
+      <p class="hint" data-i18n-html="bossPlanHint">Finalen Wochenplan vom Chef oben unter „Stunden importieren“ als <strong>Chef-Wochenplan (Soll)</strong> hochladen (Screenshot oder Text). Die Analyse zeigt dann: Kollisionen im Plan, geplante Zeiten ohne Ist-Eintrag und Ist-Stunden ohne Plan.</p>
+      <button id="anaBtn" class="primary" type="button" data-i18n="analysisShow">Analyse anzeigen</button>
+      <h3 data-i18n="planEntriesMonth">Plan-Einträge dieses Monats</h3>
       <div id="planAdminList"></div>
       <div id="anaResult"></div>
-      <h3>Gruppen-Code ändern</h3>
+      <h3 data-i18n="changeGroupCode">Gruppen-Code ändern</h3>
       <div class="row">
-        <input id="newGroupCode" type="text" placeholder="Neuer Gruppen-Code">
-        <button id="setGroupCodeBtn" type="button">Ändern</button>
+        <input id="newGroupCode" type="text" placeholder="Neuer Gruppen-Code" data-i18n-placeholder="newGroupCode">
+        <button id="setGroupCodeBtn" type="button" data-i18n="change">Ändern</button>
       </div>
     </div>
   </section>
 
   <section class="card" id="summaryCard">
-    <h2>Zusammenfassung</h2>
+    <h2 data-i18n="summary">Zusammenfassung</h2>
     <div id="summary"></div>
-    <h3>Stunden pro Tag</h3>
+    <h3 data-i18n="hoursPerDay">Stunden pro Tag</h3>
     <div id="daySummary"></div>
     <div class="row wrap noprint">
-      <button id="exportCsv">CSV herunterladen</button>
-      <button id="copyText">Text für WhatsApp kopieren</button>
-      <button id="printBtn">Drucken / PDF</button>
+      <button id="exportCsv" data-i18n="csvDownload">CSV herunterladen</button>
+      <button id="copyText" data-i18n="copyWhatsapp">Text für WhatsApp kopieren</button>
+      <button id="printBtn" data-i18n="printPdf">Drucken / PDF</button>
     </div>
     <div class="row wrap noprint">
-      <button id="loadDemo">Demo-Einträge laden</button>
-      <button id="deleteDemo">Demo-Einträge löschen</button>
+      <button id="loadDemo" data-i18n="loadDemo">Demo-Einträge laden</button>
+      <button id="deleteDemo" data-i18n="deleteDemo">Demo-Einträge löschen</button>
     </div>
   </section>
 
   <section class="card noprint" id="versionCard">
-    <div class="row spread"><h2>🏷️ Version &amp; Verlauf</h2>
-    <button id="whatsNewBtn" type="button">✨ Das ist neu</button></div>
+    <div class="row spread"><h2 data-i18n="versionHistory">🏷️ Version &amp; Verlauf</h2>
+    <button id="whatsNewBtn" type="button" data-i18n="whatsNew">✨ Das ist neu</button></div>
     <div id="versionInfo"></div>
   </section>
 </main>
 <div id="infoModal" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="config.js?v=25"></script>
-<script src="logic.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="config.js?v=26"></script>
+<script src="i18n.js?v=26"></script>
+<script src="logic.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

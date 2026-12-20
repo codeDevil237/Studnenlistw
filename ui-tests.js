@@ -1,0 +1,261 @@
+// UI-DOM-Test mit schlankem Fake-DOM (kein Browser nötig):
+// Sprachwechsel DE/TR/AR/ZH/RU/EN/FR, RTL, Persistenz,
+// Screenshot-Import mit Bildfenster/Umschalter/Vollbild,
+// Geprüft-Fortschritt, Warnung bei ungeprüften Einträgen,
+// Übernehmen + Rückgängig. Keine echten Daten.
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const assert = require("assert");
+const I18N = require("./i18n.js");
+const dir = __dirname;
+
+class FakeEl {
+  constructor(tag="div", id="") {
+    this.tagName = tag.toUpperCase(); this.id = id;
+    this.children = []; this.dataset = {}; this.style = {};
+    this.value = ""; this.textContent = ""; this.innerHTML = "";
+    this.hidden = false; this.disabled = false; this.checked = false;
+    this.placeholder = ""; this.parent = null; this._listeners = {};
+    this._qs = {}; this._attrs = {};
+    const classes = new Set();
+    this.classList = {
+      add: c => classes.add(c), remove: c => classes.delete(c),
+      contains: c => classes.has(c)
+    };
+  }
+  setAttribute(k,v){ this._attrs[k]=v; }
+  getAttribute(k){ return this._attrs[k]; }
+  addEventListener(type,fn){ (this._listeners[type] ||= []).push(fn); }
+  appendChild(child){ child.parent=this; this.children.push(child); return child; }
+  remove(){ if (this.parent) this.parent.children=this.parent.children.filter(c=>c!==this); }
+  querySelector(sel){ return this._qs[sel] ||= new FakeEl("div"); }
+  querySelectorAll(){ return []; }
+  closest(){ return null; }
+  scrollIntoView(){}
+  setPointerCapture(){}
+  reset(){}
+  click(){ if (this.onclick) return this.onclick(); }
+}
+
+const html = fs.readFileSync(path.join(dir,"index.html"),"utf8");
+const elements = new Map();
+const elById = id => {
+  if (!elements.has(id)) elements.set(id, new FakeEl("div", id));
+  return elements.get(id);
+};
+for (const m of html.matchAll(/id="([^"]+)"/g)) elById(m[1]);
+// Statische i18n-Elemente aus index.html nachbauen
+const staticEls = [];
+for (const m of html.matchAll(/<[^>]+data-i18n(?:-html|-placeholder|-aria)?="[^"]+"[^>]*>/g)) {
+  const tag = m[0], el = new FakeEl("span");
+  const get = name => { const r = tag.match(new RegExp(name+'="([^"]+)"')); return r && r[1]; };
+  if (get("data-i18n")) el.dataset.i18n = get("data-i18n");
+  if (get("data-i18n-html")) el.dataset.i18nHtml = get("data-i18n-html");
+  if (get("data-i18n-placeholder")) el.dataset.i18nPlaceholder = get("data-i18n-placeholder");
+  if (get("data-i18n-aria")) el.dataset.i18nAria = get("data-i18n-aria");
+  staticEls.push(el);
+}
+function parseCheckboxes(sourceHtml, attr) {
+  const out = [];
+  const re = new RegExp(attr+'="(\\d+)"([^>]*)',"g");
+  for (const m of sourceHtml.matchAll(re)) {
+    const key = attr.replace("data-","").replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+    out.push({dataset:{[key]:m[1]}, checked:/checked/.test(m[2])});
+  }
+  return out;
+}
+const documentStub = {
+  title: "",
+  documentElement: new FakeEl("html"),
+  body: new FakeEl("body"),
+  getElementById: elById,
+  createElement: tag => new FakeEl(tag),
+  addEventListener(){},
+  querySelectorAll(sel){
+    if (sel === "[data-i18n]") return staticEls.filter(e=>e.dataset.i18n);
+    if (sel === "[data-i18n-html]") return staticEls.filter(e=>e.dataset.i18nHtml);
+    if (sel === "[data-i18n-placeholder]") return staticEls.filter(e=>e.dataset.i18nPlaceholder);
+    if (sel === "[data-i18n-aria]") return staticEls.filter(e=>e.dataset.i18nAria);
+    if (sel === "[data-imp]:checked")
+      return parseCheckboxes(elById("impPreview").innerHTML,"data-imp").filter(c=>c.checked);
+    if (sel === "[data-imp-missing]:checked")
+      return parseCheckboxes(elById("impPreview").innerHTML,"data-imp-missing").filter(c=>c.checked);
+    return [];
+  }
+};
+const storage = () => {
+  const map = new Map();
+  return {getItem:k=>map.has(k)?map.get(k):null,setItem:(k,v)=>map.set(k,String(v)),
+          removeItem:k=>map.delete(k),_map:map};
+};
+const localStorage = storage(), sessionStorage = storage();
+const now = new Date();
+const ym = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+const day = d => ym+"-"+String(d).padStart(2,"0");
+const seed = [
+  {id:"a1",name:"Alex",date:day(1),start:"07:00",end:"15:00",note:"",demo:false,kind:"ist"},
+  {id:"a2",name:"Alex",date:day(2),start:"22:00",end:"06:00",note:"",demo:false,kind:"ist"},
+  {id:"a3",name:"Alex",date:day(3),start:"07:00",end:"15:00",note:"",demo:false,kind:"ist"},
+  {id:"a4",name:"Alex",date:day(4),start:"07:00",end:"15:00",note:"",demo:false,kind:"ist"},
+  {id:"plan1",name:"Alex",date:day(2),start:"07:00",end:"15:00",note:"",demo:false,kind:"plan"}
+];
+localStorage.setItem("stundenliste_entries", JSON.stringify(seed));
+localStorage.setItem("stundenliste_seeded","1");
+localStorage.setItem("stundenliste_last_seen_version","1.6.0");
+const ddmm = d => String(d).padStart(2,"0")+"."+String(now.getMonth()+1).padStart(2,"0");
+const sheetText = ["Alex",
+  ddmm(1)+" 07:00-15:00", ddmm(2)+" 23:00-07:00",
+  ddmm(4)+" 07:00-15:00", ddmm(5)+" 07:00-15:00"].join("\n");
+let confirmResult = true;
+const alerts = [];
+const context = {
+  console, setTimeout, clearTimeout, Intl, Date, JSON, Math, Promise, Set, Map,
+  document: documentStub, localStorage, sessionStorage,
+  navigator: {}, crypto: require("crypto").webcrypto,
+  alert: m => alerts.push(String(m)),
+  confirm: () => confirmResult,
+  prompt: () => null,
+  URL: {createObjectURL:()=>"blob:testbild", revokeObjectURL:()=>{}},
+  Blob: class {}, CSS: {escape:s=>String(s)},
+  scrollY: 0, scrollTo(){},
+  Image: class {
+    set src(v){ this.naturalWidth=1000; this.naturalHeight=1400;
+      setTimeout(()=>this.onload && this.onload(),0); }
+  },
+  Tesseract: {recognize: async () => ({data:{
+    text: sheetText,
+    lines:[{text:ddmm(2)+" 23:00-07:00",bbox:{x0:100,y0:200,x1:600,y1:260}}]
+  }})}
+};
+context.window = context;
+context.globalThis = context;
+vm.createContext(context);
+for (const file of ["i18n.js","logic.js","app.js"])
+  vm.runInContext(fs.readFileSync(path.join(dir,file),"utf8"), context, {filename:file});
+const tick = () => new Promise(r=>setTimeout(r,10));
+const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries"));
+
+(async () => {
+  await tick();
+  // --- Sprache: Standard Deutsch, Button sichtbar ---
+  assert.strictEqual(elById("langBtn").textContent, "🌐 DE");
+  assert.strictEqual(documentStub.documentElement.dir, "ltr");
+  const titleEl = () => staticEls.find(e=>e.dataset.i18n==="importTitle");
+  assert.strictEqual(titleEl().textContent, I18N.DICT.de.importTitle);
+  // --- Alle Sprachen wechseln, Persistenz, RTL ---
+  for (const lang of I18N.LANGS) {
+    context.setLanguage(lang.code);
+    await tick();
+    assert.strictEqual(localStorage.getItem("stundenliste_lang"), lang.code);
+    assert.strictEqual(documentStub.documentElement.lang, lang.code);
+    assert.strictEqual(documentStub.documentElement.dir, lang.dir, lang.code+" dir");
+    assert.strictEqual(elById("langBtn").textContent, "🌐 "+lang.label);
+    assert.strictEqual(titleEl().textContent, I18N.DICT[lang.code].importTitle, lang.code+" Titel");
+    assert(elById("list").innerHTML.length > 0, lang.code+" Tagesliste");
+    assert(elById("summary").innerHTML.includes(I18N.DICT[lang.code].person), lang.code+" Zusammenfassung");
+  }
+  // Sprach-Auswahlliste mit Eigennamen
+  context.showLanguagePicker();
+  for (const lang of I18N.LANGS)
+    assert(elById("infoModal").innerHTML.includes(lang.name), "Eigenname "+lang.name);
+  context.setLanguage("de"); await tick();
+
+  // --- Screenshot-Import mit Bild-Abgleich ---
+  elById("impKind").value = "ist";
+  elById("impYear").value = String(now.getFullYear());
+  const changeHandlers = elById("impImage")._listeners.change;
+  assert(changeHandlers && changeHandlers.length, "Screenshot-Handler");
+  await changeHandlers[0]({target:{files:[{name:"zettel.png"}], value:""}});
+  await tick();
+  let preview = elById("impPreview").innerHTML;
+  assert(preview.includes("imgSticky"), "Bildfenster sticky");
+  assert(preview.includes("blob:testbild"), "Originalbild sichtbar");
+  assert(preview.includes(I18N.DICT.de.imgModeSplit), "Umschalter Bild + Liste");
+  assert(preview.includes(I18N.DICT.de.imgModeList), "Umschalter Nur Liste");
+  assert(preview.includes(I18N.DICT.de.imgModeBig), "Umschalter Bild groß");
+  assert(preview.includes("imgOcrBox"), "OCR-Zeile markiert");
+  assert(preview.includes(I18N.DICT.de.imgLocalNote), "Bild bleibt lokal");
+  assert(preview.includes("0 von 4 geprüft"), "Fortschritt 0 von 4: "+preview.slice(0,200));
+  assert.strictEqual((preview.match(/data-imp-checked=/g)||[]).length, 4, "Geprüft-Häkchen je Eintrag");
+  assert(preview.includes("Alt: 22:00–06:00") && preview.includes("Neu: 23:00–07:00"), "Alt → Neu");
+  assert(preview.includes("2 unverändert, 1 korrigiert, 1 neu, 1 fehlen"), "Zusammenfassung");
+  // Fehlender Eintrag standardmäßig nicht angekreuzt
+  const missingBoxes = parseCheckboxes(preview,"data-imp-missing");
+  assert.strictEqual(missingBoxes.length,1); assert.strictEqual(missingBoxes[0].checked,false);
+
+  // --- Umschalter Nur Liste / Bild + Liste ---
+  const clickHandlers = elById("impPreview")._listeners.click;
+  const clickMode = mode => clickHandlers.forEach(fn=>fn({target:{
+    closest: sel => sel.includes("data-img-mode") ? {dataset:{imgMode:mode}} : null}}));
+  clickMode("list");
+  preview = elById("impPreview").innerHTML;
+  assert(!preview.includes("imgFrame"), "Nur Liste: Bild versteckt");
+  assert(preview.includes(I18N.DICT.de.imgModeSplit), "Zurückschalten möglich");
+  clickMode("split");
+  assert(elById("impPreview").innerHTML.includes("imgFrame"), "Bild + Liste wieder da");
+
+  // --- Geprüft-Häkchen + Fortschritt, Auswahl bleibt ---
+  const changePreview = elById("impPreview")._listeners.change;
+  const setChecked = i => changePreview.forEach(fn=>fn({target:{
+    matches: sel => sel.includes("data-imp-checked"),
+    dataset:{impChecked:String(i)}, checked:true}}));
+  setChecked(0); setChecked(1);
+  preview = elById("impPreview").innerHTML;
+  assert(preview.includes("2 von 4 geprüft"), "Fortschritt 2 von 4");
+  assert(parseCheckboxes(preview,"data-imp").some(c=>c.checked), "Auswahl erhalten");
+
+  // --- Vollbild öffnen/schließen ohne Zustandsverlust ---
+  context.openImageViewer();
+  const viewer = documentStub.body.children.find(c=>c.id==="imageViewer");
+  assert(viewer, "Vollbild offen");
+  assert(viewer.innerHTML.includes("blob:testbild"), "Vollbild zeigt Original");
+  viewer.querySelector("[data-img-close]").onclick();
+  assert(!documentStub.body.children.find(c=>c.id==="imageViewer"), "Vollbild geschlossen");
+  assert(elById("impPreview").innerHTML.includes("2 von 4 geprüft"), "Zustand nach Vollbild erhalten");
+
+  // --- Warnung bei ungeprüften Einträgen, Weiter prüfen ---
+  let applyPromise = elById("impDoBtn").onclick();
+  await tick();
+  assert(elById("infoModal").innerHTML.includes(I18N.DICT.de.imgUncheckedWarn), "Ungeprüft-Warnung");
+  elById("imgKeepCheckingBtn").onclick();
+  await applyPromise;
+  assert.strictEqual(entriesNow().find(e=>e.id==="a2").start, "22:00", "Noch nichts übernommen");
+
+  // --- Trotzdem übernehmen, fehlender bleibt, Plan unberührt ---
+  applyPromise = elById("impDoBtn").onclick();
+  await tick();
+  elById("imgConfirmAnywayBtn").onclick();
+  await applyPromise; await tick();
+  let after = entriesNow();
+  assert.strictEqual(after.find(e=>e.id==="a2").start, "23:00", "Korrektur übernommen");
+  assert(after.some(e=>e.date===day(5) && e.kind==="ist"), "Neuer Eintrag da");
+  assert(after.some(e=>e.id==="a3"), "Fehlender Eintrag nicht gelöscht");
+  assert.strictEqual(after.find(e=>e.id==="plan1").start, "07:00", "Chef-Plan unberührt");
+  assert.strictEqual(elById("impPreview").innerHTML, "", "Bild/Vorschau nach Übernehmen verworfen");
+
+  // --- Rückgängig stellt Altstand her ---
+  await elById("undoDeleteBtn").onclick(); await tick();
+  after = entriesNow();
+  assert.strictEqual(after.find(e=>e.id==="a2").start, "22:00", "Rückgängig: alte Zeit zurück");
+  assert(!after.some(e=>e.date===day(5)), "Rückgängig: neuer Eintrag entfernt");
+
+  // --- Korrektur-Vorschau in Türkisch und Arabisch (RTL) ---
+  context.setLanguage("tr"); await tick();
+  elById("impText").value = sheetText;
+  await context.showImportPreview();
+  preview = elById("impPreview").innerHTML;
+  assert(preview.includes(I18N.DICT.tr.impGroupCorrected), "TR Korrigiert-Gruppe");
+  assert(preview.includes("Eski: 22:00–06:00") && preview.includes("Yeni: 23:00–07:00"), "TR Alt → Neu");
+  context.setLanguage("ar"); await tick();
+  assert.strictEqual(documentStub.documentElement.dir, "rtl");
+  await changeHandlers[0]({target:{files:[{name:"zettel.png"}], value:""}});
+  await tick();
+  preview = elById("impPreview").innerHTML;
+  assert(preview.includes(I18N.DICT.ar.imgModeSplit), "AR Bild + Liste");
+  assert(preview.includes(I18N.DICT.ar.imgChecked), "AR Geprüft");
+  assert(preview.includes("imgSticky"), "AR Bildfenster");
+  context.setLanguage("de"); await tick();
+
+  console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig)");
+})().catch(err => { console.error(err); process.exit(1); });

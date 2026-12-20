@@ -163,3 +163,72 @@ assert(coll.has("p1") && coll.has("p2") && coll.has("other"));
 assert(!coll.has("plan1") && !coll.has("p3"));
 assert.deepStrictEqual(corr.filter(x=>coll.has(x.id)).map(x=>x.id),["p1","p2"]);
 console.log("Schnell-Korrektur-Tests bestanden ✔");
+
+// 1.6.0: Korrektur-Erkennung beim Import eines korrigierten Stundenzettels
+const existing160=[
+  {...e("a1","Alex","2026-12-01","07:00","15:00"),kind:"ist",note:""},
+  {...e("a2","Alex","2026-12-02","22:00","06:00"),kind:"ist",note:""},
+  {...e("a3","Alex","2026-12-03","07:00","15:00"),kind:"ist",note:""}, // fehlt im neuen Zettel
+  {...e("a4","Alex","2026-12-04","07:00","15:00"),kind:"ist",note:""},
+  {...e("planA","Alex","2026-12-02","07:00","15:00"),kind:"plan",note:""}, // Chef-Plan: nie anfassen
+  {...e("b1","Sam","2026-12-02","07:00","15:00"),kind:"ist",note:""}
+];
+const cand160=[
+  {name:" alex ",date:"2026-12-01",start:"07:00",end:"15:00",kind:"ist"},  // unverändert (Name tolerant)
+  {name:"Alex",date:"2026-12-02",start:"23:00",end:"07:00",kind:"ist"},    // korrigiert
+  {name:"Alex",date:"2026-12-04",start:"07:00",end:"15:00",kind:"ist"},    // unverändert
+  {name:"Alex",date:"2026-12-05",start:"07:00",end:"15:00",kind:"ist"},    // neu
+  {name:"Alexandra",date:"2026-12-05",start:"07:00",end:"15:00",kind:"ist"} // unbekannter Name: neu, nicht geraten
+];
+const cls160=L.classifyImport(cand160, existing160);
+assert.deepStrictEqual(cls160.map(x=>x.status),
+  ["unchanged","corrected","unchanged","new","new"]);
+assert.strictEqual(cls160[1].replaceId,"a2"); // nicht der Plan-Eintrag planA
+assert.deepStrictEqual([cls160[1].oldStart,cls160[1].oldEnd],["22:00","06:00"]);
+assert.strictEqual(cls160[0].nameKnown,true);
+assert.strictEqual(cls160[4].nameKnown,false); // Schreibweise prüfen lassen
+assert.strictEqual(L.normName("  Alex   Neu "),"alex neu");
+// Fehlend im Zettel: nur a3, nie Plan, nie andere Person, nie außerhalb
+const missing160=L.importMissingEntries(cand160, existing160);
+assert.deepStrictEqual(missing160.map(x=>x.id),["a3"]);
+// Konservativ: einzelner neuer Eintrag schlägt keine Löschungen vor
+assert.deepStrictEqual(
+  L.importMissingEntries([{name:"Alex",date:"2026-12-05",start:"07:00",end:"15:00",kind:"ist"}], existing160),[]);
+// Plan-Import gleicht nur mit Plan ab, Ist bleibt unberührt (und umgekehrt)
+const clsPlan=L.classifyImport(
+  [{name:"Alex",date:"2026-12-02",start:"08:00",end:"16:00",kind:"plan"}], existing160);
+assert.strictEqual(clsPlan[0].status,"corrected");
+assert.strictEqual(clsPlan[0].replaceId,"planA");
+const missingPlan=L.importMissingEntries([
+  {name:"Alex",date:"2026-12-01",start:"07:00",end:"15:00",kind:"plan"},
+  {name:"Alex",date:"2026-12-02",start:"07:00",end:"15:00",kind:"plan"},
+  {name:"Alex",date:"2026-12-04",start:"07:00",end:"15:00",kind:"plan"}], existing160);
+assert.deepStrictEqual(missingPlan,[]); // Ist-Einträge werden nie als fehlend vorgeschlagen
+// Zwei Schichten am selben Tag: jede bekommt ihr eigenes Gegenstück
+const clsTwo=L.classifyImport([
+  {name:"Alex",date:"2026-12-06",start:"07:00",end:"12:00",kind:"ist"},
+  {name:"Alex",date:"2026-12-06",start:"13:00",end:"18:00",kind:"ist"}],
+  [{...e("t1","Alex","2026-12-06","07:00","12:00"),kind:"ist"},
+   {...e("t2","Alex","2026-12-06","12:00","17:00"),kind:"ist"}]);
+assert.deepStrictEqual(clsTwo.map(x=>[x.status,x.replaceId]),
+  [["unchanged",null],["corrected","t2"]]);
+console.log("Korrektur-Erkennungs-Tests bestanden ✔");
+
+// 1.6.0: Sprachen vollständig, keine fehlenden Schlüssel
+const I18N = require("./i18n.js");
+assert.deepStrictEqual(I18N.LANGS.map(l=>l.code),["de","tr","ar","zh","ru","en","fr"]);
+assert.deepStrictEqual(I18N.LANGS.map(l=>l.name),
+  ["Deutsch","Türkçe","العربية","中文","Русский","English","Français"]);
+assert.strictEqual(I18N.LANGS.find(l=>l.code==="ar").dir,"rtl");
+const deKeys=Object.keys(I18N.DICT.de).sort();
+for (const lang of I18N.LANGS){
+  assert.deepStrictEqual(Object.keys(I18N.DICT[lang.code]).sort(),deKeys,
+    "Schlüssel fehlen in "+lang.code);
+  for (const key of deKeys)
+    assert(I18N.DICT[lang.code][key].trim().length>0, lang.code+" leer: "+key);
+}
+assert.strictEqual(new Set(I18N.ROWS.map(r=>r[0])).size,I18N.ROWS.length);
+for (const key of ["impGroupCorrected","impOld","impNew","imgModeSplit","imgModeList",
+                   "imgModeBig","imgChecked","imgProgress","imgUncheckedWarn"])
+  for (const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key], lang.code+" "+key);
+console.log("Sprach-Tests bestanden ✔ ("+deKeys.length+" Schlüssel × 7 Sprachen)");

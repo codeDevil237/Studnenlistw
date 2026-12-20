@@ -6,6 +6,52 @@ kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 
+## 1.6.0 — 2026-12-20 (Prüf-Link ?v=26)
+Korrektur-Erkennung beim Import: Wird ein korrigierter Stundenzettel
+erneut hochgeladen (Text oder Screenshot), gleicht die App jeden
+Eintrag mit den vorhandenen ab und gruppiert die Vorschau klar:
+✅ unverändert (wird übersprungen), ✏️ korrigiert mit großem
+Alt → Neu (z. B. Alt: 22:00–06:00 → Neu: 23:00–07:00, standardmäßig
+angekreuzt), ➕ neu und 🗑️ Einträge, die im neuen Zettel fehlen
+(standardmäßig NICHT angekreuzt, Löschen nur nach ausdrücklicher
+Auswahl). Oben Zusammenfassung in Alltagssprache („X unverändert,
+Y korrigiert, Z neu, W fehlen im neuen Zettel“) plus große Knöpfe
+„Alle Korrekturen übernehmen“, „Nur neue übernehmen“ und
+„Abbrechen“. Vor dem Übernehmen Bestätigung mit Anzahl der
+Änderungen/Löschungen und Liste der Korrekturen/Löschungen; danach
+15 Sekunden Rückgängig, das den alten Stand wiederherstellt
+(geänderte und gelöschte Einträge zurück, neue entfernt).
+Fehlend-Erkennung konservativ: nur gleiche Person und Art, nur
+innerhalb des vom Import abgedeckten Zeitraums und nur ab 3
+Einträgen der Person im Zettel. Namensabgleich tolerant bei
+Groß-/Kleinschreibung und Leerzeichen; unbekannte Schreibweisen
+werden nicht geraten, sondern als neu mit Prüfhinweis gezeigt.
+Kollisionen nach dem Übernehmen werden weiterhin rot und genau
+erklärt und aktualisieren sich mit der Auswahl. Ist-Import fasst
+Chef-Plan-Einträge nie an und umgekehrt. Einmaliger „Das ist
+neu“-Hinweis mit Alt→Neu-Beispiel, Hilfe angepasst.
+Dazu Sprachwechsel oben rechts („🌐 DE“): Deutsch (Standard),
+Türkçe, العربية, 中文, Русский, English und Français mit
+Eigennamen in der Auswahl. Gesamte sichtbare UI übersetzt
+(Import, Eintragen, Tagesansicht, Kollisionen, Schnell-Korrektur,
+Import-Korrektur-Vorschau, Zusammenfassung, Export,
+Master-Analyse, Hilfe, „Das ist neu“, Versionsverlauf,
+Bestätigungen und Fehler); Personennamen, Notizen/Bereiche und
+importierte Inhalte bleiben unverändert. Auswahl wird auf dem
+Gerät gemerkt, Datums-/Zahlenformate folgen der Sprache,
+Arabisch wird als RTL dargestellt.
+Dazu Bild-Abgleich beim Screenshot-Import: Das Originalbild
+bleibt oben als festes, sticky Bildfenster über der Liste
+sichtbar, Umschalter „Bild + Liste“ / „Nur Liste“ /
+„Bild groß“ (Vollbild mit Tippen-Zoom, Pinch und Schieben,
+Schließen ohne Zustandsverlust). Jeder erkannte Eintrag hat ein
+„Geprüft“-Häkchen mit Fortschritt („3 von 8 geprüft“); bei
+ungeprüften Einträgen fragt die App freundlich nach, blockiert
+aber nicht. Erkannte Zeilen werden nur markiert, wenn die OCR
+echte Positionen liefert. Das Bild bleibt nur lokal zum
+Abgleichen auf dem Handy, wird nicht in die Datenbank
+hochgeladen und nach Übernehmen/Abbrechen verworfen.
+
 ## 1.5.0 — 2026-12-20 (Prüf-Link ?v=25)
 Schnell-Korrektur pro Person: In der Kollisionsliste und in der
 Zusammenfassung öffnet „Einträge von [Name] korrigieren“ alle

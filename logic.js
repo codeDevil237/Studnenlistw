@@ -213,17 +213,75 @@
     return 0;
   }
   function netMinutes(durationMin){ return durationMin - breakDeduction(durationMin); }
-  // Import-Abgleich: Duplikate und schon vorhandene Tage erkennen
+  // Namen tolerant vergleichen: Groß-/Kleinschreibung und Leerzeichen
+  // egal. Ähnliche, aber andere Schreibweisen werden NICHT geraten.
+  function normName(s){ return String(s||"").trim().replace(/\s+/g," ").toLowerCase(); }
+  // Import-Abgleich für korrigierte Stundenzettel. Jeder erkannte
+  // Eintrag wird genau einer Gruppe zugeordnet:
+  //   unchanged = schon vorhanden, wird übersprungen
+  //   corrected = gleicher Tag, andere Uhrzeit (alt vs. neu)
+  //   new       = noch nicht vorhanden
+  // Abgeglichen wird immer nur innerhalb derselben Art (Ist mit Ist,
+  // Chef-Plan mit Chef-Plan), damit ein Ist-Import nie Plan-Einträge
+  // verändert oder löscht und umgekehrt. Jeder vorhandene Eintrag
+  // kann nur einmal als Gegenstück dienen.
   function classifyImport(candidates, existing){
-    const seen=new Set();
+    const seen=new Set(), usedExisting=new Set();
+    const knownNames=new Set(existing.map(e=>normName(e.name)));
     return candidates.map(c=>{
-      const key=[(c.kind||"ist"),c.name.trim().toLowerCase(),c.date,c.start,c.end].join("|");
-      const exact=existing.some(e=>(e.kind||"ist")===(c.kind||"ist")&&e.name.trim().toLowerCase()===c.name.trim().toLowerCase()&&e.date===c.date&&e.start===c.start&&e.end===c.end);
-      const old=existing.find(e=>(e.kind||"ist")===(c.kind||"ist")&&e.name.trim().toLowerCase()===c.name.trim().toLowerCase()&&e.date===c.date&&!(e.start===c.start&&e.end===c.end));
-      const dup=exact||seen.has(key); seen.add(key);
-      return {...c, dup, sameDay: !!old && !dup, replaceId: (!dup&&old)?old.id:null, oldStart: old?old.start:null, oldEnd: old?old.end:null};
+      const kind=c.kind||"ist";
+      const key=[kind,normName(c.name),c.date,c.start,c.end].join("|");
+      const dupInImport=seen.has(key); seen.add(key);
+      const pool=existing.map((e,i)=>({e,i})).filter(({e,i})=>
+        !usedExisting.has(i) && (e.kind||"ist")===kind && normName(e.name)===normName(c.name));
+      let exact=null, old=null;
+      if (!dupInImport){
+        exact=pool.find(({e})=>e.date===c.date&&e.start===c.start&&e.end===c.end) || null;
+        if (exact) usedExisting.add(exact.i);
+        else {
+          old=pool.find(({e})=>e.date===c.date) || null;
+          if (old) usedExisting.add(old.i);
+        }
+      }
+      const dup=!!exact||dupInImport;
+      const status=dup ? "unchanged" : old ? "corrected" : "new";
+      return {...c, dup, status,
+        sameDay: status==="corrected",
+        replaceId: old?old.e.id:null,
+        oldStart: old?old.e.start:null, oldEnd: old?old.e.end:null,
+        oldNote: old?(old.e.note||""):null,
+        nameKnown: knownNames.has(normName(c.name))};
     });
   }
-  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,classifyImport};
+  // Vorhandene Einträge, die im korrigierten Zettel fehlen. Bewusst
+  // konservativ: nur dieselbe Person und Art, nur innerhalb des
+  // Zeitraums, den der Import für diese Person erkennbar abdeckt
+  // (erster bis letzter importierter Tag), und nur wenn der Zettel
+  // für diese Person mindestens 3 Einträge enthält – bei einem
+  // einzelnen neuen Eintrag wird nichts als „fehlend“ vorgeschlagen.
+  // Tage, die im Zettel vorkommen, zählen als abgedeckt.
+  function importMissingEntries(candidates, existing){
+    const byPerson=new Map();
+    for (const c of candidates){
+      const key=(c.kind||"ist")+"|"+normName(c.name);
+      if (!byPerson.has(key)) byPerson.set(key,[]);
+      byPerson.get(key).push(c);
+    }
+    const missing=[];
+    for (const list of byPerson.values()){
+      if (list.length<3) continue;
+      const dates=list.map(c=>c.date).sort();
+      const from=dates[0], to=dates[dates.length-1];
+      const coveredDays=new Set(dates);
+      const kind=list[0].kind||"ist", name=normName(list[0].name);
+      for (const e of existing){
+        if ((e.kind||"ist")!==kind || normName(e.name)!==name) continue;
+        if (e.date<from || e.date>to || coveredDays.has(e.date)) continue;
+        missing.push({...e, missing:true});
+      }
+    }
+    return missing.sort((a,b)=>(a.date+a.start+normName(a.name)).localeCompare(b.date+b.start+normName(b.name)));
+  }
+  const api={PALETTE,parseDate,fmtDate,minutes,interval,daySegment,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,normName,classifyImport,importMissingEntries};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);
