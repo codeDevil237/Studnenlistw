@@ -134,7 +134,7 @@ body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .m
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.6.2</span></h1>
+  <h1>Elono Business <span class="eur">2.7.0</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -525,7 +525,7 @@ function addTransfer(){const eurV=+document.getElementById("trEur").value||0,fee
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
  S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.6.2";
+const APP_VERSION="2.7.0";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -936,6 +936,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.7.0",date:"2026-12-25",fr:"🛡️ Sécurité vraies données : date sur chaque entrée (aussi en arrière), import ELONO2 avec date et identifiant unique, la dictée ne prend plus une date pour un montant, vraies données et exemple séparés (sommes, rapport, recherche), suppression de l'exemple avec aperçu et annuler, entrées modifiables avec historique et photo, contrôle d'import avec sommes/doublons/total du cahier, sauvegarde fusionnable, avertissement « seulement sur cet appareil » et rappel de sauvegarde, PIN patron local. Démo en 18 étapes.",
+  de:"🛡️ Echtbetrieb-Sicherung: Datum bei jedem Eintrag (auch rückdatiert), ELONO2-Import mit Datum und eindeutiger ID, Diktat verwechselt Datum nie mehr mit Betrag, echte Daten und Beispiel getrennt (Summen, Bericht, Suche), Demo-Daten löschen mit Vorschau und Rückgängig, Einträge bearbeiten mit Verlauf und Foto-Beleg, Import-Kontrolle mit Summen/Duplikaten/Heft-Summe, Sicherung zusammenführen, Warnung „nur auf diesem Gerät“ plus Sicherungs-Erinnerung, lokaler Master-PIN. Demo jetzt 18 Schritte.",
+  en:"🛡️ Real-data safety: date on every entry (backdating too), ELONO2 import with date and unique ID, dictation never mistakes a date for an amount, real data and example separated (totals, report, search), delete example data with preview and undo, edit entries with history and receipt photo, import check with totals/duplicates/notebook total, merge backups, “only on this device” warning plus backup reminder, local master PIN. Demo now 18 steps."},
  {v:"2.6.2",date:"2026-12-20",fr:"🧾 Petit correctif : toucher une entrée ouvre de nouveau ses détails sans erreur (catégorie et sous-catégorie affichées), et le retour fonctionne.",
   de:"🧾 Kleine Korrektur: Einen Eintrag antippen öffnet wieder fehlerfrei seine Details (Kategorie und Unterkategorie werden angezeigt), Zurück funktioniert.",
   en:"🧾 Small fix: tapping an entry opens its details again without an error (category and subcategory shown), and Back works."},
@@ -990,7 +993,7 @@ function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
 const V21T={
-fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 16 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
+fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 18 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
 insInc:"⬆ Recettes — détails",insExp:"⬇ Dépenses — détails",insProfit:"💰 Bénéfice — détails",d7:"7 jours",d30:"30 jours",dAll:"Tout",byBiz:"Par affaire (toucher = ouvrir)",byCat:"Par catégorie",byPay:"Par paiement",perDay:"Par jour",largest:"Plus gros montants",allEntries:"Toutes les entrées (toucher = détail)",vsPrev:"par rapport à la période avant",margin:"Marge",entryDetail:"Détail de l'entrée",date:"Date",clearFilter:"✖ Toutes les affaires",demoSentence:"Aujourd'hui nourriture achetée 20000 espèces",demoConfirm:"L'application a compris ! Vérifiez la carte, puis touchez Enregistrer.",demoSavedSim:"En vrai, ce serait enregistré maintenant. Dans la démo : rien n'est enregistré.",
 s1:"Bienvenue chez Elono Business ! En haut, vous pouvez changer la langue à tout moment.",
 s2:"Voici toutes les recettes. Touchez dessus pour voir plus.",
@@ -1007,7 +1010,7 @@ s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : tou
 sApple:"🍎 Apple / iPhone : importer un contact — Contacts, toucher la personne, « Partager le contact », « Enregistrer dans Fichiers », puis ici choisir le fichier. L'explication vous guide pas à pas.",
 sAndroid:"🤖 Android : importer des contacts — le répertoire s'ouvre, cochez les personnes, touchez Importer. Seules les personnes choisies arrivent dans l'application.",
 demoAndroidT:"🤖 Android — répertoire (exemple)",demoAndroidDone:"Facile ! En vrai, seules les personnes cochées arrivent. Dans la démo : rien n'est enregistré."},
-de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 16 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
+de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 18 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
 insInc:"⬆ Einnahmen – Details",insExp:"⬇ Ausgaben – Details",insProfit:"💰 Gewinn – Details",d7:"7 Tage",d30:"30 Tage",dAll:"Alles",byBiz:"Je Geschäft (antippen = öffnen)",byCat:"Je Kategorie",byPay:"Je Zahlungsart",perDay:"Je Tag",largest:"Größte Posten",allEntries:"Alle Einträge (antippen = Details)",vsPrev:"gegenüber dem Zeitraum davor",margin:"Marge",entryDetail:"Eintrag-Details",date:"Datum",clearFilter:"✖ Alle Geschäfte",demoSentence:"Heute Futter gekauft 20000 bar",demoConfirm:"Die App hat es verstanden! Karte prüfen, dann Speichern antippen.",demoSavedSim:"In echt wäre jetzt gespeichert. In der Demo: nichts gespeichert.",
 s1:"Willkommen bei Elono Business! Oben kannst du jederzeit die Sprache wechseln.",
 s2:"Das sind alle Einnahmen. Tippe darauf, um mehr zu sehen.",
@@ -1024,7 +1027,7 @@ s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen un
 sApple:"🍎 Apple / iPhone: Kontakt importieren – Kontakte öffnen, Person antippen, „Kontakt teilen“, „In Dateien sichern“, dann hier die Datei auswählen. Die Anleitung führt dich Schritt für Schritt.",
 sAndroid:"🤖 Android: Kontakte importieren – Telefonbuch öffnet sich, Personen anhaken, Importieren antippen. Nur Ausgewählte kommen in die App.",
 demoAndroidT:"🤖 Android – Telefonbuch (Beispiel)",demoAndroidDone:"So einfach! In echt kommen nur die Angehakten rein. In der Demo: nichts gespeichert."},
-en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 16 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
+en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 18 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
 insInc:"⬆ Income — details",insExp:"⬇ Expenses — details",insProfit:"💰 Profit — details",d7:"7 days",d30:"30 days",dAll:"All",byBiz:"Per business (tap = open)",byCat:"Per category",byPay:"Per payment",perDay:"Per day",largest:"Largest items",allEntries:"All entries (tap = details)",vsPrev:"compared with the period before",margin:"Margin",entryDetail:"Entry details",date:"Date",clearFilter:"✖ All businesses",demoSentence:"Bought feed today 20000 cash",demoConfirm:"The app understood! Check the card, then tap Save.",demoSavedSim:"In real life it would save now. In the demo: nothing is saved.",
 s1:"Welcome to Elono Business! At the top you can change the language anytime.",
 s2:"This is all the income. Tap it to see more.",
@@ -2881,6 +2884,695 @@ function checkForUpdate(force){const now=Date.now();
  }).catch(()=>{}); /* offline/Fehler: App laeuft normal weiter */
  }catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate(false)});
+
+
+/* ===== Elono Business 2.7.0: Echtbetrieb-Sicherung =====
+   Datum ueberall, ELONO2, Parser-Datumsfix, Demo/Echt-Trennung,
+   Bearbeiten+Verlauf+Foto, Import-Kontrolle, Sicherung zusammenfuehren,
+   Lokal-Warnung. Echte Daten werden nie geloescht/ueberschrieben:
+   Demo-Erkennung nur ueber seed/example-Flags und Seed-IDs. */
+const V27T={
+fr:{date:"📅 Date",yesterday:"Hier",futureWarn:"⚠️ Date dans le futur — vérifiez, s'il vous plaît.",highWarn:"⚠️ Montant très élevé — vérifiez bien avant d'enregistrer.",dupWarn:"⚠️ Existe déjà (même date, montant, affaire) — décoché, touchez pour garder quand même.",takeThis:"Prendre cette entrée",importSummary:"🧮 Contrôle avant d'enregistrer",sumLine:"{n} entrées · ⬆ {inc} · ⬇ {exp} · 📅 {from} – {to}",heft:"📒 Total du cahier (optionnel, FCFA)",heftDiff:"Différence avec le cahier : {diff}",heftOk:"✅ Le total correspond au cahier.",realOnly:"✅ Vraies données seulement",withDemo:"🧪 Avec l'exemple",modeReal:"✅ Vraies données : {real} · exemple caché : {demo}",modeDemo:"🧪 Exemple visible : {demo} · vraies données : {real}",modeHint:"Les sommes, le rapport et la recherche suivent ce réglage.",deleteDemo:"🧹 Supprimer les données d'exemple",deleteDemoBiz:"🧹 Supprimer l'exemple de cette affaire",delPreview:"Supprimer {n} éléments d'exemple ? Vos vraies données restent, garanti.",delConfirm:"✅ Oui, supprimer l'exemple",delDone:"🧹 Exemple supprimé — vraies données gardées",reloadWarn2:"⚠️ ATTENTION : recharger l'exemple REMPLACE TOUT sur cet appareil, aussi vos vraies données ! Faites d'abord une sauvegarde. Continuer quand même ?",localOnly:"📱 Enregistré seulement sur cet appareil — pas encore de cloud. Si le téléphone casse, seule une sauvegarde aide.",lastBackup:"Dernière sauvegarde : {date}",neverBackup:"jamais",backupReminder:"💾 Pensez à faire une sauvegarde (plus de 7 jours / vraies données sans sauvegarde).",backupNow:"💾 Faire une sauvegarde",edit:"✏️ Modifier",saveEdit:"💾 Enregistrer la modification",changes:"🕘 Modifications",attachPhoto:"📷 Photo du reçu",removePhoto:"🗑️ Retirer la photo",photoBig:"⚠️ Photo trop grande, pas enregistrée. Essayez une photo plus petite.",merge:"🔀 Fusionner (garder les deux)",replace:"♻️ Remplacer tout",mergeDone:"🔀 Fusion : {added} nouveaux, {existing} déjà là, {conflicts} conflits (version gardée : la plus récente).",pinTitle:"🔐 Code PIN patron (sur cet appareil)",pinHint:"Protège seulement contre les doigts curieux sur ce téléphone — ce n'est pas encore une vraie gestion des droits (cloud = version 3.0).",pinSet:"🔐 Définir / changer le PIN",pinRemove:"🗑️ Retirer le PIN",pinAsk:"Code PIN patron :",pinWrong:"⚠️ PIN faux.",pinSaved:"✅ PIN enregistré sur cet appareil.",pinRemoved:"✅ PIN retiré.",dataCard:"🛡️ Données & sécurité",demoDate:"📅 Nouveau : chaque entrée a une date — vous pouvez aussi enregistrer pour hier ou le 1er décembre. Le contrôle montre les sommes et les doublons avant d'enregistrer, et un total du cahier peut être comparé.",demoData:"🛡️ Nouveau : vraies données et exemple sont séparés. Ici vous choisissez « vraies données seulement », supprimez l'exemple en sécurité et voyez le rappel de sauvegarde — tout reste encore seulement sur cet appareil, la cloud viendra en 3.0.",entriesW:"entrées",sanitDaysW:"jours sanitaires",animalsW:"événements animaux",tasksW:"tâches",contactsW:"contacts",debtsW:"dettes",stockW:"stock",transfersW:"envois",otherW:"autres",cancel:"Annuler"},
+de:{date:"📅 Datum",yesterday:"Gestern",futureWarn:"⚠️ Datum in der Zukunft – bitte prüfen.",highWarn:"⚠️ Sehr hoher Betrag – bitte vor dem Speichern gut prüfen.",dupWarn:"⚠️ Gibt es schon (gleiches Datum, Betrag, Geschäft) – abgewählt, antippen zum Trotzdem-Behalten.",takeThis:"Diesen Eintrag übernehmen",importSummary:"🧮 Kontrolle vor dem Speichern",sumLine:"{n} Einträge · ⬆ {inc} · ⬇ {exp} · 📅 {from} – {to}",heft:"📒 Heft-Summe (optional, FCFA)",heftDiff:"Differenz zur Heft-Summe: {diff}",heftOk:"✅ Summe stimmt mit dem Heft überein.",realOnly:"✅ Nur echte Daten",withDemo:"🧪 Mit Beispiel",modeReal:"✅ Echte Daten: {real} · Beispiel versteckt: {demo}",modeDemo:"🧪 Beispiel sichtbar: {demo} · echte Daten: {real}",modeHint:"Summen, Bericht und Suche folgen dieser Einstellung.",deleteDemo:"🧹 Demo-Daten löschen",deleteDemoBiz:"🧹 Beispiel dieses Geschäfts löschen",delPreview:"{n} Demo-Elemente löschen? Deine echten Daten bleiben garantiert erhalten.",delConfirm:"✅ Ja, Demo löschen",delDone:"🧹 Demo gelöscht – echte Daten behalten",reloadWarn2:"⚠️ ACHTUNG: Beispieldaten neu laden ERSETZT ALLES auf diesem Gerät, auch deine echten Daten! Mach vorher eine Sicherung. Trotzdem weiter?",localOnly:"📱 Nur auf diesem Gerät gespeichert – noch keine Cloud. Geht das Handy kaputt, hilft nur eine Sicherung.",lastBackup:"Letzte Sicherung: {date}",neverBackup:"nie",backupReminder:"💾 Bitte Sicherung machen (über 7 Tage her / echte Daten ohne Sicherung).",backupNow:"💾 Jetzt sichern",edit:"✏️ Bearbeiten",saveEdit:"💾 Änderung speichern",changes:"🕘 Änderungsverlauf",attachPhoto:"📷 Foto-Beleg",removePhoto:"🗑️ Foto entfernen",photoBig:"⚠️ Foto zu groß, nicht gespeichert. Versuch ein kleineres Foto.",merge:"🔀 Zusammenführen (beides behalten)",replace:"♻️ Alles ersetzen",mergeDone:"🔀 Zusammengeführt: {added} neu, {existing} schon da, {conflicts} Konflikte (neuere Version behalten).",pinTitle:"🔐 Master-PIN (auf diesem Gerät)",pinHint:"Schützt nur vor neugierigen Fingern auf diesem Handy – noch keine echte Rechteverwaltung (Cloud = Version 3.0).",pinSet:"🔐 PIN setzen / ändern",pinRemove:"🗑️ PIN entfernen",pinAsk:"Master-PIN:",pinWrong:"⚠️ PIN falsch.",pinSaved:"✅ PIN auf diesem Gerät gespeichert.",pinRemoved:"✅ PIN entfernt.",dataCard:"🛡️ Daten & Sicherheit",demoDate:"📅 Neu: Jeder Eintrag hat ein Datum – du kannst auch für gestern oder den 1. Dezember eintragen. Die Kontrolle zeigt Summen und Duplikate vor dem Speichern, und eine Heft-Summe kannst du abgleichen.",demoData:"🛡️ Neu: Echte Daten und Beispiel sind getrennt. Hier stellst du „Nur echte Daten“ ein, löschst das Beispiel sicher und siehst die Sicherungs-Erinnerung – alles bleibt noch nur auf diesem Gerät, die Cloud kommt mit 3.0.",entriesW:"Einträge",sanitDaysW:"Sanitär-Tage",animalsW:"Tier-Ereignisse",tasksW:"Aufgaben",contactsW:"Kontakte",debtsW:"Schulden",stockW:"Lager",transfersW:"Geldsendungen",otherW:"Sonstiges",cancel:"Abbrechen"},
+en:{date:"📅 Date",yesterday:"Yesterday",futureWarn:"⚠️ Date in the future — please check.",highWarn:"⚠️ Very high amount — please check carefully before saving.",dupWarn:"⚠️ Already exists (same date, amount, business) — unticked, tap to keep anyway.",takeThis:"Take this entry",importSummary:"🧮 Check before saving",sumLine:"{n} entries · ⬆ {inc} · ⬇ {exp} · 📅 {from} – {to}",heft:"📒 Notebook total (optional, FCFA)",heftDiff:"Difference to notebook: {diff}",heftOk:"✅ Total matches the notebook.",realOnly:"✅ Real data only",withDemo:"🧪 With example",modeReal:"✅ Real data: {real} · example hidden: {demo}",modeDemo:"🧪 Example visible: {demo} · real data: {real}",modeHint:"Totals, report and search follow this setting.",deleteDemo:"🧹 Delete example data",deleteDemoBiz:"🧹 Delete this business's example",delPreview:"Delete {n} example items? Your real data stays, guaranteed.",delConfirm:"✅ Yes, delete example",delDone:"🧹 Example deleted — real data kept",reloadWarn2:"⚠️ WARNING: reloading the example REPLACES EVERYTHING on this device, including your real data! Make a backup first. Continue anyway?",localOnly:"📱 Saved only on this device — no cloud yet. If the phone breaks, only a backup helps.",lastBackup:"Last backup: {date}",neverBackup:"never",backupReminder:"💾 Please make a backup (over 7 days / real data without backup).",backupNow:"💾 Back up now",edit:"✏️ Edit",saveEdit:"💾 Save change",changes:"🕘 Change history",attachPhoto:"📷 Receipt photo",removePhoto:"🗑️ Remove photo",photoBig:"⚠️ Photo too big, not saved. Try a smaller photo.",merge:"🔀 Merge (keep both)",replace:"♻️ Replace everything",mergeDone:"🔀 Merged: {added} new, {existing} already there, {conflicts} conflicts (newer version kept).",pinTitle:"🔐 Master PIN (on this device)",pinHint:"Only protects against curious fingers on this phone — not real rights management yet (cloud = version 3.0).",pinSet:"🔐 Set / change PIN",pinRemove:"🗑️ Remove PIN",pinAsk:"Master PIN:",pinWrong:"⚠️ Wrong PIN.",pinSaved:"✅ PIN saved on this device.",pinRemoved:"✅ PIN removed.",dataCard:"🛡️ Data & safety",demoDate:"📅 New: every entry has a date — you can also enter for yesterday or 1 December. The check shows totals and duplicates before saving, and a notebook total can be compared.",demoData:"🛡️ New: real data and example are separate. Here you choose “real data only”, delete the example safely and see the backup reminder — everything is still only on this device, the cloud comes with 3.0.",entriesW:"entries",sanitDaysW:"sanitation days",animalsW:"animal events",tasksW:"tasks",contactsW:"contacts",debtsW:"debts",stockW:"stock",transfersW:"transfers",otherW:"other",cancel:"Cancel"}};
+function zt(k,vars){let s=(V27T[lang||"fr"]||V27T.fr)[k]||k;Object.entries(vars||{}).forEach(([a,b])=>s=s.split("{"+a+"}").join(b));return s}
+
+/* --- Demo-Erkennung: nur Flags/Seed-IDs, nie echte Daten --- */
+const SEED_IDS={contacts:["c1","c2","c3","c4","c5"],tasks:["p1","p2","p3","p4","p5"],debts:["d1","d2","d3"],stock:["k1","k2","k3","k4"],transfers:["t1","t2","t3"],recurring:["r1","r2","r3","r4"]};
+function isDemoEntry(x){return !!(x&&(x.seed||x.example||/^ex\d+$/.test(x.id||"")))}
+function isDemoItem(kind,x){
+ if(!x)return false;
+ if(x.seed||x.example)return true;
+ if(kind==="entries")return isDemoEntry(x);
+ if(kind==="animalEvents")return /^ae\d+$/.test(x.id||"");
+ if(kind==="seasons")return String(x.id||"").startsWith("season-");
+ if(kind==="assets")return /Beispiel|Exemple|Example/.test(String(x.place||"")+" "+String(x.crop||""));
+ if(SEED_IDS[kind])return SEED_IDS[kind].includes(x.id);
+ return false;
+}
+function demoSanitDayDates(){
+ const realDates=new Set((S.entries||[]).filter(x=>x.biz==="sanit"&&!isDemoEntry(x)).map(x=>x.date));
+ const seedDates=new Set((S.entries||[]).filter(x=>x.biz==="sanit"&&isDemoEntry(x)&&!x.monthlyTotal).map(x=>x.date));
+ return new Set((S.sanitDays||[]).filter(d=>seedDates.has(d.date)&&!realDates.has(d.date)).map(d=>d.date));
+}
+function demoCounts(biz){
+ const f=(kind,list)=> (list||[]).filter(x=>isDemoItem(kind,x)&&(!biz||x.biz===biz||(kind==="contacts"&&x.roles&&x.roles[biz]))).length;
+ const sd=biz&&biz!=="sanit"?0:demoSanitDayDates().size;
+ return{entries:f("entries",S.entries),sanitDays:sd,animalEvents:biz&&biz!=="vieh"?0:f("animalEvents",S.animalEvents),
+  tasks:f("tasks",S.tasks),contacts:f("contacts",S.contacts),debts:f("debts",S.debts),
+  stock:f("stock",S.stock),transfers:f("transfers",S.transfers),
+  other:(biz?0:f("recurring",S.recurring)+f("seasons",S.seasons)+f("assets",S.assets)+(S.eggRecords||[]).length)};
+}
+function demoTotal(c){return Object.values(c).reduce((n,v)=>n+v,0)}
+function realEntryCount(){return (S.entries||[]).filter(x=>!isDemoEntry(x)).length}
+function demoEntryCount(){return (S.entries||[]).filter(isDemoEntry).length}
+function demoMode(){
+ const m=localStorage.getItem("elono_demo_mode");
+ if(m==="real"||m==="all")return m;
+ return realEntryCount()>0?"real":"all"; /* Standard: echt, sobald eigene Eintraege da sind */
+}
+function setDemoMode(m){localStorage.setItem("elono_demo_mode",m);render()}
+function visibleList(kind,list){
+ if(demoMode()!=="real")return list||[];
+ if(kind==="sanitDays"){const dd=demoSanitDayDates();return (list||[]).filter(d=>!dd.has(d.date))}
+ return (list||[]).filter(x=>!isDemoItem(kind,x));
+}
+let visibleSwapDepth=0;
+const save27Base=save;
+save=function(){if(visibleSwapDepth>0)return;save27Base()};
+function withVisibleData(fn){
+ if(demoMode()!=="real")return fn();
+ const kinds=["entries","tasks","plans","contacts","debts","stock","transfers","recurring","animalEvents","eggRecords","sanitDays","seasons","assets"];
+ const saved={};
+ kinds.forEach(k=>{saved[k]=S[k];if(Array.isArray(S[k]))S[k]=k==="eggRecords"?[]:visibleList(k==="plans"?"tasks":k,S[k])});
+ visibleSwapDepth++;
+ try{return fn()}finally{visibleSwapDepth--;kinds.forEach(k=>{S[k]=saved[k]})}
+}
+const entriesIn27Base=entriesIn;
+entriesIn=function(range,biz){return entriesIn27Base(range,biz).filter(x=>demoMode()!=="real"||!isDemoEntry(x))};
+function modeCardHTML(){
+ const real=realEntryCount(),demo=demoEntryCount(),mode=demoMode();
+ return '<div class="card" id="dataModeCard"><h2>'+zt("dataCard")+'</h2>'
+ +'<div class="seg"><button class="'+(mode==="real"?"on":"")+'" onclick="setDemoMode(\'real\')">'+zt("realOnly")+'</button>'
+ +'<button class="'+(mode==="all"?"on":"")+'" onclick="setDemoMode(\'all\')">'+zt("withDemo")+'</button></div>'
+ +'<p class="mut" style="font-weight:800">'+zt(mode==="real"?"modeReal":"modeDemo",{real:real,demo:demo})+'</p>'
+ +'<p class="mut">'+zt("modeHint")+'</p>'+localWarnHTML()+'</div>';
+}
+function lastBackupISO(){return localStorage.getItem("elono_last_backup")||""}
+function backupDue(){
+ const lb=lastBackupISO();
+ if(realEntryCount()>0&&!lb)return true;
+ return !!lb&&dayDiff(lb.slice(0,10))<-7;
+}
+function localWarnHTML(){
+ const lb=lastBackupISO();
+ return '<div class="warnbox" id="localWarn">📱 '+zt("localOnly")+'<br>'
+ +zt("lastBackup",{date:lb?fmtDate(lb.slice(0,10)):zt("neverBackup")})
+ +(backupDue()?'<br><b>'+zt("backupReminder")+'</b><br><button class="sbtn" style="margin-top:8px" onclick="go(\'more\')">'+zt("backupNow")+'</button>':"")
+ +'</div>';
+}
+
+/* --- Demo loeschen (Vorschau, Bestaetigung, Rueckgaengig, Notfall-Kopie) --- */
+let pendingDemoDelete=null;
+function demoDeletePreview(biz){
+ const c=demoCounts(biz||null),n=demoTotal(c);
+ const rows=[[zt("entriesW"),c.entries],[zt("sanitDaysW"),c.sanitDays],[zt("animalsW"),c.animalEvents],
+  [zt("tasksW"),c.tasks],[zt("contactsW"),c.contacts],[zt("debtsW"),c.debts],[zt("stockW"),c.stock],
+  [zt("transfersW"),c.transfers],[zt("otherW"),c.other]].filter(r=>r[1]>0);
+ pendingDemoDelete=biz||null;
+ const old=document.getElementById("demoDelModal");if(old)old.remove();
+ const div=document.createElement("div");div.id="demoDelModal";div.className="modalBg";
+ div.innerHTML='<div class="modalCard"><h2>'+zt("deleteDemo")+(biz?" · "+esc(bn(biz)):"")+'</h2>'
+ +'<p>'+zt("delPreview",{n:n})+'</p>'
+ +rows.map(r=>'<div class="row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join("")
+ +'<button class="btn" style="margin-top:12px" onclick="doDeleteDemo()">'+zt("delConfirm")+'</button>'
+ +'<button class="btn warn" style="margin-top:10px" onclick="document.getElementById(\'demoDelModal\').remove()">'+zt("cancel")+'</button></div>';
+ document.body.appendChild(div);
+}
+function doDeleteDemo(){
+ const biz=pendingDemoDelete;pendingDemoDelete=null;
+ const m=document.getElementById("demoDelModal");if(m)m.remove();
+ try{localStorage.setItem("elono_emergency",JSON.stringify({date:new Date().toISOString(),data:S}))}catch(e){}
+ armUndo();
+ const keep=(kind,list)=> (list||[]).filter(x=>!(isDemoItem(kind,x)&&(!biz||x.biz===biz||(kind==="contacts"&&x.roles&&x.roles[biz]))));
+ S.entries=keep("entries",S.entries);
+ if(!biz||biz==="sanit"){const dd=demoSanitDayDates();S.sanitDays=(S.sanitDays||[]).filter(d=>!dd.has(d.date));
+  if(!S.entries.some(x=>x.biz==="sanit"&&x.date===dstr(0)&&!isDemoEntry(x))&&S.sanitToday){S.sanitToday.toilet=0;S.sanitToday.wash=0;S.sanitToday.cash=0}}
+ if(!biz||biz==="vieh"){
+  const demoEv=(S.animalEvents||[]).filter(x=>isDemoItem("animalEvents",x));
+  ["pigs","chickens"].forEach(sp=>{
+   const net=demoEv.filter(x=>x.species===sp).reduce((n,x)=>n+((x.type==="born"||x.type==="bought")?x.qty:(x.type==="sold"||x.type==="died"||x.type==="slaughtered")?-x.qty:0),0);
+   const sickDemo=demoEv.filter(x=>x.species===sp&&x.type==="sick").reduce((n,x)=>n+x.qty,0);
+   if(S.animals[sp]){S.animals[sp].count=Math.max(0,S.animals[sp].count-net);
+    if(!(S.animalEvents||[]).some(x=>x.species===sp&&!isDemoItem("animalEvents",x)))S.animals[sp].sick=0;
+    else S.animals[sp].sick=Math.max(0,S.animals[sp].sick-Math.min(sickDemo,S.animals[sp].sick))}});
+  S.animalEvents=keep("animalEvents",S.animalEvents);
+  if(!biz){S.eggRecords=[];if(S.animals)S.animals.eggs=0}
+ }
+ S.tasks=keep("tasks",S.tasks);S.plans=keep("tasks",S.plans);
+ S.contacts=keep("contacts",S.contacts);S.debts=keep("debts",S.debts);
+ S.stock=keep("stock",S.stock);S.transfers=keep("transfers",S.transfers);
+ if(!biz){S.recurring=keep("recurring",S.recurring);S.seasons=keep("seasons",S.seasons);S.assets=keep("assets",S.assets);
+  BIZ.forEach(b=>{const meta=S.bizMeta&&S.bizMeta[b];if(!meta)return;
+   ["address","city","resp"].forEach(f=>{if(/Beispiel|Exemple|Example/.test(String(meta[f]||"")))meta[f]=""})});
+  S.example=false}
+ save();render();toastUndo(zt("delDone"));
+}
+function reloadExample(){
+ if(confirm(zt("reloadWarn2"))){armUndo();
+  try{localStorage.setItem("elono_emergency",JSON.stringify({date:new Date().toISOString(),data:S}))}catch(e){}
+  S=seed();save();homePeriod="month";insPeriod="month";sanitPeriod="month";animalPeriod="month";
+  go("home");toastUndo(at("reloaded"))}
+}
+
+/* --- Datums-Helfer + Parser-Fix (Datum ist nie ein Betrag) --- */
+const MONTH_NAMES={januar:1,janvier:1,january:1,februar:2,fevrier:2,february:2,marz:3,mars:3,march:3,april:4,avril:4,mai:5,may:5,juni:6,juin:6,june:6,juli:7,juillet:7,july:7,august:8,aout:8,september:9,septembre:9,oktober:10,octobre:10,october:10,november:11,novembre:11,dezember:12,decembre:12,december:12,jan:1,fev:2,feb:2,mar:3,apr:4,avr:4,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,okt:10,nov:11,dec:12,dez:12};
+function validISO(y,m,d){const dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d?isoDate(dt):""}
+function extractDate(text){
+ let s=String(text||""),found="";
+ const take=(re,fn)=>{if(found)return;const m=s.match(re);if(!m)return;const iso=fn(m);if(iso){found=iso;s=s.replace(m[0]," ")}};
+ take(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/,m=>validISO(+m[1],+m[2],+m[3]));
+ take(/\b(\d{1,2})[.\/](\d{1,2})[.\/](20\d{2})\b/,m=>validISO(+m[3],+m[2],+m[1]));
+ take(/\b(\d{1,2})[.\/](\d{1,2})[.\/](\d{2})\b/,m=>validISO(2000+ +m[3],+m[2],+m[1]));
+ if(!found){
+  const n=norm(s);
+  const mn=n.match(/\b(\d{1,2})(?:er|e|st|nd|rd|th)?\.?\s+(januar|janvier|january|februar|fevrier|february|marz|mars|march|april|avril|mai|may|juni|juin|june|juli|juillet|july|august|aout|september|septembre|oktober|octobre|october|november|novembre|dezember|decembre|december|jan|fev|feb|mar|apr|avr|jun|jul|aug|sept|sep|oct|okt|nov|dec|dez)\b\.?(?:\s+(20\d{2}))?/);
+  if(mn){const y=mn[3]?+mn[3]:new Date().getFullYear();const iso=validISO(y,MONTH_NAMES[mn[2]],+mn[1]);
+   if(iso){found=!mn[3]&&iso>dstr(0)?validISO(y-1,MONTH_NAMES[mn[2]],+mn[1]):iso;
+    s=s.replace(new RegExp("\\b"+mn[1]+"(?:er|e|st|nd|rd|th)?\\.?\\s+\\S+\\b\\.?(?:\\s+20\\d{2})?","i")," ")}}
+ }
+ take(/\b(\d{1,2})[.\/](\d{1,2})\.?(?!\d)/,m=>{const y=new Date().getFullYear();let iso=validISO(y,+m[2],+m[1]);
+  if(iso&&iso>dstr(0))iso=validISO(y-1,+m[2],+m[1]);return iso});
+ if(!found){const n=norm(s);
+  if(/\b(gestern|hier|yesterday)\b/.test(n))found=dstr(1);
+  else if(/\b(heute|aujourd|today)\b/.test(n))found=dstr(0)}
+ return{date:found||dstr(0),clean:s,hadDate:!!found};
+}
+function parseSegment(seg,defBiz){
+ const raw=String(seg||"").trim();if(!raw)return null;
+ const ex=extractDate(raw),n=norm(ex.clean);
+ let amount=0,cur="fcfa";
+ const km=n.match(/(\d+(?:[.,]\d+)?)\s*k\b/);
+ if(km)amount=Math.round(parseFloat(km[1].replace(",","."))*1000);
+ else{
+  const cands=[];
+  const re=/(\d[\d\s.]*\d|\d+)(?:\s*(fcfa|francs?|euro|eur|€))?/g;let m;
+  while((m=re.exec(n))){const v=Math.round(parseFloat(m[1].replace(/[\s.]/g,""))||0);
+   if(v>0&&!(v>=2020&&v<=2035&&!m[2]))cands.push(v)}
+  if(cands.length)amount=Math.max.apply(null,cands);
+ }
+ if(/€|\beuro\b|\beur\b/.test(n))cur="eur";
+ let cat=null;for(const[c,ws]of CAT_SYN){if(ws.some(w=>n.indexOf(w)>=0)){cat=c;break}}
+ let type=null;
+ if(INC_W.some(w=>n.indexOf(w)>=0))type="inc";
+ if(EXP_W.some(w=>n.indexOf(w)>=0))type="exp";
+ if(!type)type=(cat==="sale"||cat==="service")?"inc":"exp";
+ if(!cat)cat=type==="inc"?"sale":"other";
+ let biz=defBiz||"land1";
+ if(/toilette|toilet|waschen|lavage|washing|sanit/.test(n))biz="sanit";
+ else if(/vieh|elevage|livestock|schwein|porc|pig|huhn|poulet|chicken|eier|oeufs|eggs|futter|aliment|feed|nourriture/.test(n))biz="vieh";
+ else if(/land ?2|terre ?2/.test(n))biz="land2";
+ else if(/land ?1|terre ?1|feld|champ|field/.test(n))biz="land1";
+ let pay="cash";
+ if(/mtn|momo/.test(n))pay="mtn";else if(/orange/.test(n))pay="orange";
+ else if(/bank|banque/.test(n))pay="bank";
+ const fcfaAmount=cur==="eur"?Math.round(amount*655.957):amount;
+ return{type,amount:fcfaAmount,biz,cat,pay,note:raw,date:ex.date,mine:true,selected:true,
+  highAmount:fcfaAmount>2000000};
+}
+
+/* --- ELONO2 (+ ELONO1 kompatibel) --- */
+function parseElonoBlock(text){
+ const rows=[];
+ String(text||"").split("\n").forEach(line=>{
+  const f=line.trim().split("|").map(x=>x.trim());
+  const tag=norm(f[0]||"");
+  let date=dstr(0),typeW,amountRaw,curRaw,bizRaw,catRaw,payRaw,note,externalId="";
+  if(tag==="elono2"){
+   if(f.length<6)return;
+   date=/^\d{4}-\d{2}-\d{2}$/.test(f[1])&&validISO(+f[1].slice(0,4),+f[1].slice(5,7),+f[1].slice(8,10))?f[1]:dstr(0);
+   typeW=f[2];amountRaw=f[3];curRaw=f[4];bizRaw=f[5];catRaw=f[6]||"";payRaw=f[7]||"";note=f[8]||"";externalId=f[9]||"";
+  }else if(tag==="elono1"){
+   if(f.length<3)return;
+   typeW=f[1];amountRaw=f[2];curRaw=f[3];bizRaw=f[4];catRaw=f[5]||"";payRaw=f[6]||"";note=f[7]||"";
+  }else return;
+  const tw=norm(typeW);
+  const type=(tw.indexOf("einnahme")>=0||tw.indexOf("recette")>=0||tw.indexOf("income")>=0||tw==="inc"||tw==="+")?"inc":"exp";
+  let amount=Math.round(parseFloat(String(amountRaw).replace(/[\s.]/g,"").replace(",","."))||0);
+  if(norm(curRaw||"").indexOf("eur")>=0)amount=Math.round(amount*655.957);
+  const bRaw=norm(bizRaw||"");let biz=keyFrom(BIZ_ALIASES,bizRaw)||"";
+  if(!biz){if(/sanit|toilette|waschen|lavage/.test(bRaw))biz="sanit";
+   else if(/vieh|elevage|livestock/.test(bRaw))biz="vieh";
+   else if(/2/.test(bRaw))biz="land2";else biz="land1"}
+  const cRaw=norm(catRaw||"");let cat=null,subcat="";
+  const sk=keyFrom(TERM_ALIASES,catRaw);
+  if(sk&&SUBCAT_BY_KEY[sk]){subcat=sk;cat=SUBCAT_BY_KEY[sk].cat}
+  if(!cat)for(const[c,ws]of CAT_SYN){if(cRaw===c||ws.some(w=>cRaw.indexOf(w)>=0)){cat=c;break}}
+  if(!cat)cat=type==="inc"?"sale":"other";
+  const pRaw=norm(payRaw||"");
+  const pay=keyFrom(PAY_ALIASES,payRaw)||(/mtn|momo/.test(pRaw)?"mtn":/orange/.test(pRaw)?"orange":/bank|banque/.test(pRaw)?"bank":"cash");
+  if(amount>0)rows.push({type,amount,biz,cat,subcat,pay,note:note||"",date:date,mine:true,selected:true,
+   externalId:externalId||undefined,highAmount:amount>2000000});
+ });
+ return rows;
+}
+function isDuplicateCard(r,others){
+ if(r.externalId&&(S.entries||[]).some(x=>x.externalId===r.externalId))return true;
+ if((S.entries||[]).some(x=>x.date===r.date&&x.amount===r.amount&&x.biz===r.biz&&norm(x.note)===norm(r.note)))return true;
+ if(others&&others.some(x=>x!==r&&((r.externalId&&x.externalId===r.externalId)||
+  (x.date===r.date&&x.amount===r.amount&&x.biz===r.biz&&norm(x.note)===norm(r.note)))))return true;
+ return false;
+}
+let pendingHeft="";
+function importSummaryHTML(cards){
+ const sel=cards.filter(x=>x.selected!==false);
+ const inc=sel.filter(x=>x.type==="inc").reduce((n,x)=>n+x.amount,0);
+ const exp=sel.filter(x=>x.type==="exp").reduce((n,x)=>n+x.amount,0);
+ const dates=sel.map(x=>x.date).sort();
+ const byBiz=BIZ.map(b=>{const l=sel.filter(x=>x.biz===b);if(!l.length)return"";
+  const s=sums(l);return '<div class="row"><span>'+esc(bn(b))+'</span><b>⬆ '+fcfa(s.i)+' · ⬇ '+fcfa(s.e)+'</b></div>'}).join("");
+ const heft=parseAmount(pendingHeft);
+ const diff=heft?Math.round((inc-exp)-heft):0;
+ return '<div class="card" id="importSummary"><h3>'+zt("importSummary")+'</h3>'
+ +'<p><b>'+zt("sumLine",{n:sel.length,inc:fcfa(inc),exp:fcfa(exp),
+   from:dates.length?fmtDate(dates[0]):"—",to:dates.length?fmtDate(dates[dates.length-1]):"—"})+'</b></p>'+byBiz
+ +'<label>'+zt("heft")+'</label><input id="heftSum" type="text" inputmode="numeric" value="'+esc(pendingHeft)+'" oninput="fmtAmountInput(this);pendingHeft=this.value;updHeftDiff()">'
+ +'<p id="heftDiff" style="font-weight:800">'+(heft?(diff===0?zt("heftOk"):zt("heftDiff",{diff:fcfa(diff)})):"")+'</p></div>';
+}
+function updHeftDiff(){
+ const sel=pendingCards.filter(x=>x.selected!==false);
+ const net=sel.reduce((n,x)=>n+(x.type==="inc"?x.amount:-x.amount),0);
+ const heft=parseAmount(pendingHeft),el=document.getElementById("heftDiff");
+ if(el)el.textContent=heft?((net-heft)===0?zt("heftOk"):zt("heftDiff",{diff:fcfa(net-heft)})):"";
+}
+function dateFieldHTML(id,value,onchange){
+ return '<label>'+zt("date")+'</label><input id="'+id+'" type="date" value="'+esc(value||dstr(0))+'" onchange="'+onchange+'">'
+ +'<div class="seg" style="margin-top:6px"><button type="button" onclick="setDateField(\''+id+'\',dstr(0))">'+at("todayBtn")+'</button>'
+ +'<button type="button" onclick="setDateField(\''+id+'\',dstr(1))">'+zt("yesterday")+'</button></div>'
+ +((value||dstr(0))>dstr(0)?'<div class="warnbox">'+zt("futureWarn")+'</div>':"");
+}
+function setDateField(id,v){const el=document.getElementById(id);if(el){el.value=v;el.dispatchEvent(new Event("change"))}}
+function confirmHTML(){
+ if(!pendingCards.length)return"";
+ pendingCards.forEach((x,i)=>{if(x.selected===undefined)x.selected=!isDuplicateCard(x,pendingCards.slice(0,i))});
+ return '<div class="card confirm" id="confirmCard"><h2>'+vt("confirmTitle")+'</h2>'
+ +pendingCards.map((x,i)=>{
+  const dup=isDuplicateCard(x,pendingCards.slice(0,i));
+  return '<div class="card" style="margin:10px 0"><label style="font-size:18px"><input type="checkbox" style="width:auto;transform:scale(1.5);margin-right:10px" '+(x.selected!==false?"checked":"")+' onchange="updCard('+i+',\'selected\',this.checked)">'+zt("takeThis")+'</label>'
+  +(dup?'<div class="warnbox">'+zt("dupWarn")+'</div>':"")
+  +(x.amount>2000000?'<div class="warnbox">'+zt("highWarn")+'</div>':"")
+  +dateFieldHTML("cardDate"+i,x.date,"updCard("+i+",'date',this.value)")
+  +'<div class="seg" style="margin-top:8px"><button class="'+(x.type==="inc"?"on-inc":"")+'" onclick="updCard('+i+',\'type\',\'inc\')">⬆ '+t("income")+'</button>'
+  +'<button class="'+(x.type==="exp"?"on-exp":"")+'" onclick="updCard('+i+',\'type\',\'exp\')">⬇ '+t("expense")+'</button></div>'
+  +"<label>"+t("amount")+' (FCFA)</label><input type="text" inputmode="numeric" value="'+x.amount+'" oninput="fmtAmountInput(this)" onchange="updCard('+i+',\'amount\',this.value)">'
+  +'<div class="eur">'+eur(x.amount)+"</div>"
+  +"<label>"+t("business")+'</label><select onchange="updCard('+i+',\'biz\',this.value)">'+BIZ.map(b=>'<option value="'+b+'"'+(b===x.biz?" selected":"")+">"+bn(b)+"</option>").join("")+"</select>"
+  +"<label>"+t("category")+'</label><select onchange="updCard('+i+',\'cat\',this.value)">'+Object.keys(t("cats")).map(c=>'<option value="'+c+'"'+(c===x.cat?" selected":"")+">"+t("cats")[c]+"</option>").join("")+"</select>"
+  +"<label>"+t("payment")+'</label><select onchange="updCard('+i+',\'pay\',this.value)">'
+  +[["cash",t("cash")],["mtn","MTN MoMo"],["orange","Orange Money"],["bank",t("bank")]].map(p=>'<option value="'+p[0]+'"'+(p[0]===x.pay?" selected":"")+">"+p[1]+"</option>").join("")+"</select>"
+  +"<label>"+t("note")+' <span class="mut">('+vt("unknownNote")+')</span></label><input value="'+esc(x.note)+'" onchange="updCard('+i+',\'note\',this.value)">'
+  +'<button class="sbtn" style="margin-top:10px" onclick="pendingCards.splice('+i+',1);render()">'+vt("remove")+"</button></div>"}).join("")
+ +importSummaryHTML(pendingCards)
+ +'<button class="btn" id="confirmSaveBtn" onclick="saveCards()">'+vt("saveAll")+"</button></div>";
+}
+const updCard27Base=updCard;
+updCard=function(i,f,v){if(f==="selected"){pendingCards[i].selected=!!v;render();return}
+ if(f==="date"){pendingCards[i].date=v||dstr(0);render();return}
+ updCard27Base(i,f,v);if(f==="amount"||f==="biz")render()};
+function saveCards(){
+ let added=0,skip=0;
+ pendingCards.forEach(r=>{
+  if(r.selected===false||r.amount<=0){skip++;return}
+  if(!r.subcat)r.subcat=inferSubcat(r,r.note);
+  if(isDuplicateCard(r,null)){skip++;return}
+  const row=Object.assign({id:"e"+Date.now()+added},r);
+  delete row.selected;delete row.highAmount;
+  S.entries.unshift(row);added++});
+ save();pendingCards=[];pendingHeft="";dictText="";
+ toast("✅ "+added+" "+t("imported")+" · "+skip+" "+t("skipped"));
+ if(role==="master")go("home");else render();
+}
+const parseDictation27Base=parseDictation;
+parseDictation=function(){pendingHeft="";parseDictation27Base()};
+const bridgeImport27Base=bridgeImport;
+bridgeImport=function(){pendingHeft="";bridgeImport27Base()};
+bridgeCard=function(){
+ const ex={fr:"ELONO2|2026-12-01|recette|5000|FCFA|Sanitaires|Toilettes|Espèces|Recettes toilettes (photo)|photo-2026-12-01",
+  de:"ELONO2|2026-12-01|einnahme|5000|FCFA|Sanitär|Toilette|Bar|Toiletten-Einnahmen (Foto)|foto-2026-12-01",
+  en:"ELONO2|2026-12-01|income|5000|FCFA|Sanitation|Toilets|Cash|Toilet income (photo)|photo-2026-12-01"}[lang||"fr"];
+ return '<div class="card" id="bridgeCard"><h2>'+vt("bridge")+'</h2><div class="mut">'+vt("bridgeHint")
+ +'<br><code>'+esc(ex)+'</code></div><textarea id="bridgeText" placeholder="'+esc(ex)+'"></textarea>'
+ +'<button class="btn sec" style="margin-top:10px" onclick="bridgeImport()">'+vt("bridgeBtn")+"</button></div>"};
+
+/* --- Foto verkleinern (Beleg pro Eintrag) --- */
+function compressPhoto(file,cb){
+ const r=new FileReader();
+ r.onload=e=>{const img=new Image();
+  img.onload=()=>{try{
+    const max=1000,sc=Math.min(1,max/Math.max(img.width,img.height));
+    const cv=document.createElement("canvas");
+    cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    let out=cv.toDataURL("image/jpeg",0.72);
+    if(out.length>600000)out=cv.toDataURL("image/jpeg",0.5);
+    cb(out.length<=600000?out:"");
+   }catch(err){cb("")}};
+  img.onerror=()=>cb("");img.src=e.target.result};
+ r.onerror=()=>cb("");r.readAsDataURL(file);
+}
+let entryPhoto="";
+const photoPrev27Base=photoPrev;
+photoPrev=function(inp){
+ if(inp.files&&inp.files[0])compressPhoto(inp.files[0],out=>{
+  entryPhoto=out;
+  const box=document.getElementById("photoBox");
+  if(box)box.innerHTML=out?'<img class="preview" src="'+out+'">':"";
+  if(!out)toast(zt("photoBig"))});
+};
+const receiptPrev27Base=receiptPrev;
+receiptPrev=function(inp){
+ if(inp.files&&inp.files[0])compressPhoto(inp.files[0],out=>{
+  receiptPhoto=out;
+  const box=document.getElementById("rcBox");
+  if(box)box.innerHTML=out?'<img class="preview" src="'+out+'">':"";
+  if(!out)toast(zt("photoBig"))});
+};
+
+/* --- Eintrag-Formular + Beleg mit Datum --- */
+const vAdd27Base=vAdd;
+vAdd=function(){
+ let html=vAdd27Base();
+ html=html.replace('<label>'+t("business")+'</label><select id="fBiz">',
+  dateFieldHTML("fDate",form.date||dstr(0),"form.date=this.value;if(this.value>dstr(0))toast(zt('futureWarn'))")
+  +'<label>'+t("business")+'</label><select id="fBiz">');
+ return html;
+};
+const receiptCard27Base=receiptCard;
+receiptCard=function(){
+ let html=receiptCard27Base();
+ html=html.replace('<label>'+t("business")+'</label><select id="rcBiz">',
+  dateFieldHTML("rcDate",dstr(0),"if(this.value>dstr(0))toast(zt('futureWarn'))")
+  +'<label>'+t("business")+'</label><select id="rcBiz">');
+ return html;
+};
+function saveEntry(){
+ const v=parseAmount(document.getElementById("fAmount").value);
+ if(v<=0){toast("⚠️ "+t("amount"));return}
+ const amount=form.cur==="eur"?Math.round(v*RATE):Math.round(v);
+ const dateEl=document.getElementById("fDate"),date=dateEl&&dateEl.value?dateEl.value:dstr(0);
+ const sub=document.getElementById("fSubcat");
+ const row={id:"e"+Date.now(),date:date,type:form.type,amount:amount,
+  biz:document.getElementById("fBiz").value,cat:document.getElementById("fCat").value,
+  subcat:sub?sub.value:"",pay:document.getElementById("fPay").value,
+  note:document.getElementById("fNote").value,mine:true};
+ if(entryPhoto)row.photo=entryPhoto;
+ S.entries.unshift(row);entryPhoto="";form.date=dstr(0);
+ save();toast(t("saved"));if(role==="master")go("home");else render();
+}
+function saveReceipt(){
+ const amount=Math.round(parseAmount(document.getElementById("rcAmount").value));
+ const note="🧾 "+(document.getElementById("rcNote").value||vt("receipt"));
+ const dateEl=document.getElementById("rcDate"),date=dateEl&&dateEl.value?dateEl.value:dstr(0);
+ const sub=document.getElementById("rcSubcat");
+ let entryId="";
+ if(amount>0){entryId="e"+Date.now();
+  const row={id:entryId,date:date,type:"exp",amount:amount,biz:document.getElementById("rcBiz").value,
+   cat:document.getElementById("rcCat").value,subcat:sub?sub.value:"",pay:"cash",note:note,mine:true};
+  if(receiptPhoto)row.photo=receiptPhoto;
+  S.entries.unshift(row)}
+ S.receipts.unshift({id:"rc"+Date.now(),date:date,note:note,entryId:entryId,
+  photo:receiptPhoto&&receiptPhoto.length<600000?receiptPhoto:""});
+ receiptPhoto="";save();toast(t("saved"));render();
+}
+/* WhatsApp-Textimport mit Datum */
+function previewImport(){
+ const biz=document.getElementById("fBiz").value;form.importRows=[];
+ document.getElementById("impText").value.split("\n").forEach(line=>{
+  const m=line.trim().match(/^([+-])\s*([\d\s.,]+)\s*(.*)$/);if(!m)return;
+  const amount=Math.round(parseFloat(m[2].replace(/\s/g,"").replace(",","."))||0);if(amount<=0)return;
+  const ex=extractDate(m[3]||"");
+  form.importRows.push({type:m[1]==="+"?"inc":"exp",amount:amount,note:(m[3]||"").trim(),biz:biz,
+   cat:m[1]==="+"?"sale":"other",pay:"cash",date:ex.date,mine:true,selected:true})});
+ const box=document.getElementById("impBox");
+ box.innerHTML=form.importRows.length
+  ?form.importRows.map((x,i)=>'<label style="display:block"><input type="checkbox" style="width:auto;transform:scale(1.4);margin-right:8px" checked onchange="form.importRows['+i+'].selected=this.checked">'+esc(x.date)+" · "+(x.type==="inc"?"+":"−")+" "+fcfa(x.amount)+" · "+esc(x.note)
+   +(isDuplicateCard(x,form.importRows.slice(0,i))?' <b class="neg">'+zt("dupWarn")+"</b>":"")+"</label>").join("")
+   +importSummaryHTML(form.importRows)
+   +'<button class="btn" style="margin-top:10px" onclick="confirmImport()">'+t("confirmImport")+"</button>"
+  :"—";
+}
+function confirmImport(){
+ let added=0,skip=0;
+ form.importRows.forEach(r=>{
+  if(r.selected===false||isDuplicateCard(r,null)){skip++;return}
+  const row=Object.assign({id:"e"+Date.now()+added},r);delete row.selected;
+  S.entries.unshift(row);added++});
+ save();form.importRows=[];pendingHeft="";
+ toast("✅ "+added+" "+t("imported")+" · "+skip+" "+t("skipped"));render();
+}
+
+/* --- Sanitär-Tageszähler mit Datum --- */
+let sanitDate=dstr(0);
+const vSanit27Base=vSanit;
+vSanit=function(){
+ let html=withVisibleData(()=>vSanit27Base());
+ html=html.replace('<label>🚽 ',
+  dateFieldHTML("sDate",sanitDate,"loadSanitDate(this.value)")+'<label>🚽 ');
+ return html;
+};
+function loadSanitDate(date){
+ sanitDate=date||dstr(0);
+ const day=(S.sanitDays||[]).find(d=>d.date===sanitDate);
+ const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v};
+ if(day){set("sToilet",day.toilet);set("sWash",day.wash);
+  set("sToiletPrice",day.toiletPrice);set("sWashPrice",day.washPrice);set("sCash",day.cashCounted||"")}
+ else if(sanitDate!==dstr(0)){set("sToilet",0);set("sWash",0);set("sCash","")}
+ else{set("sToilet",S.sanitToday.toilet);set("sWash",S.sanitToday.wash);set("sCash",S.sanitToday.cash||"")}
+ if(typeof updSanit==="function")updSanit();
+ if(sanitDate>dstr(0))toast(zt("futureWarn"));
+}
+function saveSanit(){
+ const vals=readSanit(),date=sanitDate||dstr(0),tot=sanitTotal(vals),id="sanit-"+date;
+ const row={id:id,date:date,type:"inc",amount:tot,biz:"sanit",cat:"service",subcat:"toilet",pay:"cash",
+  note:t("toilet")+" "+vals.toilet+" · "+t("wash")+" "+vals.wash,mine:true,seed:false,example:false};
+ const ex=S.entries.find(x=>x.id===id&&!isDemoEntry(x))||
+  S.entries.find(x=>x.biz==="sanit"&&x.type==="inc"&&x.date===date&&!x.monthlyTotal&&isDemoEntry(x));
+ if(ex){const keepId=isDemoEntry(ex)?id:ex.id;Object.assign(ex,row);ex.id=keepId;delete ex.monthlyTotal;delete ex.toilet;delete ex.wash;delete ex.days}
+ else S.entries.unshift(row);
+ S.sanitDays=(S.sanitDays||[]).filter(d=>d.date!==date);
+ S.sanitDays.push({date:date,toilet:vals.toilet,wash:vals.wash,toiletPrice:vals.toiletPrice,
+  washPrice:vals.washPrice,cashCounted:vals.cash||0,mine:true});
+ S.sanitDays.sort((a,b)=>a.date<b.date?-1:1);
+ if(date===dstr(0))S.sanitToday=vals;
+ save();toast(t("saved"));render();
+}
+const sanitStats27Base=sanitStats;
+sanitStats=function(kind){
+ if(demoMode()!=="real")return sanitStats27Base(kind);
+ return withVisibleData(()=>sanitStats27Base(kind));
+};
+
+/* --- Eintrag bearbeiten + Verlauf + Foto --- */
+let editingEntry=false;
+function vEntry(){
+ const x=S.entries.find(e=>e.id===entryId);if(!x)return vHome();
+ applyExampleLanguage();
+ const head='<button class="sbtn" onclick="editingEntry=false;go(\''+entryBack+'\')">'+vt("back")+'</button><div style="height:10px"></div>';
+ if(editingEntry&&role==="master"){
+  return head+'<div class="card"><h2>'+zt("edit")+' · '+wt("entryDetail")+'</h2>'
+  +dateFieldHTML("eDate",x.date,"")
+  +'<div class="seg" style="margin-top:8px"><button id="eSegInc" class="'+(x.type==="inc"?"on-inc":"")+'" onclick="editType=\'inc\';render()">⬆ '+t("income")+'</button>'
+  +'<button id="eSegExp" class="'+(x.type==="exp"?"on-exp":"")+'" onclick="editType=\'exp\';render()">⬇ '+t("expense")+'</button></div>'
+  +"<label>"+t("amount")+' (FCFA)</label><input id="eAmount" type="text" inputmode="numeric" value="'+x.amount+'" oninput="fmtAmountInput(this)">'
+  +"<label>"+t("business")+'</label><select id="eBiz">'+BIZ.map(b=>'<option value="'+b+'"'+(b===x.biz?" selected":"")+">"+bn(b)+"</option>").join("")+"</select>"
+  +"<label>"+t("category")+'</label><select id="eCat" onchange="populateSubcatSelect(document.getElementById(\'eSubcat\'),this.value)">'+Object.keys(t("cats")).map(c=>'<option value="'+c+'"'+(c===x.cat?" selected":"")+">"+t("cats")[c]+"</option>").join("")+"</select>"
+  +"<label>"+lt("subcat")+'</label><select id="eSubcat">'+subcatOptions(x.cat,x.subcat)+"</select>"
+  +"<label>"+t("payment")+'</label><select id="ePay">'+[["cash",t("cash")],["mtn","MTN MoMo"],["orange","Orange Money"],["bank",t("bank")]].map(p=>'<option value="'+p[0]+'"'+(p[0]===x.pay?" selected":"")+">"+p[1]+"</option>").join("")+"</select>"
+  +"<label>"+t("note")+'</label><input id="eNote" value="'+esc(x.note||"")+'">'
+  +"<label>"+zt("attachPhoto")+'</label><input id="ePhoto" type="file" accept="image/*" onchange="editPhotoPrev(this)"><div id="ePhotoBox">'
+  +(x.photo?'<img class="preview" src="'+x.photo+'">':"")+"</div>"
+  +(x.photo?'<button class="sbtn" onclick="editPhotoRemove=true;document.getElementById(\'ePhotoBox\').innerHTML=\'\'">'+zt("removePhoto")+"</button>":"")
+  +'<button class="btn" style="margin-top:14px" onclick="saveEntryEdit()">'+zt("saveEdit")+"</button>"
+  +'<button class="btn warn" style="margin-top:10px" onclick="editingEntry=false;render()">'+zt("cancel")+"</button></div>";
+ }
+ const hist=(x.history||[]).slice().reverse();
+ return head+'<div class="card"><h2>'+(x.type==="inc"?"⬆ "+t("income"):"⬇ "+t("expense"))+" · "+wt("entryDetail")
+ +(isDemoEntry(x)?' <span class="mut">🧪 '+t("example")+"</span>":"")+"</h2>"+money(x.amount)
+ +'<div class="row"><span>'+t("business")+'</span><b class="clickable" onclick="openBiz(\''+x.biz+'\')">'+esc(bn(x.biz))+" ›</b></div>"
+ +'<div class="row"><span>'+t("category")+"</span><b>"+esc(catLabel(x.cat))+(x.subcat?" · "+esc(subcatLabel(x.subcat)):"")+"</b></div>"
+ +'<div class="row"><span>'+t("payment")+"</span><b>"+esc(payName(x.pay))+"</b></div>"
+ +'<div class="row"><span>'+wt("date")+"</span><b>"+esc(x.date)+"</b></div>"
+ +'<div class="row"><span>'+t("note")+"</span><b>"+esc(x.note||"—")+"</b></div>"
+ +(x.externalId?'<div class="row"><span>🆔</span><b>'+esc(x.externalId)+"</b></div>":"")
+ +(x.photo?'<div style="margin-top:10px"><b>'+zt("attachPhoto")+'</b><br><img class="preview" src="'+x.photo+'"></div>':"")
+ +(hist.length?"<h3 style=\"margin-top:14px\">"+zt("changes")+"</h3>"+hist.map(h=>
+   '<div class="row"><span class="mut">'+esc(h.at||h.date||"")+" · "+esc(h.who||"")+"</span><span>"+esc(h.field)+": "+esc(h.from)+" → "+esc(h.to)+"</span></div>").join(""):"")
+ +(role==="master"?'<button class="btn sec" style="margin-top:14px" onclick="startEntryEdit()">'+zt("edit")+"</button>":"")
+ +delBtn("entry",x.id,at("delEntry"))+"</div>";
+}
+let editType="inc",editPhotoData="",editPhotoRemove=false;
+function startEntryEdit(){const x=S.entries.find(e=>e.id===entryId);editType=x?x.type:"inc";
+ editPhotoData="";editPhotoRemove=false;editingEntry=true;render()}
+function editPhotoPrev(inp){
+ if(inp.files&&inp.files[0])compressPhoto(inp.files[0],out=>{
+  editPhotoData=out;editPhotoRemove=false;
+  const box=document.getElementById("ePhotoBox");
+  if(box)box.innerHTML=out?'<img class="preview" src="'+out+'">':"";
+  if(!out)toast(zt("photoBig"))});
+}
+function saveEntryEdit(){
+ const x=S.entries.find(e=>e.id===entryId);if(!x)return;
+ const next={date:document.getElementById("eDate").value||x.date,type:editType,
+  amount:Math.round(parseAmount(document.getElementById("eAmount").value)),
+  biz:document.getElementById("eBiz").value,cat:document.getElementById("eCat").value,
+  subcat:document.getElementById("eSubcat").value,pay:document.getElementById("ePay").value,
+  note:document.getElementById("eNote").value};
+ if(next.amount<=0){toast("⚠️ "+t("amount"));return}
+ x.history=x.history||[];
+ const now=new Date().toISOString().slice(0,16).replace("T"," ");
+ Object.keys(next).forEach(f=>{
+  if(String(x[f]||"")!==String(next[f]||"")){
+   x.history.push({at:now,who:role,field:f,from:String(x[f]||""),to:String(next[f]||"")});
+   x[f]=next[f]}});
+ if(editPhotoData){x.history.push({at:now,who:role,field:"photo",from:x.photo?"📷":"—",to:"📷"});x.photo=editPhotoData}
+ if(editPhotoRemove&&x.photo){x.history.push({at:now,who:role,field:"photo",from:"📷",to:"—"});delete x.photo}
+ x.updatedAt=now;x.mine=true;
+ editingEntry=false;save();toast(t("saved"));render();
+}
+
+/* --- Sicherung: zusammenfuehren statt nur ersetzen --- */
+const MERGE_COLLECTIONS=["entries","tasks","plans","contacts","debts","stock","transfers","recurring","animalEvents","receipts","seasons","assets"];
+function itemKey(x){if(!x)return"";if(x.externalId)return"ext:"+x.externalId;if(x.id)return"id:"+x.id;
+ const j=JSON.stringify(x);let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))>>>0;return"h:"+h+":"+j.length}
+function itemStamp(x){
+ if(!x)return"";
+ if(x.updatedAt)return String(x.updatedAt);
+ const h=x.history||[];
+ return h.length?String(h[h.length-1].at||h[h.length-1].date||""):"";
+}
+function mergeData(current,incoming){
+ const data=JSON.parse(JSON.stringify(current));
+ let added=0,existing=0,conflicts=0;
+ MERGE_COLLECTIONS.forEach(kind=>{
+  const cur=Array.isArray(data[kind])?data[kind]:(data[kind]=[]);
+  const byKey=new Map(cur.map(x=>[itemKey(x),x]).filter(([k])=>k));
+  (incoming[kind]||[]).forEach(item=>{
+   const k=itemKey(item);
+   if(!k||!byKey.has(k)){cur.push(JSON.parse(JSON.stringify(item)));if(k)byKey.set(k,cur[cur.length-1]);added++;return}
+   const old=byKey.get(k);
+   if(JSON.stringify(old)===JSON.stringify(item)){existing++;return}
+   conflicts++;
+   if(itemStamp(item)>itemStamp(old)){
+    const idx=cur.indexOf(old);cur[idx]=JSON.parse(JSON.stringify(item));byKey.set(k,cur[idx])}
+  });
+ });
+ /* Sanitär-Tage + Eier nach Datum zusammenfuehren */
+ [["sanitDays"],["eggRecords"]].forEach(([kind])=>{
+  const cur=Array.isArray(data[kind])?data[kind]:(data[kind]=[]);
+  const byDate=new Map(cur.map(x=>[x.date,x]));
+  (incoming[kind]||[]).forEach(item=>{
+   if(!byDate.has(item.date)){cur.push(JSON.parse(JSON.stringify(item)));byDate.set(item.date,item);added++}
+   else if(JSON.stringify(byDate.get(item.date))===JSON.stringify(item))existing++;
+   else conflicts++});
+  cur.sort((a,b)=>a.date<b.date?-1:1);
+ });
+ return{data:data,added:added,existing:existing,conflicts:conflicts};
+}
+function renderBackupPreview(){
+ const old=document.getElementById("backupModal");if(old)old.remove();
+ if(!pendingBackup)return;
+ const d=pendingBackup.data;
+ const when=pendingBackup.obj.exportedAt?fmtDate(String(pendingBackup.obj.exportedAt).slice(0,10)):"?";
+ const div=document.createElement("div");div.id="backupModal";div.className="modalBg";
+ div.innerHTML='<div class="modalCard"><h2>'+at("backupImport")+"</h2><p>"
+ +esc(aText("backupPreview",{date:when,entries:(d.entries||[]).length,
+   biz:BIZ.length,contacts:(d.contacts||[]).length,tasks:(d.tasks||[]).length}))
+ +'</p><div class="warnbox">'+at("backupWarn")+"</div>"
+ +'<button class="btn" onclick="applyBackup(\'merge\')">'+zt("merge")+"</button>"
+ +'<button class="btn sec" style="margin-top:10px" onclick="applyBackup(\'replace\')">'+zt("replace")+"</button>"
+ +'<button class="btn warn" style="margin-top:10px" onclick="closeBackupPreview()">'+at("close")+"</button></div>";
+ document.body.appendChild(div);
+}
+function applyBackup(mode){
+ if(!pendingBackup)return;
+ try{localStorage.setItem("elono_emergency",JSON.stringify({date:new Date().toISOString(),data:S}))}catch(e){}
+ armUndo();
+ let report="";
+ if(mode==="merge"){
+  const r=mergeData(S,pendingBackup.data);S=r.data;
+  report=zt("mergeDone",{added:r.added,existing:r.existing,conflicts:r.conflicts});
+ }else S=pendingBackup.data;
+ pendingBackup=null;closeBackupPreview();
+ ensureV2();save();go("home");toastUndo(report||at("backupDone"));
+}
+const downloadBackup27Base=downloadBackup;
+downloadBackup=function(){localStorage.setItem("elono_last_backup",new Date().toISOString());downloadBackup27Base();render()};
+const shareBackup27Base=shareBackup;
+shareBackup=function(){localStorage.setItem("elono_last_backup",new Date().toISOString());shareBackup27Base()};
+
+/* --- Master-PIN lokal (nur Geraeteschutz, ehrlich beschriftet) --- */
+function pinHash(pin){let h=5381;const s="elono:"+pin;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return "h"+h.toString(36)}
+function setMasterPin(){
+ const pin=prompt(zt("pinTitle")+" (4–6)");if(pin===null)return;
+ if(!/^\d{4,6}$/.test(pin.trim())){toast("⚠️ 4–6");return}
+ localStorage.setItem("elono_master_pin",pinHash(pin.trim()));toast(zt("pinSaved"));render();
+}
+function removeMasterPin(){localStorage.removeItem("elono_master_pin");toast(zt("pinRemoved"));render()}
+const toggleRole27Base=toggleRole;
+toggleRole=function(){
+ if(role==="worker"&&localStorage.getItem("elono_master_pin")){
+  const pin=prompt(zt("pinAsk"));if(pin===null)return;
+  if(pinHash(String(pin).trim())!==localStorage.getItem("elono_master_pin")){toast(zt("pinWrong"));return}
+ }
+ toggleRole27Base();
+};
+
+/* --- Ansichten: Modus-Karte, Lokal-Warnung, Demo-loeschen --- */
+const vHome27Base=vHome;
+vHome=function(){return modeCardHTML()+withVisibleData(()=>vHome27Base())};
+const vDetail27Base=vDetail;
+vDetail=function(){
+ return withVisibleData(()=>vDetail27Base())
+ +'<div class="card" id="bizDataCard"><h2>'+zt("dataCard")+'</h2>'
+ +'<p class="mut" style="font-weight:800">'+zt(demoMode()==="real"?"modeReal":"modeDemo",
+   {real:realEntryCount(),demo:demoEntryCount()})+'</p>'
+ +'<button class="btn sec" onclick="demoDeletePreview(\''+curBiz+'\')">'+zt("deleteDemoBiz")+'</button></div>';
+};
+const buildReport27Base=buildReport;
+buildReport=function(off){return withVisibleData(()=>buildReport27Base(off))};
+const searchAll27Base=searchAll;
+searchAll=function(q){return withVisibleData(()=>searchAll27Base(q))};
+const attentionItems27Base=attentionItems;
+attentionItems=function(){return withVisibleData(()=>attentionItems27Base())};
+const vMore27Base=vMore;
+vMore=function(){
+ const hasPin=!!localStorage.getItem("elono_master_pin");
+ return modeCardHTML()
+ +'<div class="card" id="dataSafetyCard"><h2>'+zt("dataCard")+'</h2>'
+ +'<button class="btn sec" onclick="demoDeletePreview(null)">'+zt("deleteDemo")+'</button>'
+ +"<h3 style=\"margin-top:16px\">"+zt("pinTitle")+"</h3><p class=\"mut\">"+zt("pinHint")+"</p>"
+ +'<button class="btn sec" onclick="setMasterPin()">'+zt("pinSet")+"</button>"
+ +(hasPin?'<button class="btn warn" style="margin-top:10px" onclick="removeMasterPin()">'+zt("pinRemove")+"</button>":"")
+ +"</div>"
+ +vMore27Base();
+};
+const backupCardHTML27Base=backupCardHTML;
+backupCardHTML=function(){return backupCardHTML27Base().replace("</div>",localWarnHTML()+"</div>")};
+
+/* Listenansichten respektieren Echt-Modus */
+["vPlans","vDebts","vTransfers","vContacts","vAssets","vAnimals","vBiz"].forEach(n=>{
+ if(typeof globalThis[n]==="function"){const base=globalThis[n];
+  globalThis[n]=function(){return withVisibleData(()=>base.apply(this,arguments))}}});
+
+/* --- Demo + Was-ist-neu --- */
+const demoSteps27Base=demoSteps;
+demoSteps=function(){
+ const steps=demoSteps27Base();
+ steps.splice(steps.length-1,0,
+  {sel:"#confirmCard",prepare:()=>{go("add");
+    pendingCards=parseElonoBlock("ELONO2|"+dstr(1)+"|"+(lang==="fr"?"recette":lang==="de"?"einnahme":"income")+"|5000|FCFA|"+(lang==="fr"?"Sanitaires":lang==="de"?"Sanitär":"Sanitation")+"|"+(lang==="fr"?"Toilettes":lang==="de"?"Toilette":"Toilets")+"|"+(lang==="fr"?"Espèces":lang==="de"?"Bar":"Cash")+"|Demo|demo-1");
+    pendingHeft="";render()},
+   text:zt("demoDate"),delay:12000},
+  {sel:"#dataSafetyCard",prepare:()=>{pendingCards=[];go("more")},
+   text:zt("demoData"),delay:12000});
+ return steps;
+};
+const showWhatsNew27Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew27Base(groups);
+ wnDemoStart=groups.some(g=>g.v==="2.7.0")?Math.max(0,demoSteps().length-3):wnDemoStart};
+WHATS_NEW.unshift({v:"2.7.0",items:[
+ {icon:"📅",audience:"all",fr:"Chaque entrée a maintenant une date : enregistrez aussi pour hier ou le 1er décembre. Un contrôle montre sommes et doublons avant d'enregistrer.",
+  de:"Jeder Eintrag hat jetzt ein Datum: Trag auch für gestern oder den 1. Dezember ein. Eine Kontrolle zeigt Summen und Duplikate vor dem Speichern.",
+  en:"Every entry now has a date: enter for yesterday or 1 December too. A check shows totals and duplicates before saving."},
+ {icon:"🛡️",audience:"all",fr:"Vraies données et exemple séparés : « vraies données seulement » pour les sommes, et suppression de l'exemple en sécurité — vos vraies données restent.",
+  de:"Echte Daten und Beispiel getrennt: „Nur echte Daten“ für die Summen, und das Beispiel sicher löschen – deine echten Daten bleiben.",
+  en:"Real data and example separated: “real data only” for totals, and delete the example safely — your real data stays."},
+ {icon:"✏️",audience:"all",fr:"Les entrées peuvent être modifiées, avec historique et photo du reçu.",
+  de:"Einträge kannst du jetzt bearbeiten, mit Änderungsverlauf und Foto-Beleg.",
+  en:"Entries can now be edited, with change history and receipt photo."},
+ {icon:"🔀",audience:"master",fr:"Sauvegarde : fusionner au lieu de remplacer, rappel de sauvegarde, et avertissement clair « seulement sur cet appareil » jusqu'à la cloud (3.0).",
+  de:"Sicherung: Zusammenführen statt Ersetzen, Sicherungs-Erinnerung und klare Warnung „nur auf diesem Gerät“ bis zur Cloud (3.0).",
+  en:"Backup: merge instead of replace, backup reminder, and a clear “only on this device” warning until the cloud (3.0)."}]});
 
 migrateSeed();
 ensureV2();
