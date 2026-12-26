@@ -161,6 +161,14 @@ nav button.plus .ic{width:46px;height:46px;line-height:46px;background:var(--gre
  .warnbox,.attcard{background:#2e2718;border-color:#6b5726}
  nav button.on{background:var(--green2);color:var(--green)} nav button.plus .ic{background:#2e7d4f}
  .bar{background:#3a3327} code{background:#332c20;color:var(--ink)}
+ /* 2.8.1: aktive Zustaende im Dark Mode lesbar (WCAG AA) */
+ .seg button.on,.seg3 button.on{background:#f4ecdc;border-color:#f4ecdc;color:#2b251c}
+ .chip.on,.seg button.on-inc{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
+ .seg button.on-exp,.micbtn.listening{background:#9c3a2b;border-color:#9c3a2b;color:#fff}
+ .avatar{background:#2e7d4f;color:#fff}
+ .attbadge{background:#e08a5f;color:#2b251c}
+ #toast{background:#f4ecdc;color:#2b251c}
+ #demoClose{color:var(--ink)}
 }
 </style>
 </head>
@@ -175,7 +183,7 @@ nav button.plus .ic{width:46px;height:46px;line-height:46px;background:var(--gre
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.8.0</span></h1>
+  <h1>Elono Business <span class="eur">2.8.1</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -566,7 +574,7 @@ function addTransfer(){const eurV=+document.getElementById("trEur").value||0,fee
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
  S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.8.0";
+const APP_VERSION="2.8.1";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -977,6 +985,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.8.1",date:"2026-12-26",fr:"🌙 Petit correctif : en mode sombre, les boutons choisis (par ex. « Vraies données seulement », « Ce mois ») sont de nouveau bien lisibles. Aucune donnée changée.",
+  de:"🌙 Kleine Korrektur: Im Dark Mode sind ausgewählte Knöpfe (z. B. „Nur echte Daten“, „Dieser Monat“) wieder deutlich lesbar. Keine Daten verändert.",
+  en:"🌙 Small fix: in dark mode, selected buttons (e.g. “Real data only”, “This month”) are clearly readable again. No data changed."},
  {v:"2.8.0",date:"2026-12-26",fr:"🌿 Look calme et adulte (vert profond, sable, terracotta, mode sombre du téléphone respecté). Clôture du jour sanitaires avec différence espèces/MoMo et historique des prix, confirmation patron pour les entrées des employés, avertissements réglables, compteur de sauvegarde, chemin photo du cahier → Mika (ELONO2). Démo en 21 étapes.",
   de:"🌿 Ruhiger, erwachsener Look (tiefes Grün, warmes Sand, Terracotta, Handy-Dark-Mode respektiert). Tagesabschluss Sanitär mit Bargeld/MoMo-Differenz und Preishistorie, Master-Bestätigung für Mitarbeiter-Einträge, einstellbare Warnungen, Sicherungs-Zähler, Heft-Foto-Weg zu Mika (ELONO2). Demo jetzt 21 Schritte.",
   en:"🌿 Calm, grown-up look (deep green, warm sand, terracotta, phone dark mode respected). Sanitation day closing with cash/MoMo difference and price history, master confirmation for employee entries, adjustable warnings, backup counter, notebook-photo route to Mika (ELONO2). Demo now 21 steps."},
@@ -3010,7 +3021,7 @@ function backupDue(){
 }
 function localWarnHTML(){
  const lb=lastBackupISO();
- return '<div class="warnbox" id="localWarn">📱 '+zt("localOnly")+'<br>'
+ return '<div class="warnbox" id="localWarn">'+zt("localOnly")+'<br>'
  +zt("lastBackup",{date:lb?fmtDate(lb.slice(0,10)):zt("neverBackup")})
  +(backupDue()?'<br><b>'+zt("backupReminder")+'</b><br><button class="sbtn" style="margin-top:8px" onclick="go(\'more\')">'+zt("backupNow")+'</button>':"")
  +'</div>';
@@ -3783,7 +3794,7 @@ shareBackup=function(){shareBackup28Base();markBackupDone();setTimeout(render,30
 const localWarnHTML28Base=localWarnHTML;
 localWarnHTML=function(){
  const n=changedRealEntries(),lb=lastBackupISO();
- return '<div class="warnbox" id="localWarn">📱 '+zt("localOnly")+"<br>"
+ return '<div class="warnbox" id="localWarn">'+zt("localOnly")+"<br>"
   +zt("lastBackup",{date:lb?fmtDate(lb.slice(0,10)):zt("neverBackup")})
   +(n?'<br><b>'+yt("backupChanged",{n:n})+"</b>":"")
   +(backupDue()?'<br><button class="sbtn" style="margin-top:8px" onclick="shareBackup()">'+yt("backupShareNow")
@@ -3913,6 +3924,10 @@ WHATS_NEW.unshift({v:"2.8.0",items:[
   de:"Heft-Foto: an Mika schicken, sie antwortet mit ELONO2, hier prüfen und bestätigen.",
   en:"Notebook photo: send it to Mika, she replies with ELONO2, check and confirm here."}]});
 
+WHATS_NEW.unshift({v:"2.8.1",items:[
+ {icon:"🌙",audience:"all",fr:"Mode sombre corrigé : les boutons choisis sont de nouveau bien lisibles.",
+  de:"Dark Mode korrigiert: Ausgewählte Knöpfe sind wieder deutlich lesbar.",
+  en:"Dark mode fixed: selected buttons are clearly readable again."}]});
 migrateSeed();
 ensureV2();
 if(location.hash.indexOf("#import=")===0){try{pendingCards=parseElonoBlock(decodeURIComponent(location.hash.slice(8)));if(pendingCards.length)view="add"}catch(e){}}
