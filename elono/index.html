@@ -121,6 +121,47 @@ body.demo-lock main{padding-bottom:calc(30dvh + 130px)}
 #toast #undoBtn{background:#ffb020;color:#1c2521;border:none;border-radius:12px;padding:14px 20px;font-size:19px;font-weight:900;cursor:pointer;min-height:56px;white-space:nowrap}
 .emptybox{text-align:center;padding:18px 10px;color:var(--mut);font-weight:600}
 body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .mut{font-size:18px}body.fontbig input,body.fontbig select,body.fontbig textarea{font-size:22px}body.fontbig .btn{font-size:22px}body.fontbig nav button{font-size:15px}
+
+/* --- 2.8.0 Natürlich & erwachsen: Erde/Kamerun, ruhig, lesbar --- */
+:root{--green:#174c33;--green2:#e9efe2;--red:#9c3a2b;--red2:#f7e8e2;--ink:#2b251c;--mut:#5f5545;--line:#ddd0ba;--amber:#7c5410;--amber2:#f6ead2;--blue:#315f72;--blue2:#e6eef0;--terra:#b35c38;--sand:#f6f0e3;--paper:#fffdf7}
+body{background:var(--sand);letter-spacing:.1px}
+header{background:linear-gradient(90deg,var(--green) 0 34%,#c9a227 34% 52%,var(--terra) 52% 100%) top/100% 4px no-repeat,var(--paper);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(60,45,20,.06)}
+header h1{font-weight:850;letter-spacing:-.2px}
+.card,.taskcard,.tile,.plan{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px rgba(70,52,25,.055)}
+.card h2{font-size:20px;letter-spacing:-.15px}.card h3{letter-spacing:-.1px}
+.btn{border-radius:12px;box-shadow:0 3px 8px rgba(23,76,51,.16)}
+.btn.sec{box-shadow:none;color:var(--green)}
+.btn.warn{color:var(--amber);box-shadow:none}
+.micbtn{border-radius:14px;background:linear-gradient(135deg,#174c33,#1f6543);box-shadow:0 5px 14px rgba(23,76,51,.22)}
+.chip,.hbtn,.sbtn,input,select,textarea{border-radius:11px;background:var(--paper)}
+.chip{border-width:1.5px}.chip.on{background:var(--green);border-color:var(--green)}
+.seg button,.seg3 button{border-radius:11px;background:var(--paper)}
+nav{background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -3px 12px rgba(60,45,20,.07)}
+nav button{border-radius:10px}nav button .ic{font-size:21px}
+nav button.on{color:var(--green);background:var(--green2)}
+nav button.plus .ic{width:46px;height:46px;line-height:46px;background:var(--green)}
+.tile{min-height:96px}.tile .ic{font-size:27px;margin-bottom:8px}
+.badge{background:var(--amber2);color:var(--amber);border-color:#dfc894}
+.warnbox{background:#fbf3df;border-color:#e2cf9f;border-radius:11px}
+.attcard{border:1.5px solid #dfc894;background:#fffaf0}
+.attbadge{background:var(--terra)}
+.pendbadge{background:var(--amber2);color:var(--amber);border:1px solid #dfc894;border-radius:999px;padding:2px 9px;font-size:13px;white-space:nowrap}
+#langScreen{background:var(--sand)} .langbtn{background:var(--paper);border-radius:14px}
+.modalCard{background:var(--paper);border-radius:16px}
+#demoBubble{background:var(--paper)}
+.bar{background:#e9dfca}.bar i{background:var(--green)}
+@media (prefers-color-scheme:dark){
+ :root{--green:#7fc79b;--green2:#24382a;--red:#f0a08f;--red2:#40261f;--ink:#f4ecdc;--mut:#cfc0a5;--line:#4a4032;--amber:#f0c978;--amber2:#3d2f18;--blue:#9fc6d8;--blue2:#24343c;--terra:#e08a5f;--sand:#17140f;--paper:#221e17}
+ body{background:var(--sand);color:var(--ink)}
+ header,nav{background:var(--paper)} header{background:linear-gradient(90deg,#2e7d4f 0 34%,#c9a227 34% 52%,var(--terra) 52% 100%) top/100% 4px no-repeat,var(--paper)}
+ .card,.taskcard,.tile,.plan,.modalCard,#demoBubble,.demoOfferBox{background:var(--paper);color:var(--ink)}
+ .hbtn,.chip,.sbtn,input,select,textarea,.seg button,.seg3 button,.langbtn{background:#2a251c;color:var(--ink)}
+ .btn{background:#2e7d4f;color:#fff}.btn.sec{background:var(--green2);color:var(--green)}.btn.warn{background:var(--amber2);color:var(--amber)}
+ .micbtn{background:linear-gradient(135deg,#256b43,#2e7d4f)}
+ .warnbox,.attcard{background:#2e2718;border-color:#6b5726}
+ nav button.on{background:var(--green2);color:var(--green)} nav button.plus .ic{background:#2e7d4f}
+ .bar{background:#3a3327} code{background:#332c20;color:var(--ink)}
+}
 </style>
 </head>
 <body>
@@ -134,7 +175,7 @@ body.fontbig{font-size:21px}body.fontbig .card h2{font-size:24px}body.fontbig .m
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.7.0</span></h1>
+  <h1>Elono Business <span class="eur">2.8.0</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -525,7 +566,7 @@ function addTransfer(){const eurV=+document.getElementById("trEur").value||0,fee
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
  S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.7.0";
+const APP_VERSION="2.8.0";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -936,6 +977,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.8.0",date:"2026-12-26",fr:"🌿 Look calme et adulte (vert profond, sable, terracotta, mode sombre du téléphone respecté). Clôture du jour sanitaires avec différence espèces/MoMo et historique des prix, confirmation patron pour les entrées des employés, avertissements réglables, compteur de sauvegarde, chemin photo du cahier → Mika (ELONO2). Démo en 21 étapes.",
+  de:"🌿 Ruhiger, erwachsener Look (tiefes Grün, warmes Sand, Terracotta, Handy-Dark-Mode respektiert). Tagesabschluss Sanitär mit Bargeld/MoMo-Differenz und Preishistorie, Master-Bestätigung für Mitarbeiter-Einträge, einstellbare Warnungen, Sicherungs-Zähler, Heft-Foto-Weg zu Mika (ELONO2). Demo jetzt 21 Schritte.",
+  en:"🌿 Calm, grown-up look (deep green, warm sand, terracotta, phone dark mode respected). Sanitation day closing with cash/MoMo difference and price history, master confirmation for employee entries, adjustable warnings, backup counter, notebook-photo route to Mika (ELONO2). Demo now 21 steps."},
  {v:"2.7.0",date:"2026-12-25",fr:"🛡️ Sécurité vraies données : date sur chaque entrée (aussi en arrière), import ELONO2 avec date et identifiant unique, la dictée ne prend plus une date pour un montant, vraies données et exemple séparés (sommes, rapport, recherche), suppression de l'exemple avec aperçu et annuler, entrées modifiables avec historique et photo, contrôle d'import avec sommes/doublons/total du cahier, sauvegarde fusionnable, avertissement « seulement sur cet appareil » et rappel de sauvegarde, PIN patron local. Démo en 18 étapes.",
   de:"🛡️ Echtbetrieb-Sicherung: Datum bei jedem Eintrag (auch rückdatiert), ELONO2-Import mit Datum und eindeutiger ID, Diktat verwechselt Datum nie mehr mit Betrag, echte Daten und Beispiel getrennt (Summen, Bericht, Suche), Demo-Daten löschen mit Vorschau und Rückgängig, Einträge bearbeiten mit Verlauf und Foto-Beleg, Import-Kontrolle mit Summen/Duplikaten/Heft-Summe, Sicherung zusammenführen, Warnung „nur auf diesem Gerät“ plus Sicherungs-Erinnerung, lokaler Master-PIN. Demo jetzt 18 Schritte.",
   en:"🛡️ Real-data safety: date on every entry (backdating too), ELONO2 import with date and unique ID, dictation never mistakes a date for an amount, real data and example separated (totals, report, search), delete example data with preview and undo, edit entries with history and receipt photo, import check with totals/duplicates/notebook total, merge backups, “only on this device” warning plus backup reminder, local master PIN. Demo now 18 steps."},
@@ -993,7 +1037,7 @@ function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
 const V21T={
-fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 18 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
+fr:{detailsTap:"Détails ›",demoBtn:"▶ Démo : montrer comment ça marche",demoOfferT:"▶ Voir la démo ?",demoOfferX:"Je vous montre en 21 petites étapes comment utiliser l'application. Rien n'est enregistré pendant la démo.",demoYes:"▶ Oui, montrer",demoLater:"Plus tard",demoNoSave:"🎬 Démo — rien n'est enregistré",demoTapNext:"👉 Touchez « Suivant » en bas",stepOf:"Étape {i} sur {n}",next:"Suivant ›",skip:"Passer",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Terminé",demoDone:"🎉 Démo terminée ! À vous : touchez le micro et parlez.",
 insInc:"⬆ Recettes — détails",insExp:"⬇ Dépenses — détails",insProfit:"💰 Bénéfice — détails",d7:"7 jours",d30:"30 jours",dAll:"Tout",byBiz:"Par affaire (toucher = ouvrir)",byCat:"Par catégorie",byPay:"Par paiement",perDay:"Par jour",largest:"Plus gros montants",allEntries:"Toutes les entrées (toucher = détail)",vsPrev:"par rapport à la période avant",margin:"Marge",entryDetail:"Détail de l'entrée",date:"Date",clearFilter:"✖ Toutes les affaires",demoSentence:"Aujourd'hui nourriture achetée 20000 espèces",demoConfirm:"L'application a compris ! Vérifiez la carte, puis touchez Enregistrer.",demoSavedSim:"En vrai, ce serait enregistré maintenant. Dans la démo : rien n'est enregistré.",
 s1:"Bienvenue chez Elono Business ! En haut, vous pouvez changer la langue à tout moment.",
 s2:"Voici toutes les recettes. Touchez dessus pour voir plus.",
@@ -1010,7 +1054,7 @@ s12:"Ici, la version et l'histoire de l'application. Et maintenant à vous : tou
 sApple:"🍎 Apple / iPhone : importer un contact — Contacts, toucher la personne, « Partager le contact », « Enregistrer dans Fichiers », puis ici choisir le fichier. L'explication vous guide pas à pas.",
 sAndroid:"🤖 Android : importer des contacts — le répertoire s'ouvre, cochez les personnes, touchez Importer. Seules les personnes choisies arrivent dans l'application.",
 demoAndroidT:"🤖 Android — répertoire (exemple)",demoAndroidDone:"Facile ! En vrai, seules les personnes cochées arrivent. Dans la démo : rien n'est enregistré."},
-de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 18 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
+de:{detailsTap:"Details ›",demoBtn:"▶ Demo: Zeig mir, wie es geht",demoOfferT:"▶ Demo ansehen?",demoOfferX:"Ich zeige dir in 21 kleinen Schritten, wie die App geht. In der Demo wird nichts gespeichert.",demoYes:"▶ Ja, zeigen",demoLater:"Später",demoNoSave:"🎬 Demo – nichts wird gespeichert",demoTapNext:"👉 Tippe unten auf „Weiter“",stepOf:"Schritt {i} von {n}",next:"Weiter ›",skip:"Überspringen",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Fertig",demoDone:"🎉 Demo fertig! Jetzt du: Mikrofon antippen und sprechen.",
 insInc:"⬆ Einnahmen – Details",insExp:"⬇ Ausgaben – Details",insProfit:"💰 Gewinn – Details",d7:"7 Tage",d30:"30 Tage",dAll:"Alles",byBiz:"Je Geschäft (antippen = öffnen)",byCat:"Je Kategorie",byPay:"Je Zahlungsart",perDay:"Je Tag",largest:"Größte Posten",allEntries:"Alle Einträge (antippen = Details)",vsPrev:"gegenüber dem Zeitraum davor",margin:"Marge",entryDetail:"Eintrag-Details",date:"Datum",clearFilter:"✖ Alle Geschäfte",demoSentence:"Heute Futter gekauft 20000 bar",demoConfirm:"Die App hat es verstanden! Karte prüfen, dann Speichern antippen.",demoSavedSim:"In echt wäre jetzt gespeichert. In der Demo: nichts gespeichert.",
 s1:"Willkommen bei Elono Business! Oben kannst du jederzeit die Sprache wechseln.",
 s2:"Das sind alle Einnahmen. Tippe darauf, um mehr zu sehen.",
@@ -1027,7 +1071,7 @@ s12:"Hier stehen Version und Verlauf der App. Und jetzt du: Mikrofon antippen un
 sApple:"🍎 Apple / iPhone: Kontakt importieren – Kontakte öffnen, Person antippen, „Kontakt teilen“, „In Dateien sichern“, dann hier die Datei auswählen. Die Anleitung führt dich Schritt für Schritt.",
 sAndroid:"🤖 Android: Kontakte importieren – Telefonbuch öffnet sich, Personen anhaken, Importieren antippen. Nur Ausgewählte kommen in die App.",
 demoAndroidT:"🤖 Android – Telefonbuch (Beispiel)",demoAndroidDone:"So einfach! In echt kommen nur die Angehakten rein. In der Demo: nichts gespeichert."},
-en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 18 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
+en:{detailsTap:"Details ›",demoBtn:"▶ Demo: show me how it works",demoOfferT:"▶ Watch the demo?",demoOfferX:"I'll show you in 21 small steps how the app works. Nothing is saved during the demo.",demoYes:"▶ Yes, show me",demoLater:"Later",demoNoSave:"🎬 Demo — nothing is saved",demoTapNext:"👉 Tap “Next” below",stepOf:"Step {i} of {n}",next:"Next ›",skip:"Skip",pause:"⏸ Pause",play:"▶ Auto",finish:"✅ Done",demoDone:"🎉 Demo done! Now you: tap the microphone and speak.",
 insInc:"⬆ Income — details",insExp:"⬇ Expenses — details",insProfit:"💰 Profit — details",d7:"7 days",d30:"30 days",dAll:"All",byBiz:"Per business (tap = open)",byCat:"Per category",byPay:"Per payment",perDay:"Per day",largest:"Largest items",allEntries:"All entries (tap = details)",vsPrev:"compared with the period before",margin:"Margin",entryDetail:"Entry details",date:"Date",clearFilter:"✖ All businesses",demoSentence:"Bought feed today 20000 cash",demoConfirm:"The app understood! Check the card, then tap Save.",demoSavedSim:"In real life it would save now. In the demo: nothing is saved.",
 s1:"Welcome to Elono Business! At the top you can change the language anytime.",
 s2:"This is all the income. Tap it to see more.",
@@ -3573,6 +3617,301 @@ WHATS_NEW.unshift({v:"2.7.0",items:[
  {icon:"🔀",audience:"master",fr:"Sauvegarde : fusionner au lieu de remplacer, rappel de sauvegarde, et avertissement clair « seulement sur cet appareil » jusqu'à la cloud (3.0).",
   de:"Sicherung: Zusammenführen statt Ersetzen, Sicherungs-Erinnerung und klare Warnung „nur auf diesem Gerät“ bis zur Cloud (3.0).",
   en:"Backup: merge instead of replace, backup reminder, and a clear “only on this device” warning until the cloud (3.0)."}]});
+
+
+/* ===== Elono Business 2.8.0: Natürliches Design + Alltag =====
+   Tagesabschluss Sanitär, Master-Bestätigung (lokal vorbereitet),
+   Sicherungs-Zähler, Warnungen, Heft-Foto-Weg. Echte Daten bleiben:
+   kein Status = bestätigt, Beträge werden nie verändert. */
+const V28T={
+fr:{closing:"🧾 Clôture du jour — sanitaires",expected:"Attendu (clients × prix)",cash:"Espèces comptées",momo:"MTN / Orange Money",countedTotal:"Compté au total",diff:"Différence",closeDay:"✅ Clôturer ce jour",closeConfirm:"Clôturer le {date} ? Attendu {exp}, compté {got}, différence {diff}.",closed:"✅ Jour clôturé",closingHist:"Clôtures récentes",missingDays:"Jours sans entrée (14 derniers jours)",noMissing:"✅ Aucun jour manquant.",priceHist:"Prix valables dès le {date} — les anciens jours gardent leurs prix.",diffOk:"🟢 Exact",diffSmall:"🟡 Petite différence",diffBig:"🔴 Grande différence — vérifiez",pendingTitle:"🕘 En attente de confirmation",pendingNone:"Aucune entrée en attente. Les entrées des employés arrivent ici avant de compter dans le bénéfice.",pendingLine:"{n} en attente · ⬆ {inc} · ⬇ {exp} (ne compte pas encore dans le bénéfice)",approve:"✅ Confirmer",reject:"✖ Refuser",correct:"✏️ Corriger",pendingBadge:"🕘 en attente",rejectedBadge:"✖ refusé",approvedMsg:"✅ Entrée confirmée",rejectedMsg:"✖ Entrée refusée (gardée dans l'historique)",approvalHint:"Préparé sur cet appareil : la vraie protection des droits viendra avec la cloud (3.0).",workerPending:"🕘 Votre entrée attend la confirmation du patron. Elle ne compte pas encore dans les totaux.",backupChanged:"{n} vraies entrées nouvelles/modifiées depuis la dernière sauvegarde.",backupShareNow:"📤 Partager la sauvegarde",warnSettings:"⚠️ Avertissements",warnHint:"Choisissez ce que la carte « À regarder » montre.",wHigh:"Montant inhabituellement élevé",wMissing:"Jour sanitaire manquant",wStock:"Stock sous le minimum",wDebtTask:"Dettes / tâches en retard",wPending:"Entrées en attente",wBackup:"Sauvegarde à faire",wSick:"Animaux malades",wRecur:"Coûts récurrents bientôt dus",attHigh:"Montant élevé : {amount} · {biz} · {date} (d'habitude ~{med})",attMissing:"Sanitaires : {n} jour(s) sans entrée, dernier : {date}",attPending:"{n} entrée(s) en attente de confirmation",attBackup:"Sauvegarde à faire : {n} vraies entrées depuis la dernière",minStock:"📦 Stock minimum par article",minFor:"Minimum",heftTitle:"📷 Photo du cahier → Mika",heftSteps:["Prenez une photo nette de la page du cahier.","Envoyez la photo à Mika dans le chat Muse et dites pour quelle affaire c'est.","Mika répond avec un bloc ELONO2 (date + identifiant unique par ligne).","Collez le bloc ci-dessus dans l'import, contrôlez les sommes et le total du cahier.","Confirmez seulement si tout correspond. L'application ne lit pas l'écriture toute seule."],heftExample:"Exemple à copier",copy:"📋 Copier",copied:"✅ Copié",demoDesign:"🌿 Nouveau look plus calme et adulte : vert profond, sable chaud, terracotta. Les emojis restent pour reconnaître vite, les grands boutons aussi.",demoClosing:"🧾 Nouveau : clôture du jour aux sanitaires — attendu contre espèces + MoMo comptés, différence en vert/jaune/rouge, jours manquants visibles.",demoApproval:"🕘 Nouveau : les entrées des employés attendent ici la confirmation du patron. Avant cela, elles ne comptent pas dans le bénéfice.",demoHeft:"📷 Photo du cahier : envoyez-la à Mika dans Muse, elle répond en ELONO2, vous collez ici et contrôlez les sommes."},
+de:{closing:"🧾 Tagesabschluss — Sanitär",expected:"Erwartet (Kunden × Preis)",cash:"Bargeld gezählt",momo:"MTN / Orange Money",countedTotal:"Gezählt gesamt",diff:"Differenz",closeDay:"✅ Diesen Tag abschließen",closeConfirm:"Tag {date} abschließen? Erwartet {exp}, gezählt {got}, Differenz {diff}.",closed:"✅ Tag abgeschlossen",closingHist:"Letzte Abschlüsse",missingDays:"Tage ohne Eintrag (letzte 14 Tage)",noMissing:"✅ Kein Tag fehlt.",priceHist:"Preise gültig ab {date} – alte Tage behalten ihre Preise.",diffOk:"🟢 Stimmt genau",diffSmall:"🟡 Kleine Differenz",diffBig:"🔴 Große Differenz – bitte prüfen",pendingTitle:"🕘 Wartet auf Bestätigung",pendingNone:"Keine Einträge in der Warteschlange. Mitarbeiter-Einträge landen hier, bevor sie in den Gewinn zählen.",pendingLine:"{n} wartend · ⬆ {inc} · ⬇ {exp} (zählt noch nicht in den Gewinn)",approve:"✅ Bestätigen",reject:"✖ Ablehnen",correct:"✏️ Korrigieren",pendingBadge:"🕘 wartet",rejectedBadge:"✖ abgelehnt",approvedMsg:"✅ Eintrag bestätigt",rejectedMsg:"✖ Eintrag abgelehnt (bleibt im Verlauf)",approvalHint:"Auf diesem Gerät vorbereitet: Echte Rechte-Durchsetzung kommt mit der Cloud (3.0).",workerPending:"🕘 Dein Eintrag wartet auf Bestätigung durch den Master. Er zählt noch nicht in die Summen.",backupChanged:"{n} echte Einträge neu/geändert seit der letzten Sicherung.",backupShareNow:"📤 Sicherung teilen",warnSettings:"⚠️ Warnungen",warnHint:"Wähle, was die Karte „Braucht Aufmerksamkeit“ zeigt.",wHigh:"Ungewöhnlich hoher Betrag",wMissing:"Fehlender Sanitär-Tag",wStock:"Lager unter Mindestbestand",wDebtTask:"Überfällige Schulden / Aufgaben",wPending:"Wartende Einträge",wBackup:"Sicherung fällig",wSick:"Kranke Tiere",wRecur:"Wiederkehrende Kosten bald fällig",attHigh:"Hoher Betrag: {amount} · {biz} · {date} (sonst ~{med})",attMissing:"Sanitär: {n} Tag(e) ohne Eintrag, zuletzt {date}",attPending:"{n} Eintrag/Einträge warten auf Bestätigung",attBackup:"Sicherung fällig: {n} echte Einträge seit der letzten",minStock:"📦 Mindestbestand je Artikel",minFor:"Minimum",heftTitle:"📷 Heft-Foto → Mika",heftSteps:["Mach ein scharfes Foto von der Heft-Seite.","Schick das Foto an Mika im Muse-Chat und sag, für welches Geschäft es ist.","Mika antwortet mit einem ELONO2-Block (Datum + eindeutige ID je Zeile).","Füg den Block oben in den Import ein, prüfe Summen und Heft-Summe.","Bestätige erst, wenn alles stimmt. Die App liest Handschrift nicht selbst."],heftExample:"Beispiel zum Kopieren",copy:"📋 Kopieren",copied:"✅ Kopiert",demoDesign:"🌿 Neuer, ruhigerer und erwachsenerer Look: tiefes Grün, warmes Sand, Terracotta. Emojis bleiben zum schnellen Erkennen, große Knöpfe auch.",demoClosing:"🧾 Neu: Tagesabschluss beim Sanitär – erwartet gegen gezähltes Bargeld + MoMo, Differenz grün/gelb/rot, fehlende Tage sichtbar.",demoApproval:"🕘 Neu: Mitarbeiter-Einträge warten hier auf die Bestätigung vom Master. Vorher zählen sie nicht in den Gewinn.",demoHeft:"📷 Heft-Foto: an Mika in Muse schicken, sie antwortet mit ELONO2, hier einfügen und Summen prüfen."},
+en:{closing:"🧾 Day closing — sanitation",expected:"Expected (customers × price)",cash:"Cash counted",momo:"MTN / Orange Money",countedTotal:"Counted total",diff:"Difference",closeDay:"✅ Close this day",closeConfirm:"Close {date}? Expected {exp}, counted {got}, difference {diff}.",closed:"✅ Day closed",closingHist:"Recent closings",missingDays:"Days without an entry (last 14 days)",noMissing:"✅ No missing days.",priceHist:"Prices valid from {date} — old days keep their prices.",diffOk:"🟢 Exact",diffSmall:"🟡 Small difference",diffBig:"🔴 Large difference — please check",pendingTitle:"🕘 Waiting for confirmation",pendingNone:"No entries waiting. Employee entries land here before they count towards profit.",pendingLine:"{n} waiting · ⬆ {inc} · ⬇ {exp} (does not count towards profit yet)",approve:"✅ Confirm",reject:"✖ Reject",correct:"✏️ Correct",pendingBadge:"🕘 waiting",rejectedBadge:"✖ rejected",approvedMsg:"✅ Entry confirmed",rejectedMsg:"✖ Entry rejected (kept in history)",approvalHint:"Prepared on this device: real rights enforcement comes with the cloud (3.0).",workerPending:"🕘 Your entry is waiting for the master's confirmation. It does not count in totals yet.",backupChanged:"{n} real entries new/changed since the last backup.",backupShareNow:"📤 Share backup",warnSettings:"⚠️ Warnings",warnHint:"Choose what the “Needs attention” card shows.",wHigh:"Unusually high amount",wMissing:"Missing sanitation day",wStock:"Stock below minimum",wDebtTask:"Overdue debts / tasks",wPending:"Waiting entries",wBackup:"Backup due",wSick:"Sick animals",wRecur:"Recurring costs due soon",attHigh:"High amount: {amount} · {biz} · {date} (usually ~{med})",attMissing:"Sanitation: {n} day(s) without an entry, latest {date}",attPending:"{n} entry/entries waiting for confirmation",attBackup:"Backup due: {n} real entries since the last one",minStock:"📦 Minimum stock per item",minFor:"Minimum",heftTitle:"📷 Notebook photo → Mika",heftSteps:["Take a sharp photo of the notebook page.","Send the photo to Mika in the Muse and say which business it is for.","Mika replies with an ELONO2 block (date + unique ID per line).","Paste the block into the import above, check the totals and notebook total.","Confirm only when everything matches. The app does not read handwriting itself."],heftExample:"Example to copy",copy:"📋 Copy",copied:"✅ Copied",demoDesign:"🌿 New calmer, more grown-up look: deep green, warm sand, terracotta. Emojis stay for quick recognition, big buttons too.",demoClosing:"🧾 New: sanitation day closing — expected against counted cash + MoMo, difference green/yellow/red, missing days visible.",demoApproval:"🕘 New: employee entries wait here for the master's confirmation. Before that, they do not count towards profit.",demoHeft:"📷 Notebook photo: send it to Mika in Muse, she replies with ELONO2, paste it here and check the totals."}};
+function yt(k,vars){let s=(V28T[lang||"fr"]||V28T.fr)[k]||k;Object.entries(vars||{}).forEach(([a,b])=>s=s.split("{"+a+"}").join(b));return s}
+
+/* --- Bestätigung: kein Status = bestätigt (echte Alt-Daten unverändert) --- */
+function entryStatus(x){return x&&x.status?x.status:"approved"}
+function isApproved(x){return entryStatus(x)==="approved"}
+function pendingEntries(){return (S.entries||[]).filter(x=>entryStatus(x)==="pending"&&!isDemoEntry(x))}
+const sums28Base=sums;
+sums=function(list){return sums28Base((list||[]).filter(isApproved))};
+const entriesIn28Base=entriesIn;
+entriesIn=function(range,biz){return entriesIn28Base(range,biz).filter(isApproved)};
+const entryRow28Base=entryRow;
+entryRow=function(x){let h=entryRow28Base(x);const st=entryStatus(x);
+ if(st==="pending")h=h.replace("</div></div>",' <b class="pendbadge">'+yt("pendingBadge")+"</b></div></div>");
+ if(st==="rejected")h=h.replace("</div></div>",' <b class="neg">'+yt("rejectedBadge")+"</b></div></div>");
+ return h};
+function markWorkerEntries(beforeIds){
+ if(role!=="worker")return 0;let n=0;
+ (S.entries||[]).forEach(x=>{if(!beforeIds.has(x.id)&&!isDemoEntry(x)){x.status="pending";x.submittedBy="worker";n++}});
+ if(n){save();toast(yt("workerPending"))}
+ return n;
+}
+["saveEntry","saveCards","saveReceipt","confirmImport","saveSanit","restockStock","animalAct"].forEach(name=>{
+ if(typeof globalThis[name]!=="function")return;const base=globalThis[name];
+ globalThis[name]=function(){const before=new Set((S.entries||[]).map(x=>x.id));
+  const r=base.apply(this,arguments);markWorkerEntries(before);return r};
+});
+function approvalQueueHTML(){
+ if(role!=="master")return"";
+ const list=pendingEntries(),inc=list.filter(x=>x.type==="inc").reduce((n,x)=>n+x.amount,0),
+  exp=list.filter(x=>x.type==="exp").reduce((n,x)=>n+x.amount,0);
+ return '<div class="card" id="approvalCard"><h2>'+yt("pendingTitle")
+  +(list.length?' <span class="attbadge">'+list.length+"</span>":"")+"</h2>"
+  +(list.length?'<p style="font-weight:800">'+yt("pendingLine",{n:list.length,inc:fcfa(inc),exp:fcfa(exp)})+"</p>"
+   +list.map(x=>'<div style="border-bottom:1px solid var(--line);padding:10px 0">'+entryRow(x)
+    +'<div class="seg3" style="margin-top:8px"><button onclick="approveEntry(\''+x.id+'\')">'+yt("approve")
+    +'</button><button onclick="correctPending(\''+x.id+'\')">'+yt("correct")
+    +'</button><button onclick="rejectEntry(\''+x.id+'\')">'+yt("reject")+"</button></div></div>").join("")
+   :'<p class="mut">'+yt("pendingNone")+"</p>")
+  +'<p class="mut">'+yt("approvalHint")+"</p></div>";
+}
+function setEntryStatus(id,st,msg){
+ const x=(S.entries||[]).find(e=>e.id===id);if(!x)return;
+ armUndo();x.status=st;x.history=x.history||[];
+ x.history.push({date:dstr(0),at:new Date().toISOString(),who:"Master",text:msg});
+ save();render();toastUndo(msg);
+}
+function approveEntry(id){setEntryStatus(id,"approved",yt("approvedMsg"))}
+function rejectEntry(id){setEntryStatus(id,"rejected",yt("rejectedMsg"))}
+function correctPending(id){openEntry(id);setTimeout(()=>{if(typeof startEntryEdit==="function")startEntryEdit()},60)}
+const vHome28Base=vHome;
+vHome=function(){return approvalQueueHTML()+vHome28Base()};
+
+/* --- Sanitär: Preishistorie + Tagesabschluss --- */
+function sanitPriceAt(date){
+ const hist=(S.sanitPrices||[]).filter(p=>p.from<=date).sort((a,b)=>a.from<b.from?-1:1);
+ if(hist.length)return{toiletPrice:hist[hist.length-1].toiletPrice,washPrice:hist[hist.length-1].washPrice};
+ const day=(S.sanitDays||[]).filter(d=>d.date<=date).sort((a,b)=>a.date<b.date?-1:1).pop();
+ if(day)return{toiletPrice:day.toiletPrice,washPrice:day.washPrice};
+ return{toiletPrice:S.sanitToday.toiletPrice,washPrice:S.sanitToday.washPrice};
+}
+function recordSanitPrices(date,vals){
+ const before=sanitPriceAt(dstrFrom(date,-1));
+ if(before.toiletPrice===vals.toiletPrice&&before.washPrice===vals.washPrice)return;
+ S.sanitPrices=(S.sanitPrices||[]).filter(p=>p.from!==date);
+ S.sanitPrices.push({from:date,toiletPrice:vals.toiletPrice,washPrice:vals.washPrice});
+ S.sanitPrices.sort((a,b)=>a.from<b.from?-1:1);
+}
+function dstrFrom(iso,delta){const d=parseISO(iso);d.setDate(d.getDate()+delta);return isoDate(d)}
+function closingDiffState(expected,diff){
+ if(diff===0)return{icon:"🟢",label:yt("diffOk"),cls:"pos"};
+ if(Math.abs(diff)<=Math.max(500,Math.round(expected*0.02)))return{icon:"🟡",label:yt("diffSmall"),cls:""};
+ return{icon:"🔴",label:yt("diffBig"),cls:"neg"};
+}
+function missingSanitDays(){
+ const have=new Set(visibleList("sanitDays",S.sanitDays||[]).map(d=>d.date));
+ (S.sanitClosings||[]).forEach(c=>have.add(c.date));
+ const real=(S.entries||[]).filter(x=>x.biz==="sanit"&&!isDemoEntry(x)).map(x=>x.date).sort();
+ let start=dstr(13);if(real.length&&real[0]>start)start=real[0];
+ const out=[];for(let d=start;d<dstr(0);d=dstrFrom(d,1))if(!have.has(d))out.push(d);
+ return out;
+}
+function sanitClosingHTML(){
+ const closings=(S.sanitClosings||[]).slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,14);
+ const missing=missingSanitDays();
+ return '<div class="card" id="sanitClosingCard"><h2>'+yt("closing")+"</h2>"
+  +'<div class="row"><span>'+yt("expected")+'</span><b id="closeExpected">—</b></div>'
+  +"<label>"+yt("momo")+'</label><input id="sMomo" type="number" inputmode="numeric" value="" oninput="updSanit()">'
+  +'<div class="row"><span>'+yt("countedTotal")+'</span><b id="closeCounted">—</b></div>'
+  +'<div class="row"><span>'+yt("diff")+'</span><b id="closeDiff">—</b></div>'
+  +'<button class="btn" style="margin-top:12px" onclick="closeSanitDay()">'+yt("closeDay")+"</button>"
+  +'<p class="mut">'+yt("priceHist",{date:fmtDate(sanitDate)})+"</p>"
+  +"<h3>"+yt("missingDays")+"</h3>"
+  +(missing.length?missing.map(d=>'<div class="row clickable" onclick="sanitDate=\''+d+'\';render();setTimeout(()=>loadSanitDate(\''+d+'\'),30)"><span>⚠️ '+fmtDate(d)+'</span><b>›</b></div>').join("")
+   :'<p class="mut">'+yt("noMissing")+"</p>")
+  +(closings.length?"<h3>"+yt("closingHist")+"</h3>"+closings.map(c=>{const st=closingDiffState(c.expected,c.diff);
+    return '<div class="row"><span>'+st.icon+" "+fmtDate(c.date)+'<div class="mut">'+yt("expected")+" "+fcfa(c.expected)
+     +" · "+yt("cash")+" "+fcfa(c.cash)+" · MoMo "+fcfa(c.momo)+'</div></span><b class="'+st.cls+'">'+fcfa(c.diff)+"</b></div>"}).join(""):"")
+  +"</div>";
+}
+const vSanit28Base=vSanit;
+vSanit=function(){return vSanit28Base()+sanitClosingHTML()};
+const readSanit28Base=readSanit;
+readSanit=function(){const v=readSanit28Base();const m=document.getElementById("sMomo");
+ v.momo=m?parseAmount(m.value):0;return v};
+const updSanit28Base=updSanit;
+updSanit=function(){updSanit28Base();if(!document.getElementById("sToilet"))return;
+ const v=readSanit(),exp=sanitTotal(v),got=(v.cash||0)+(v.momo||0),diff=got-exp,st=closingDiffState(exp,diff);
+ const set=(id,txt)=>{const el=document.getElementById(id);if(el)el.textContent=txt};
+ set("closeExpected",fcfa(exp));set("closeCounted",fcfa(got));
+ const d=document.getElementById("closeDiff");if(d){d.textContent=st.icon+" "+fcfa(diff)+" · "+st.label;d.className=st.cls}};
+const loadSanitDate28Base=loadSanitDate;
+loadSanitDate=function(date){loadSanitDate28Base(date);
+ const day=(S.sanitDays||[]).find(d=>d.date===sanitDate);
+ if(!day){const p=sanitPriceAt(sanitDate);
+  const tp=document.getElementById("sToiletPrice"),wp=document.getElementById("sWashPrice");
+  if(tp)tp.value=p.toiletPrice;if(wp)wp.value=p.washPrice}
+ const closing=(S.sanitClosings||[]).find(c=>c.date===sanitDate),m=document.getElementById("sMomo");
+ if(m)m.value=closing?closing.momo:"";updSanit()};
+const saveSanit28Base=saveSanit;
+saveSanit=function(){const vals=readSanit(),date=sanitDate||dstr(0);
+ saveSanit28Base();recordSanitPrices(date,vals);
+ const day=(S.sanitDays||[]).find(d=>d.date===date);if(day)day.momoCounted=vals.momo||0;
+ save();render()};
+function closeSanitDay(){
+ const vals=readSanit(),date=sanitDate||dstr(0),exp=sanitTotal(vals),
+  got=(vals.cash||0)+(vals.momo||0),diff=got-exp;
+ if(!confirm(yt("closeConfirm",{date:fmtDate(date),exp:fcfa(exp),got:fcfa(got),diff:fcfa(diff)})))return;
+ saveSanit();
+ S.sanitClosings=(S.sanitClosings||[]).filter(c=>c.date!==date);
+ S.sanitClosings.push({date:date,expected:exp,cash:vals.cash||0,momo:vals.momo||0,diff:diff,
+  toilet:vals.toilet,wash:vals.wash,toiletPrice:vals.toiletPrice,washPrice:vals.washPrice,
+  closedAt:new Date().toISOString(),by:role});
+ S.sanitClosings.sort((a,b)=>a.date<b.date?-1:1);
+ save();render();toast(yt("closed"));
+}
+
+/* --- Sicherung: Zähler seit letzter Sicherung --- */
+function entrySignature(x){return [x.date,x.type,x.amount,x.biz,x.cat,x.pay,x.note||"",entryStatus(x)].join("|")}
+function backupSnapshot(){try{return JSON.parse(localStorage.getItem("elono_backup_snapshot")||"{}")}catch(e){return{}}}
+function changedRealEntries(){
+ const snap=backupSnapshot();
+ return (S.entries||[]).filter(x=>!isDemoEntry(x)&&snap[x.id]!==entrySignature(x)).length;
+}
+function markBackupDone(){
+ const snap={};(S.entries||[]).filter(x=>!isDemoEntry(x)).forEach(x=>{snap[x.id]=entrySignature(x)});
+ try{localStorage.setItem("elono_backup_snapshot",JSON.stringify(snap))}catch(e){}
+}
+const backupDue28Base=backupDue;
+backupDue=function(){return changedRealEntries()>0||backupDue28Base()};
+const downloadBackup28Base=downloadBackup;
+downloadBackup=function(){downloadBackup28Base();markBackupDone();render()};
+const shareBackup28Base=shareBackup;
+shareBackup=function(){shareBackup28Base();markBackupDone();setTimeout(render,300)};
+const localWarnHTML28Base=localWarnHTML;
+localWarnHTML=function(){
+ const n=changedRealEntries(),lb=lastBackupISO();
+ return '<div class="warnbox" id="localWarn">📱 '+zt("localOnly")+"<br>"
+  +zt("lastBackup",{date:lb?fmtDate(lb.slice(0,10)):zt("neverBackup")})
+  +(n?'<br><b>'+yt("backupChanged",{n:n})+"</b>":"")
+  +(backupDue()?'<br><button class="sbtn" style="margin-top:8px" onclick="shareBackup()">'+yt("backupShareNow")
+   +'</button> <button class="sbtn" style="margin-top:8px" onclick="downloadBackup()">'+zt("backupNow")+"</button>":"")
+  +"</div>";
+};
+
+/* --- Warnungen: Typen abschaltbar --- */
+const WARN_TYPES=[["high","wHigh"],["missing","wMissing"],["stock","wStock"],["debtTask","wDebtTask"],
+ ["pending","wPending"],["backup","wBackup"],["sick","wSick"],["recurring","wRecur"]];
+function warnOff(){try{return JSON.parse(localStorage.getItem("elono_warn_off")||"{}")}catch(e){return{}}}
+function setWarnType(type,on){const o=warnOff();o[type]=!on;
+ localStorage.setItem("elono_warn_off",JSON.stringify(o));render()}
+function median(nums){const a=nums.slice().sort((x,y)=>x-y);if(!a.length)return 0;
+ return a.length%2?a[(a.length-1)/2]:Math.round((a[a.length/2-1]+a[a.length/2])/2)}
+function highAmountItems(){
+ const groups={};
+ (S.entries||[]).filter(x=>entryStatus(x)!=="rejected").forEach(x=>{
+  const k=x.biz+"|"+x.cat+"|"+x.type;(groups[k]=groups[k]||[]).push(x)});
+ const out=[];
+ Object.values(groups).forEach(list=>{if(list.length<5)return;
+  const med=median(list.map(x=>x.amount));
+  list.filter(x=>x.amount>=20000&&x.amount>Math.max(3*med,med+50000))
+   .sort((a,b)=>a.date<b.date?1:-1).slice(0,2)
+   .forEach(x=>out.push({icon:"💸",type:"high",go:"home",
+    text:yt("attHigh",{amount:fcfa(x.amount),biz:bn(x.biz),date:fmtDate(x.date),med:fcfa(med)})}))});
+ return out.slice(0,3);
+}
+attentionItems=function(){return withVisibleData(()=>{
+ const off=warnOff(),items=[],on=t=>!off[t];
+ if(on("debtTask")){
+  (S.tasks||[]).filter(p=>p.st!==0&&p.due&&dayDiff(p.due)<=3)
+   .sort((a,b)=>a.due<b.due?-1:1).forEach(p=>items.push({icon:dayDiff(p.due)<0?"🔴":"🟡",type:"debtTask",
+    text:(dayDiff(p.due)<0?at("attTaskOver"):at("attTaskSoon"))+": "+p.text+" · "+dueLabel(p.due),go:"plans"}));
+  (S.debts||[]).filter(d=>d.amount>0&&d.due&&dayDiff(d.due)<0)
+   .sort((a,b)=>a.due<b.due?-1:1).forEach(d=>items.push({icon:"💳",type:"debtTask",
+    text:at("attDebtOver")+": "+d.who+" · "+fcfa(d.amount)+" · "+dueLabel(d.due),go:"debts"}));
+ }
+ if(on("recurring"))(S.recurring||[]).filter(r=>r.nextDue&&dayDiff(r.nextDue)<=7)
+  .sort((a,b)=>a.nextDue<b.nextDue?-1:1).forEach(r=>items.push({icon:"🔁",type:"recurring",
+   text:at("attRecur")+": "+r.label+" · "+fcfa(r.amount)+" · "+dueLabel(r.nextDue),go:"more"}));
+ if(on("stock"))(S.stock||[]).filter(k=>k.qty<(k.min||0)).forEach(k=>items.push({icon:"📦",type:"stock",
+  text:at("attStock")+": "+k.name+" ("+k.qty+" / "+k.min+")",go:"debts"}));
+ if(on("sick"))["pigs","chickens"].forEach(sp=>{const n=(S.animals[sp]||{}).sick||0;
+  if(n>0)items.push({icon:"🤒",type:"sick",text:at("attSick")+": "+n+" × "+t(sp),go:"animals"})});
+ if(on("high"))items.push(...highAmountItems());
+ if(on("missing")){const m=missingSanitDays();
+  if(m.length)items.push({icon:"🚿",type:"missing",go:"sanit",
+   text:yt("attMissing",{n:m.length,date:fmtDate(m[m.length-1])})})}
+ if(on("pending")&&role==="master"){const n=pendingEntries().length;
+  if(n)items.push({icon:"🕘",type:"pending",go:"home",text:yt("attPending",{n:n})})}
+ if(on("backup")&&backupDue())items.push({icon:"💾",type:"backup",go:"more",
+  text:yt("attBackup",{n:changedRealEntries()})});
+ return items;
+})};
+function warnSettingsHTML(){
+ const off=warnOff();
+ return '<div class="card" id="warnSettingsCard"><h2>'+yt("warnSettings")+'</h2><p class="mut">'+yt("warnHint")+"</p>"
+  +WARN_TYPES.map(([type,key])=>'<label style="display:flex;gap:12px;align-items:center;font-size:18px">'
+   +'<input type="checkbox" style="width:auto;transform:scale(1.5)" '+(!off[type]?"checked":"")
+   +' onchange="setWarnType(\''+type+'\',this.checked)">'+yt(key)+"</label>").join("")+"</div>";
+}
+function setStockMin(id,v){const k=(S.stock||[]).find(x=>x.id===id);if(!k)return;
+ k.min=Math.max(0,Math.round(parseAmount(v)||0));save();render()}
+const vDebts28Base=vDebts;
+vDebts=function(){
+ const list=visibleList("stock",S.stock||[]);
+ return vDebts28Base()+'<div class="card" id="stockMinCard"><h2>'+yt("minStock")+"</h2>"
+  +(list.length?list.map(k=>'<div class="row"><span>'+esc(k.name)+'<div class="mut">'+bn(k.biz||"vieh")
+    +" · "+k.qty+'</div></span><span><label style="margin:0">'+yt("minFor")
+    +'</label><input type="number" inputmode="numeric" style="width:110px" value="'+(k.min||0)
+    +'" onchange="setStockMin(\''+k.id+'\',this.value)"></span></div>').join(""):"—")+"</div>";
+};
+const vMore28Base=vMore;
+vMore=function(){return vMore28Base()+warnSettingsHTML()};
+
+/* --- Heft-Foto an Mika --- */
+function heftExample(){
+ const type=lang==="fr"?"recette":lang==="de"?"einnahme":"income";
+ const biz=lang==="fr"?"Sanitaires":lang==="de"?"Sanitär":"Sanitation";
+ const cat=lang==="fr"?"Toilettes":lang==="de"?"Toilette":"Toilets";
+ const pay=lang==="fr"?"Espèces":lang==="de"?"Bar":"Cash";
+ return "ELONO2|"+dstr(1)+"|"+type+"|5000|FCFA|"+biz+"|"+cat+"|"+pay+"|"+(lang==="fr"?"Cahier photo":lang==="de"?"Heft-Foto":"Notebook photo")+"|heft-"+dstr(1)+"-1";
+}
+function copyHeftExample(){
+ const txt=heftExample();
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(txt).then(()=>toast(yt("copied"))).catch(()=>prompt(yt("heftExample"),txt));
+ else prompt(yt("heftExample"),txt);
+}
+function heftMikaHTML(){
+ return '<div class="card" id="heftMikaCard"><h2>'+yt("heftTitle")+"</h2>"
+  +'<ol class="guideSteps">'+yt("heftSteps").map(s=>"<li>"+esc(s)+"</li>").join("")+"</ol>"
+  +"<h3>"+yt("heftExample")+'</h3><code>'+esc(heftExample())+"</code>"
+  +'<button class="btn sec" style="margin-top:12px" onclick="copyHeftExample()">'+yt("copy")+"</button></div>";
+}
+const bridgeCard28Base=bridgeCard;
+bridgeCard=function(){return bridgeCard28Base()+heftMikaHTML()};
+
+/* --- Demo + Was ist neu 2.8.0 --- */
+const demoSteps28Base=demoSteps;
+demoSteps=function(){
+ const steps=demoSteps28Base();
+ steps.splice(steps.length-1,0,
+  {sel:"#approvalCard",prepare:()=>go("home"),text:yt("demoApproval"),delay:12000},
+  {sel:"#sanitClosingCard",prepare:()=>go("sanit"),text:yt("demoClosing"),delay:12000},
+  {sel:"#heftMikaCard",prepare:()=>go("add"),text:yt("demoHeft"),delay:12000});
+ return steps;
+};
+const showWhatsNew28Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew28Base(groups);
+ wnDemoStart=groups.some(g=>g.v==="2.8.0")?Math.max(0,demoSteps().length-4):wnDemoStart};
+WHATS_NEW.unshift({v:"2.8.0",items:[
+ {icon:"🌿",audience:"all",fr:"Nouveau look calme et adulte : vert profond, sable chaud, terracotta. Grands boutons et emojis restent.",
+  de:"Neuer ruhiger, erwachsener Look: tiefes Grün, warmes Sand, Terracotta. Große Knöpfe und Emojis bleiben.",
+  en:"New calm, grown-up look: deep green, warm sand, terracotta. Big buttons and emojis stay."},
+ {icon:"🧾",audience:"all",fr:"Clôture du jour aux sanitaires : attendu contre espèces + MoMo, différence en couleur, jours manquants et prix avec historique.",
+  de:"Tagesabschluss Sanitär: erwartet gegen Bargeld + MoMo, Differenz als Ampel, fehlende Tage und Preishistorie.",
+  en:"Sanitation day closing: expected against cash + MoMo, traffic-light difference, missing days and price history."},
+ {icon:"🕘",audience:"all",fr:"Les entrées des employés attendent la confirmation du patron avant de compter dans le bénéfice.",
+  de:"Mitarbeiter-Einträge warten auf Bestätigung durch den Master, bevor sie in den Gewinn zählen.",
+  en:"Employee entries wait for the master's confirmation before counting towards profit."},
+ {icon:"⚠️",audience:"master",fr:"Avertissements réglables (montant élevé, jour manquant, stock, sauvegarde) et compteur de sauvegarde.",
+  de:"Warnungen einstellbar (hoher Betrag, fehlender Tag, Lager, Sicherung) plus Sicherungs-Zähler.",
+  en:"Adjustable warnings (high amount, missing day, stock, backup) plus a backup counter."},
+ {icon:"📷",audience:"all",fr:"Photo du cahier : envoyez-la à Mika, elle répond en ELONO2, vous contrôlez et confirmez ici.",
+  de:"Heft-Foto: an Mika schicken, sie antwortet mit ELONO2, hier prüfen und bestätigen.",
+  en:"Notebook photo: send it to Mika, she replies with ELONO2, check and confirm here."}]});
 
 migrateSeed();
 ensureV2();
