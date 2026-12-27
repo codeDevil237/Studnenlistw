@@ -12,7 +12,7 @@ header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid 
 header h1{font-size:22px;margin:0;flex:1}
 .badge{background:var(--amber2);color:var(--amber);border:1px solid #ecd9ae;font-weight:700;border-radius:999px;padding:3px 10px;font-size:13px}
 .hbtn{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:16px;font-weight:700;cursor:pointer;min-height:44px}
-main{max-width:760px;margin:0 auto;padding:14px 14px 110px}
+main{max-width:760px;margin:0 auto;padding:14px 14px 176px}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 1px 3px rgba(20,40,25,.05)}
 .card h2{margin:0 0 10px;font-size:20px}
 .card h3{margin:0 0 8px;font-size:18px}
@@ -151,6 +151,7 @@ nav button.plus .ic{width:46px;height:46px;line-height:46px;background:var(--gre
 body.hide-sums .big,body.hide-sums .eur{filter:blur(9px)}
 .planbadge{display:inline-block;min-width:22px;padding:1px 7px;margin-left:5px;border-radius:999px;background:#9c3a2b;color:#fff;font-size:13px;font-weight:900;vertical-align:top}
 .amtquick{min-height:52px;font-size:17px;padding:10px 16px}
+.scrolltop{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;display:none;align-items:center;min-height:52px;padding:10px 18px;border:2px solid var(--green);border-radius:999px;background:var(--green2);color:var(--green);font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(23,76,51,.25)}
 .backbtn{display:inline-flex;align-items:center;min-height:52px;padding:10px 20px;margin:2px 0 14px;border:2px solid var(--green);border-radius:999px;background:var(--green2);color:var(--green);font-size:19px;font-weight:900;cursor:pointer}
 #demoBubble{background:var(--paper)}
 .bar{background:#e9dfca}.bar i{background:var(--green)}
@@ -174,6 +175,7 @@ body.hide-sums .big,body.hide-sums .eur{filter:blur(9px)}
  #toast{background:#f4ecdc;color:#2b251c}
  #demoClose{color:var(--ink)}
  .backbtn{background:#24382a;border-color:#7fc79b;color:#a8dcbc}
+ .scrolltop{background:#24382a;border-color:#7fc79b;color:#a8dcbc}
  .planbadge{background:#e08a5f;color:#2b251c}
 }
 </style>
@@ -991,9 +993,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
- {v:"2.9.1",date:"2026-12-27",fr:"← Retour partout : bouton « ← Retour » sur chaque page secondaire (pas sur l'accueil), balayer du bord gauche vers la droite, bouton retour du téléphone/navigateur (ferme d'abord fenêtre/démo, puis page précédente). Brouillon tapé conservé. Entrée pour une affaire non autorisée refusée avec message clair au lieu d'être déplacée en silence ; texte employé corrigé (ses entrées du mois + jours de grâce). Démo en 28 étapes. Aussi : œil masquer les sommes, rappel dette WhatsApp, boutons montant rapides, flèches période, badge tâches.",
-  de:"← Zurück überall: „← Zurück“-Knopf auf jeder Unterseite (nicht auf Start), vom linken Rand nach rechts wischen, Handy-/Browser-Zurück (schließt erst Dialog/Demo, dann vorherige Ansicht). Getippter Entwurf bleibt erhalten. Eintrag für nicht erlaubtes Geschäft wird klar abgelehnt statt still umgebucht; Mitarbeiter-Text korrigiert (eigene Einträge des Monats + Gnaden-Tage). Demo jetzt 28 Schritte. Dazu Auge Summen verbergen, Schulden-Erinnern WhatsApp, Betrag-Schnellknöpfe, Zeitraum-Pfeile, Aufgaben-Badge.",
-  en:"← Back everywhere: “← Back” button on every sub-page (not on Home), swipe from the left edge to the right, phone/browser back (closes dialog/demo first, then previous view). Typed draft is kept. Entry for a business that is not allowed is clearly rejected instead of silently moved; employee text corrected (own entries this month + grace days). Demo now 28 steps. Plus eye to hide totals, WhatsApp debt reminder, quick amount buttons, period arrows, tasks badge."},
+ {v:"2.9.1",date:"2026-12-27",fr:"← Retour partout : bouton « ← Retour » sur chaque page secondaire (pas sur l'accueil), balayer du bord gauche vers la droite, bouton retour du téléphone/navigateur (ferme d'abord fenêtre/démo, puis page précédente). Brouillon tapé conservé. Entrée pour une affaire non autorisée refusée avec message clair au lieu d'être déplacée en silence ; texte employé corrigé (ses entrées du mois + jours de grâce). Démo en 29 étapes. Aussi : œil masquer les sommes, rappel dette WhatsApp, boutons montant rapides, flèches période, badge tâches.",
+  de:"← Zurück überall: „← Zurück“-Knopf auf jeder Unterseite (nicht auf Start), vom linken Rand nach rechts wischen, Handy-/Browser-Zurück (schließt erst Dialog/Demo, dann vorherige Ansicht). Getippter Entwurf bleibt erhalten. Eintrag für nicht erlaubtes Geschäft wird klar abgelehnt statt still umgebucht; Mitarbeiter-Text korrigiert (eigene Einträge des Monats + Gnaden-Tage). Demo jetzt 29 Schritte. Dazu Auge Summen verbergen, Schulden-Erinnern WhatsApp, Betrag-Schnellknöpfe, Zeitraum-Pfeile, Aufgaben-Badge.",
+  en:"← Back everywhere: “← Back” button on every sub-page (not on Home), swipe from the left edge to the right, phone/browser back (closes dialog/demo first, then previous view). Typed draft is kept. Entry for a business that is not allowed is clearly rejected instead of silently moved; employee text corrected (own entries this month + grace days). Demo now 29 steps. Plus eye to hide totals, WhatsApp debt reminder, quick amount buttons, period arrows, tasks badge."},
  {v:"2.9.0",date:"2026-12-27",fr:"🛡️ Coller en sécurité + accueil simple : lignes fausses listées avec numéro/raison (date invalide rejetée, date jamais prise pour un montant, très gros montants seulement après confirmation), total de contrôle = lignes cochées seulement et en direct, grand bouton sauvegarde sur l'accueil avec somme de contrôle + résumé dans le fichier, argent du jour d'abord, max. 3 avertissements, statut hors ligne, sections claires dans l'onglet entrée, aide ELONO1 complète. Démo en 26 étapes.",
   de:"🛡️ Sicher einfügen + einfacher Start: falsche Zeilen mit Nummer/Grund aufgelistet (ungültiges Datum abgelehnt, Datum nie als Betrag, Riesenbeträge nur nach Bestätigung), Kontrollsumme nur angehakte Zeilen und live, großer Jetzt-sichern-Knopf auf Start mit Prüfsumme + Zusammenfassung in der Datei, Geld von heute zuerst, max. 3 Hinweise, Offline-Status, klare Abschnitte im Eintrag-Tab, ELONO1-Hilfe vollständig. Demo jetzt 26 Schritte.",
   en:"🛡️ Safe pasting + simpler Home: wrong lines listed with number/reason (invalid date rejected, date never taken as an amount, huge amounts only after confirmation), check total = ticked lines only and live, big back-up-now button on Home with checksum + summary in the file, today's money first, max. 3 hints, offline status, clear sections in the entry tab, full ELONO1 help. Demo now 26 steps."},
@@ -4940,6 +4942,78 @@ if(WHATS_NEW[0]&&WHATS_NEW[0].v==="2.9.1")WHATS_NEW[0].items.push(
   fr:"Œil sur l'accueil pour masquer les sommes, rappel de dette WhatsApp préparé (sans envoi automatique), boutons de montant rapides (500–10 000), flèches de période ◀ ▶ et badge de tâches ouvertes.",
   de:"Auge auf Start zum Verbergen der Summen, Schulden-Erinnerung per WhatsApp vorbereitet (kein Auto-Versand), Betrag-Schnellknöpfe (500–10.000), Zeitraum-Pfeile ◀ ▶ und Badge für offene Aufgaben.",
   en:"Eye on Home to hide totals, debt reminder prepared for WhatsApp (no auto-send), quick amount buttons (500–10,000), period arrows ◀ ▶ and open-tasks badge."});
+
+
+
+/* --- 2.9.1 Zusatz: schwebender Nach-oben-Knopf ---
+   Erscheint erst nach >600px Scrollen, unten rechts ueber der
+   Tab-Leiste, sanft nach oben. Versteckt in Demo/Dialog und bei
+   offener Tastatur (Fokus in Eingabefeld). Seitenende-Padding in CSS. */
+const V291CT={
+fr:{top:"↑ Haut",topAria:"Retour en haut de la page",demoTop:"↑ Nouveau : après avoir fait défiler, un bouton flottant en bas à droite ramène en haut en douceur."},
+de:{top:"↑ Nach oben",topAria:"Nach oben zum Seitenanfang",demoTop:"↑ Neu: Nach dem Scrollen bringt ein schwebender Knopf unten rechts sanft wieder nach oben."},
+en:{top:"↑ Top",topAria:"Back to top of page",demoTop:"↑ New: after scrolling, a floating button at the bottom right smoothly takes you back to the top."}};
+function ct291c(k){return (V291CT[lang||"fr"]||V291CT.fr)[k]||k}
+let scrollTopFocus291=false,scrollTopForceDemo291=false;
+function scrollTopBlocked291(){
+ if(scrollTopForceDemo291)return false;
+ if(demo.on)return true;
+ if(scrollTopFocus291)return true;
+ if(document.getElementById("whatsNew")||document.getElementById("demoOffer")
+  ||document.getElementById("reportModal")||document.getElementById("backupModal")
+  ||document.getElementById("searchModal")||document.getElementById("demoDelModal"))
+  return true;
+ const ls=document.getElementById("langScreen");
+ if(ls&&!ls.classList.contains("hidden"))return true;
+ return false;
+}
+function scrollTopVisible291(){
+ return (window.scrollY||0)>600&&!scrollTopBlocked291();
+}
+function updateScrollTop291(){
+ let btn=document.getElementById("scrollTopBtn");
+ if(!btn){
+  btn=document.createElement("button");
+  btn.id="scrollTopBtn";btn.className="scrolltop";btn.type="button";
+  btn.onclick=function(){
+   try{window.scrollTo({top:0,behavior:"smooth"})}
+   catch(e){window.scrollTo(0,0)}
+  };
+  document.body.appendChild(btn);
+ }
+ btn.textContent=ct291c("top");
+ btn.setAttribute("aria-label",ct291c("topAria"));
+ btn.style.display=scrollTopVisible291()?"inline-flex":"none";
+ return btn;
+}
+window.addEventListener("scroll",updateScrollTop291,{passive:true});
+document.addEventListener("focusin",function(e){
+ const el=e.target;
+ scrollTopFocus291=!!(el&&el.closest
+  &&el.closest("input,textarea,select,[contenteditable]"));
+ updateScrollTop291();
+},true);
+document.addEventListener("focusout",function(){
+ scrollTopFocus291=false;updateScrollTop291();
+},true);
+const render291cBase=render;
+render=function(){render291cBase();updateScrollTop291()};
+const endDemo291cBase=endDemo;
+endDemo=function(finished){scrollTopForceDemo291=false;
+ endDemo291cBase(finished);updateScrollTop291()};
+const demoSteps291cBase=demoSteps;
+demoSteps=function(){const steps=demoSteps291cBase();
+ steps.splice(steps.length-1,0,
+  {sel:"#scrollTopBtn",prepare:function(){go("more");
+    scrollTopForceDemo291=true;updateScrollTop291()},
+   text:ct291c("demoTop"),delay:10000});
+ return steps};
+if(WHATS_NEW[0]&&WHATS_NEW[0].v==="2.9.1")WHATS_NEW[0].items.push(
+ {icon:"↑",audience:"all",
+  fr:"Bouton flottant « ↑ Haut » en bas à droite après défilement, retour doux en haut, masqué pendant démo/fenêtre/clavier.",
+  de:"Schwebender „↑ Nach oben“-Knopf unten rechts nach dem Scrollen, sanft nach oben, versteckt bei Demo/Dialog/Tastatur.",
+  en:"Floating “↑ Top” button at the bottom right after scrolling, smooth return to top, hidden during demo/dialog/keyboard."});
+updateScrollTop291();
 
 
 migrateSeed();
