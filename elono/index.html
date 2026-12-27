@@ -148,6 +148,9 @@ nav button.plus .ic{width:46px;height:46px;line-height:46px;background:var(--gre
 .pendbadge{background:var(--amber2);color:var(--amber);border:1px solid #dfc894;border-radius:999px;padding:2px 9px;font-size:13px;white-space:nowrap}
 #langScreen{background:var(--sand)} .langbtn{background:var(--paper);border-radius:14px}
 .modalCard{background:var(--paper);border-radius:16px}
+body.hide-sums .big,body.hide-sums .eur{filter:blur(9px)}
+.planbadge{display:inline-block;min-width:22px;padding:1px 7px;margin-left:5px;border-radius:999px;background:#9c3a2b;color:#fff;font-size:13px;font-weight:900;vertical-align:top}
+.amtquick{min-height:52px;font-size:17px;padding:10px 16px}
 .backbtn{display:inline-flex;align-items:center;min-height:52px;padding:10px 20px;margin:2px 0 14px;border:2px solid var(--green);border-radius:999px;background:var(--green2);color:var(--green);font-size:19px;font-weight:900;cursor:pointer}
 #demoBubble{background:var(--paper)}
 .bar{background:#e9dfca}.bar i{background:var(--green)}
@@ -171,6 +174,7 @@ nav button.plus .ic{width:46px;height:46px;line-height:46px;background:var(--gre
  #toast{background:#f4ecdc;color:#2b251c}
  #demoClose{color:var(--ink)}
  .backbtn{background:#24382a;border-color:#7fc79b;color:#a8dcbc}
+ .planbadge{background:#e08a5f;color:#2b251c}
 }
 </style>
 </head>
@@ -987,9 +991,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
- {v:"2.9.1",date:"2026-12-27",fr:"← Retour partout : bouton « ← Retour » sur chaque page secondaire (pas sur l'accueil), balayer du bord gauche vers la droite, bouton retour du téléphone/navigateur (ferme d'abord fenêtre/démo, puis page précédente). Brouillon tapé conservé. Entrée pour une affaire non autorisée refusée avec message clair au lieu d'être déplacée en silence ; texte employé corrigé (ses entrées du mois + jours de grâce). Démo en 27 étapes.",
-  de:"← Zurück überall: „← Zurück“-Knopf auf jeder Unterseite (nicht auf Start), vom linken Rand nach rechts wischen, Handy-/Browser-Zurück (schließt erst Dialog/Demo, dann vorherige Ansicht). Getippter Entwurf bleibt erhalten. Eintrag für nicht erlaubtes Geschäft wird klar abgelehnt statt still umgebucht; Mitarbeiter-Text korrigiert (eigene Einträge des Monats + Gnaden-Tage). Demo jetzt 27 Schritte.",
-  en:"← Back everywhere: “← Back” button on every sub-page (not on Home), swipe from the left edge to the right, phone/browser back (closes dialog/demo first, then previous view). Typed draft is kept. Entry for a business that is not allowed is clearly rejected instead of silently moved; employee text corrected (own entries this month + grace days). Demo now 27 steps."},
+ {v:"2.9.1",date:"2026-12-27",fr:"← Retour partout : bouton « ← Retour » sur chaque page secondaire (pas sur l'accueil), balayer du bord gauche vers la droite, bouton retour du téléphone/navigateur (ferme d'abord fenêtre/démo, puis page précédente). Brouillon tapé conservé. Entrée pour une affaire non autorisée refusée avec message clair au lieu d'être déplacée en silence ; texte employé corrigé (ses entrées du mois + jours de grâce). Démo en 28 étapes. Aussi : œil masquer les sommes, rappel dette WhatsApp, boutons montant rapides, flèches période, badge tâches.",
+  de:"← Zurück überall: „← Zurück“-Knopf auf jeder Unterseite (nicht auf Start), vom linken Rand nach rechts wischen, Handy-/Browser-Zurück (schließt erst Dialog/Demo, dann vorherige Ansicht). Getippter Entwurf bleibt erhalten. Eintrag für nicht erlaubtes Geschäft wird klar abgelehnt statt still umgebucht; Mitarbeiter-Text korrigiert (eigene Einträge des Monats + Gnaden-Tage). Demo jetzt 28 Schritte. Dazu Auge Summen verbergen, Schulden-Erinnern WhatsApp, Betrag-Schnellknöpfe, Zeitraum-Pfeile, Aufgaben-Badge.",
+  en:"← Back everywhere: “← Back” button on every sub-page (not on Home), swipe from the left edge to the right, phone/browser back (closes dialog/demo first, then previous view). Typed draft is kept. Entry for a business that is not allowed is clearly rejected instead of silently moved; employee text corrected (own entries this month + grace days). Demo now 28 steps. Plus eye to hide totals, WhatsApp debt reminder, quick amount buttons, period arrows, tasks badge."},
  {v:"2.9.0",date:"2026-12-27",fr:"🛡️ Coller en sécurité + accueil simple : lignes fausses listées avec numéro/raison (date invalide rejetée, date jamais prise pour un montant, très gros montants seulement après confirmation), total de contrôle = lignes cochées seulement et en direct, grand bouton sauvegarde sur l'accueil avec somme de contrôle + résumé dans le fichier, argent du jour d'abord, max. 3 avertissements, statut hors ligne, sections claires dans l'onglet entrée, aide ELONO1 complète. Démo en 26 étapes.",
   de:"🛡️ Sicher einfügen + einfacher Start: falsche Zeilen mit Nummer/Grund aufgelistet (ungültiges Datum abgelehnt, Datum nie als Betrag, Riesenbeträge nur nach Bestätigung), Kontrollsumme nur angehakte Zeilen und live, großer Jetzt-sichern-Knopf auf Start mit Prüfsumme + Zusammenfassung in der Datei, Geld von heute zuerst, max. 3 Hinweise, Offline-Status, klare Abschnitte im Eintrag-Tab, ELONO1-Hilfe vollständig. Demo jetzt 26 Schritte.",
   en:"🛡️ Safe pasting + simpler Home: wrong lines listed with number/reason (invalid date rejected, date never taken as an amount, huge amounts only after confirmation), check total = ticked lines only and live, big back-up-now button on Home with checksum + summary in the file, today's money first, max. 3 hints, offline status, clear sections in the entry tab, full ELONO1 help. Demo now 26 steps."},
@@ -4769,6 +4773,173 @@ WHATS_NEW.unshift({v:"2.9.1",items:[
   fr:"Une entrée pour une affaire non autorisée est refusée avec un message clair, au lieu d'être déplacée en silence dans une autre affaire.",
   de:"Ein Eintrag für ein nicht erlaubtes Geschäft wird mit klarer Meldung abgelehnt, statt still in ein anderes Geschäft umgebucht zu werden.",
   en:"An entry for a business that is not allowed is rejected with a clear message, instead of being silently moved to another business."}]});
+
+
+
+/* --- 2.9.1 Zusatz Bausteine anderer Apps (Khatabook/Wave/Square/Farm) ---
+   Auge Summen verbergen (Wave), Schulden-Erinnern per WhatsApp ohne
+   Auto-Versand (Khatabook), Betrag-Schnellknoepfe, Zeitraum-Pfeile,
+   Aufgaben-Badge am Plaene-Tab. Keine bunte Kachelwand, keine
+   Prozent-Kreise, keine Tier-Einzelakten. */
+const V291BT={
+fr:{hide:"🙈 Masquer les sommes",show:"👁 Montrer les sommes",remind:"💬 Rappeler",remindText:"Bonjour {who}, petit rappel amical : il reste {amount} à régler pour {biz}{due}. Merci beaucoup !",duePart:" (échéance {due})",clear:"⌫ Effacer",prevPeriod:"◀ Période précédente",nextPeriod:"Période suivante ▶",today:"Aujourd'hui",demoEye:"👁 Nouveau : l'œil sur l'accueil masque les sommes (pratique quand quelqu'un regarde), rappels de dettes par WhatsApp préparés, boutons de montant rapides, flèches de période et badge de tâches ouvertes."},
+de:{hide:"🙈 Summen verbergen",show:"👁 Summen zeigen",remind:"💬 Erinnern",remindText:"Hallo {who}, kleine freundliche Erinnerung: Für {biz} sind noch {amount} offen{due}. Vielen Dank!",duePart:" (fällig {due})",clear:"⌫ Löschen",prevPeriod:"◀ Vorheriger Zeitraum",nextPeriod:"Nächster Zeitraum ▶",today:"Heute",demoEye:"👁 Neu: Auge auf Start verbirgt Summen (praktisch, wenn jemand mitschaut), Schulden-Erinnerung per WhatsApp vorbereitet, Betrag-Schnellknöpfe, Zeitraum-Pfeile und Badge für offene Aufgaben."},
+en:{hide:"🙈 Hide totals",show:"👁 Show totals",remind:"💬 Remind",remindText:"Hello {who}, a friendly reminder: {amount} is still open for {biz}{due}. Thank you very much!",duePart:" (due {due})",clear:"⌫ Clear",prevPeriod:"◀ Previous period",nextPeriod:"Next period ▶",today:"Today",demoEye:"👁 New: the eye on Home hides totals (handy when someone is watching), debt reminders prepared for WhatsApp, quick amount buttons, period arrows and an open-tasks badge."}};
+function bt291b(k,vars){let s=(V291BT[lang||"fr"]||V291BT.fr)[k]||k;
+ Object.entries(vars||{}).forEach(function(e){s=s.split("{"+e[0]+"}").join(e[1])});return s}
+
+/* 1) Auge: Summen verbergen/zeigen, Einstellung merken */
+function hideSums291(){try{return localStorage.getItem("elono_hide_sums")==="1"}catch(e){return false}}
+function toggleHideSums291(){
+ try{localStorage.setItem("elono_hide_sums",hideSums291()?"0":"1")}catch(e){}
+ render();
+}
+function eyeBtnHTML291(){
+ const hidden=hideSums291();
+ return '<button id="eyeBtn" class="backbtn" type="button" aria-pressed="'+hidden
+  +'" onclick="toggleHideSums291()">'+bt291b(hidden?"show":"hide")+"</button>";
+}
+
+/* 5) Aufgaben-Badge + Auge in Render einhaengen */
+function openTaskCount291(){
+ return (S.tasks||[]).filter(function(p){
+  return p&&p.st!==0&&(!p.biz||bizAllowed291(p.biz))}).length;
+}
+const render291bBase=render;
+render=function(){
+ render291bBase();
+ if(document.body&&document.body.classList)
+  document.body.classList[hideSums291()?"add":"remove"]("hide-sums");
+ const app=document.getElementById("app");
+ const existingEye=document.getElementById("eyeBtn");
+ if(existingEye&&view==="home"){
+  existingEye.textContent=bt291b(hideSums291()?"show":"hide");
+  existingEye.setAttribute("aria-pressed",String(hideSums291()));
+ }
+ if(app&&view==="home"&&currentScope().id!=="worker"&&!existingEye){
+  const btn=document.createElement("button");
+  btn.id="eyeBtn";btn.className="backbtn";btn.type="button";
+  btn.textContent=bt291b(hideSums291()?"show":"hide");
+  btn.setAttribute("aria-pressed",String(hideSums291()));
+  btn.onclick=function(){toggleHideSums291()};
+  app.insertBefore(btn,app.firstChild);
+ }
+ const nav=document.getElementById("bottomNav");
+ if(nav&&currentScope().id!=="worker"&&nav.innerHTML
+    &&nav.innerHTML.indexOf("planbadge")<0){
+  const n=openTaskCount291();
+  if(n>0)nav.innerHTML=nav.innerHTML.replace(
+   /(onclick="go\('plans'\)"[^>]*><span class="ic">[^<]*<\/span>)/,
+   '$1<span class="planbadge" aria-label="'+n+'">'+n+"</span>");
+ }
+};
+
+/* 2) Schulden-Erinnern per WhatsApp, kein Auto-Versand */
+let lastRemindUrl291="";
+function remindDebt291(id){
+ const d=(S.debts||[]).find(function(x){return x.id===id});
+ if(!d||d.amount<=0||d.dir!=="us")return "";
+ if(currentScope().id==="worker"||!bizAllowed291(d.biz)){rejectForeign291(d.biz);return ""}
+ const contact=(S.contacts||[]).find(function(c){return c.id===d.contactId});
+ const digits=contact&&contact.phone?String(contact.phone).replace(/\D/g,""):"";
+ const text=bt291b("remindText",{who:d.who,amount:fcfa(d.amount),biz:bn(d.biz),
+  due:d.due?bt291b("duePart",{due:fmtDate(d.due)}):""});
+ lastRemindUrl291="https://wa.me/"+digits+"?text="+encodeURIComponent(text);
+ try{window.open(lastRemindUrl291,"_blank","noopener")}catch(e){}
+ return lastRemindUrl291;
+}
+const vDebts291Base=vDebts;
+vDebts=function(){
+ let html=vDebts291Base();
+ if(currentScope().id==="worker")return html;
+ html=html.replace(/<button class="sbtn" onclick="payDebt\('([^']+)'\)">/g,
+  function(m,id){
+   const d=(S.debts||[]).find(function(x){return x.id===id});
+   if(!d||d.dir!=="us"||d.amount<=0||!bizAllowed291(d.biz))return m;
+   return '<button class="sbtn" onclick="remindDebt291(\''+id+'\')">'
+    +bt291b("remind")+"</button> "+m;
+  });
+ return html;
+};
+
+/* 3) Betrag-Schnellknoepfe im Eintrag */
+function quickAmount291(n){
+ const el=document.getElementById("fAmount");if(!el)return;
+ if(n>0&&typeof setCur==="function")try{setCur("fcfa")}catch(e){}
+ el.value=n>0?String(n):"";
+ if(n>0&&typeof fmtAmountInput==="function")try{fmtAmountInput(el)}catch(e){}
+ if(typeof updConv==="function")try{updConv()}catch(e){}
+ if(!navDrafts291.add)navDrafts291.add={};
+ navDrafts291.add.fAmount=el.value;
+ if(el.focus)el.focus();
+}
+function amtQuickHTML291(){
+ const btn=function(n){return '<button type="button" class="sbtn amtquick" onclick="quickAmount291('+n+')">'
+  +(n===0?bt291b("clear"):fcfa(n).replace(" FCFA",""))+"</button>"};
+ return '<div id="amtQuick" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">'
+  +[500,1000,2000,5000,10000,0].map(btn).join("")+"</div>";
+}
+const vAdd291Base=vAdd;
+vAdd=function(){
+ let html=vAdd291Base();
+ if(html.indexOf('id="amtQuick"')<0)
+  html=html.replace(/(<input id="fAmount"[^>]*>)/,"$1"+amtQuickHTML291());
+ return html;
+};
+
+/* 4) Zeitraum Vor/Zurueck-Pfeile (Start/Geschaefte/Insights) */
+let periodOffset291=0,periodShiftActive291=false;
+const periodRange291Base=periodRange;
+periodRange=function(kind,offset){
+ if(periodShiftActive291&&kind===homePeriod)
+  return periodRange291Base(kind,(offset||0)+periodOffset291);
+ return periodRange291Base(kind,offset);
+};
+function shiftPeriod291(d){
+ periodOffset291=Math.max(-24,Math.min(0,periodOffset291+d));
+ render();
+}
+function resetPeriod291(){periodOffset291=0;render()}
+const setHomePeriod291Base=setHomePeriod;
+setHomePeriod=function(k){periodOffset291=0;setHomePeriod291Base(k)};
+const periodSwitch291Base=periodSwitch;
+periodSwitch=function(current,fn,id){
+ let html=periodSwitch291Base(current,fn,id);
+ if(fn!=="setHomePeriod")return html;
+ const arrows='<div style="display:flex;gap:8px;align-items:center;margin:6px 0">'
+  +'<button type="button" class="sbtn" aria-label="'+bt291b("prevPeriod")
+  +'" onclick="shiftPeriod291(-1)">◀</button>'
+  +(periodOffset291!==0
+    ?'<button type="button" class="sbtn" onclick="resetPeriod291()">'+bt291b("today")+"</button>"
+    :"")
+  +'<button type="button" class="sbtn" aria-label="'+bt291b("nextPeriod")
+  +'" onclick="shiftPeriod291(1)"'+(periodOffset291>=0?" disabled":"")+'>▶</button></div>';
+ return html+arrows;
+};
+function withPeriodShift291(fn){
+ periodShiftActive291=true;
+ try{return fn()}finally{periodShiftActive291=false}
+}
+const vHome291Base=vHome;
+vHome=function(){return withPeriodShift291(vHome291Base)};
+const vBiz291Base=vBiz;
+vBiz=function(){return withPeriodShift291(vBiz291Base)};
+const vInsights291Base=vInsights;
+vInsights=function(){
+ return insPeriod===homePeriod?withPeriodShift291(vInsights291Base):vInsights291Base();
+};
+
+/* Demo + Was ist neu ergaenzen */
+const demoSteps291bBase=demoSteps;
+demoSteps=function(){const steps=demoSteps291bBase();
+ steps.splice(steps.length-1,0,
+  {sel:"#eyeBtn",prepare:function(){go("home")},text:bt291b("demoEye"),delay:12000});
+ return steps};
+if(WHATS_NEW[0]&&WHATS_NEW[0].v==="2.9.1")WHATS_NEW[0].items.push(
+ {icon:"👁",audience:"all",
+  fr:"Œil sur l'accueil pour masquer les sommes, rappel de dette WhatsApp préparé (sans envoi automatique), boutons de montant rapides (500–10 000), flèches de période ◀ ▶ et badge de tâches ouvertes.",
+  de:"Auge auf Start zum Verbergen der Summen, Schulden-Erinnerung per WhatsApp vorbereitet (kein Auto-Versand), Betrag-Schnellknöpfe (500–10.000), Zeitraum-Pfeile ◀ ▶ und Badge für offene Aufgaben.",
+  en:"Eye on Home to hide totals, debt reminder prepared for WhatsApp (no auto-send), quick amount buttons (500–10,000), period arrows ◀ ▶ and open-tasks badge."});
 
 
 migrateSeed();
