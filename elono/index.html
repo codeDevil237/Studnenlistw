@@ -985,9 +985,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
- {v:"2.9.0",date:"2026-12-27",fr:"🛡️ Coller en sécurité + accueil simple : lignes fausses listées avec numéro/raison (date invalide rejetée, date jamais prise pour un montant, très gros montants seulement après confirmation), total de contrôle = lignes cochées seulement et en direct, grand bouton sauvegarde sur l'accueil avec somme de contrôle + résumé dans le fichier, argent du jour d'abord, max. 3 avertissements, statut hors ligne, sections claires dans l'onglet entrée, aide ELONO1 complète. Démo en 25 étapes.",
-  de:"🛡️ Sicher einfügen + einfacher Start: falsche Zeilen mit Nummer/Grund aufgelistet (ungültiges Datum abgelehnt, Datum nie als Betrag, Riesenbeträge nur nach Bestätigung), Kontrollsumme nur angehakte Zeilen und live, großer Jetzt-sichern-Knopf auf Start mit Prüfsumme + Zusammenfassung in der Datei, Geld von heute zuerst, max. 3 Hinweise, Offline-Status, klare Abschnitte im Eintrag-Tab, ELONO1-Hilfe vollständig. Demo jetzt 25 Schritte.",
-  en:"🛡️ Safe pasting + simpler Home: wrong lines listed with number/reason (invalid date rejected, date never taken as an amount, huge amounts only after confirmation), check total = ticked lines only and live, big back-up-now button on Home with checksum + summary in the file, today's money first, max. 3 hints, offline status, clear sections in the entry tab, full ELONO1 help. Demo now 25 steps."},
+ {v:"2.9.0",date:"2026-12-27",fr:"🛡️ Coller en sécurité + accueil simple : lignes fausses listées avec numéro/raison (date invalide rejetée, date jamais prise pour un montant, très gros montants seulement après confirmation), total de contrôle = lignes cochées seulement et en direct, grand bouton sauvegarde sur l'accueil avec somme de contrôle + résumé dans le fichier, argent du jour d'abord, max. 3 avertissements, statut hors ligne, sections claires dans l'onglet entrée, aide ELONO1 complète. Démo en 26 étapes.",
+  de:"🛡️ Sicher einfügen + einfacher Start: falsche Zeilen mit Nummer/Grund aufgelistet (ungültiges Datum abgelehnt, Datum nie als Betrag, Riesenbeträge nur nach Bestätigung), Kontrollsumme nur angehakte Zeilen und live, großer Jetzt-sichern-Knopf auf Start mit Prüfsumme + Zusammenfassung in der Datei, Geld von heute zuerst, max. 3 Hinweise, Offline-Status, klare Abschnitte im Eintrag-Tab, ELONO1-Hilfe vollständig. Demo jetzt 26 Schritte.",
+  en:"🛡️ Safe pasting + simpler Home: wrong lines listed with number/reason (invalid date rejected, date never taken as an amount, huge amounts only after confirmation), check total = ticked lines only and live, big back-up-now button on Home with checksum + summary in the file, today's money first, max. 3 hints, offline status, clear sections in the entry tab, full ELONO1 help. Demo now 26 steps."},
  {v:"2.8.1",date:"2026-12-26",fr:"🌙 Petit correctif : en mode sombre, les boutons choisis (par ex. « Vraies données seulement », « Ce mois ») sont de nouveau bien lisibles. Aucune donnée changée.",
   de:"🌙 Kleine Korrektur: Im Dark Mode sind ausgewählte Knöpfe (z. B. „Nur echte Daten“, „Dieser Monat“) wieder deutlich lesbar. Keine Daten verändert.",
   en:"🌙 Small fix: in dark mode, selected buttons (e.g. “Real data only”, “This month”) are clearly readable again. No data changed."},
@@ -4308,6 +4308,156 @@ demoSteps=function(){const steps=demoSteps29bBase();
  steps.splice(steps.length-1,0,
   {sel:"#quickCard",prepare:()=>go("home"),text:qb("demoQuick"),delay:12000});
  return steps};
+
+
+/* --- 2.9.0 Rollen-Scope lokal vorbereitet (echte Durchsetzung: Cloud 3.0 RLS) --- */
+const V29CT={
+fr:{scopeTitle:"👥 Qui utilise l'appareil ?",scopeMaster:"👑 Patron (chef) — tout, toutes les affaires, toutes les sommes",scopeSub:"🧑‍💼 Compte secondaire — 2 affaires (sanitaires + élevage), pas de sommes du patron",scopeWorker:"👷 Employé — seulement ses entrées, 1 affaire (sanitaires), 2 derniers jours",scopeHint:"Préparé sur cet appareil : les listes, la recherche et les sommes sont filtrées ici. La vraie protection (chaque personne avec son code, impossible à contourner) viendra avec la cloud 3.0.",scopeNow:"Vue actuelle : {name}",demoScope:"👥 Nouveau : trois vues préparées — patron (tout), compte secondaire (2 affaires, sans sommes du patron), employé (seulement ses entrées des 2 derniers jours dans son affaire). La vraie protection par code viendra avec la cloud 3.0."},
+de:{scopeTitle:"👥 Wer benutzt dieses Gerät?",scopeMaster:"👑 Master (Chef-Zugang) – alles, alle Geschäfte, alle Summen",scopeSub:"🧑‍💼 Sub-Account – 2 Geschäfte (Sanitär + Viehhof), keine Master-Summen",scopeWorker:"👷 Mitarbeiter – nur eigene Einträge, 1 Geschäft (Sanitär), letzte 2 Tage",scopeHint:"Auf diesem Gerät vorbereitet: Listen, Suche und Summen werden hier gefiltert. Echter Schutz (jede Person mit eigenem Code, nicht umgehbar) kommt mit der Cloud 3.0.",scopeNow:"Aktuelle Ansicht: {name}",demoScope:"👥 Neu: Drei Ansichten vorbereitet – Master (alles), Sub-Account (2 Geschäfte, ohne Master-Summen), Mitarbeiter (nur eigene Einträge der letzten 2 Tage in seinem Geschäft). Echter Code-Schutz kommt mit der Cloud 3.0."},
+en:{scopeTitle:"👥 Who uses this device?",scopeMaster:"👑 Master (boss access) — everything, all businesses, all totals",scopeSub:"🧑‍💼 Sub-account — 2 businesses (sanitation + livestock), no master totals",scopeWorker:"👷 Employee — only own entries, 1 business (sanitation), last 2 days",scopeHint:"Prepared on this device: lists, search and totals are filtered here. Real protection (each person with their own code, impossible to bypass) comes with cloud 3.0.",scopeNow:"Current view: {name}",demoScope:"👥 New: three views prepared — master (everything), sub-account (2 businesses, without master totals), employee (only own entries from the last 2 days in their business). Real code protection comes with cloud 3.0."}};
+function ct29(k,vars){let s=(V29CT[lang||"fr"]||V29CT.fr)[k]||k;Object.entries(vars||{}).forEach(([a,b])=>s=s.split("{"+a+"}").join(b));return s}
+const SCOPES={
+ master:{id:"master",role:"master",businessIds:["land1","land2","sanit","vieh"],labelKey:"scopeMaster"},
+ sub:{id:"sub",role:"sub",businessIds:["sanit","vieh"],labelKey:"scopeSub"},
+ worker:{id:"worker",role:"worker",businessIds:["sanit"],labelKey:"scopeWorker"}};
+function currentScope(){let id="master";try{id=localStorage.getItem("elono_scope")||"master"}catch(e){}
+ return SCOPES[id]||SCOPES.master}
+function setScope(id){
+ if(!SCOPES[id])return;
+ if(id==="master"&&currentScope().id!=="master"){
+  const pin=localStorage.getItem("elono_master_pin");
+  if(pin){const p=prompt(zt("pinAsk"));if(p===null)return;
+   if(pinHash(String(p).trim())!==pin){toast(zt("pinWrong"));return}}}
+ try{localStorage.setItem("elono_scope",id)}catch(e){}
+ role=id==="worker"?"worker":"master";
+ try{localStorage.setItem("elono_role",role)}catch(e){}
+ view=id==="worker"?"add":"home";render();
+}
+function scopeEntryVisible(x){
+ const sc=currentScope();if(sc.id==="master")return true;
+ if(!sc.businessIds.includes(x.biz))return false;
+ if(sc.id==="sub")return true;
+ /* Mitarbeiter: nur eigene, letzte 2 Tage (heute + gestern) */
+ if(x.date<dstr(1))return false;
+ return x.createdBy===sc.id||x.submittedBy==="worker"||(!x.createdBy&&x.mine===true&&!isDemoEntry(x));
+}
+function withScopeData(fn){
+ const sc=currentScope();if(sc.id==="master")return fn();
+ const kinds=["entries","tasks","plans","contacts","debts","stock","transfers","recurring","animalEvents","eggRecords","sanitDays","seasons","assets"];
+ const saved={},savedBiz=BIZ.slice(),savedCurBiz=curBiz;
+ if(!sc.businessIds.includes(curBiz))curBiz=sc.businessIds[0];
+ kinds.forEach(k=>{saved[k]=S[k];if(!Array.isArray(S[k]))return;
+  if(k==="entries")S[k]=S[k].filter(scopeEntryVisible);
+  else if(k==="contacts"||k==="transfers")S[k]=[];
+  else S[k]=S[k].filter(x=>!x.biz||sc.businessIds.includes(x.biz))});
+ BIZ.splice(0,BIZ.length,...sc.businessIds);
+ visibleSwapDepth++;
+ try{return fn()}finally{visibleSwapDepth--;
+  kinds.forEach(k=>{S[k]=saved[k]});
+  BIZ.splice(0,BIZ.length,...savedBiz);curBiz=savedCurBiz}
+}
+function scopeCardHTML(){
+ const sc=currentScope();
+ const btn=id=>'<button class="btn '+(sc.id===id?"":"sec")+'" style="margin-top:10px;text-align:left" onclick="setScope(\''+id+'\')">'+ct29(SCOPES[id].labelKey)+"</button>";
+ return '<div class="card" id="scopeCard"><h2>'+ct29("scopeTitle")+"</h2>"
+  +'<p style="font-weight:800">'+ct29("scopeNow",{name:ct29(sc.labelKey)})+"</p>"
+  +btn("master")+btn("sub")+btn("worker")
+  +'<p class="mut">'+ct29("scopeHint")+"</p></div>"}
+const vHome29cBase=vHome;
+vHome=function(){return withScopeData(()=>{
+ let html=vHome29cBase();
+ if(currentScope().id==="sub"){
+  const a=html.indexOf('<div class="card clickcard" id="cardProfit"');
+  const b=html.indexOf('<div class="card" style="margin-top:14px">');
+  if(a>=0&&b>a)html=html.slice(0,a)+html.slice(b);
+  const c=html.indexOf('<div class="card" style="margin-top:14px">');
+  const d=html.indexOf('<button class="btn sec" id="reportBtnHome"');
+  if(c>=0&&d>c)html=html.slice(0,c)+html.slice(d);
+ }
+ return html})};
+const vAdd29cBase=vAdd;
+vAdd=function(){return withScopeData(()=>vAdd29cBase())+(currentScope().id==="worker"?scopeCardHTML():"")};
+const vBiz29cBase=vBiz;
+vBiz=function(){return withScopeData(()=>vBiz29cBase())};
+const vMore29cBase=vMore;
+vMore=function(){return withScopeData(()=>vMore29cBase())+scopeCardHTML()};
+const searchAll29cBase=searchAll;
+searchAll=function(q){return withScopeData(()=>searchAll29cBase(q))};
+const attentionItems29cBase=attentionItems;
+attentionItems=function(){return withScopeData(()=>attentionItems29cBase())};
+const entriesIn29cBase=entriesIn;
+entriesIn=function(range,biz){return entriesIn29cBase(range,biz).filter(scopeEntryVisible)};
+const todayCard29cBase=todayCardHTML;
+todayCardHTML=function(){return currentScope().id==="master"?todayCard29cBase():""};
+const homeBackup29cBase=homeBackupHTML;
+homeBackupHTML=function(){return currentScope().id==="master"?homeBackup29cBase():""};
+const approvalQueue29cBase=approvalQueueHTML;
+approvalQueueHTML=function(){return currentScope().id==="master"?approvalQueue29cBase():""};
+const backupCard29cBase=backupCardHTML;
+backupCardHTML=function(){return currentScope().id==="master"?backupCard29cBase():""};
+const quickTiles29cBase=quickTilesHTML;
+quickTilesHTML=function(){
+ const sc=currentScope();if(sc.id==="master")return quickTiles29cBase();
+ let html=quickTiles29cBase();
+ if(!sc.businessIds.includes("sanit"))html=html.replace(/<button[^>]*quickEntry\('toilet'\)[\s\S]*?<\/button>/,"").replace(/<button[^>]*quickEntry\('wash'\)[\s\S]*?<\/button>/,"");
+ if(!sc.businessIds.includes("vieh"))html=html.replace(/<button[^>]*quickEntry\('feed'\)[\s\S]*?<\/button>/,"");
+ if(!sc.businessIds.includes("land1"))html=html.replace(/<button[^>]*quickEntry\('transport'\)[\s\S]*?<\/button>/,"");
+ return html};
+const modeCard29cBase=modeCardHTML;
+modeCardHTML=function(){return currentScope().id==="master"?modeCard29cBase():""};
+const toggleRole29cBase=toggleRole;
+toggleRole=function(){setScope(currentScope().id==="worker"?"master":"worker")};
+/* neue Eintraege dem Scope zuordnen */
+const save29cBase=save;
+save=function(){
+ const sc=currentScope();
+ (S.entries||[]).forEach(x=>{if(x&&!x.createdBy&&x.deviceId!=="alt-bestand"){x.createdBy=sc.id;
+   if(sc.id!=="master"&&!sc.businessIds.includes(x.biz))x.biz=sc.businessIds[0]}});
+ save29cBase()};
+/* Start-Scope mit Rolle abgleichen */
+(function(){const sc=currentScope();role=sc.id==="worker"?"worker":"master"})();
+const demoSteps29cBase=demoSteps;
+demoSteps=function(){const steps=demoSteps29cBase();
+ steps.splice(steps.length-1,0,
+  {sel:"#scopeCard",prepare:()=>go("more"),text:ct29("demoScope"),delay:12000});
+ return steps};
+if(WHATS_NEW[0]&&WHATS_NEW[0].v==="2.9.0")WHATS_NEW[0].items.push(
+ {icon:"👥",audience:"master",fr:"Vues préparées : patron (tout), compte secondaire (2 affaires, sans sommes du patron), employé (seulement ses entrées des 2 derniers jours). Vraie protection par code avec la cloud 3.0.",
+  de:"Ansichten vorbereitet: Master (alles), Sub-Account (2 Geschäfte, ohne Master-Summen), Mitarbeiter (nur eigene Einträge der letzten 2 Tage). Echter Code-Schutz mit Cloud 3.0.",
+  en:"Views prepared: master (everything), sub-account (2 businesses, without master totals), employee (only own entries from the last 2 days). Real code protection with cloud 3.0."});
+
+
+/* --- 2.9.0 Scope-Lecks schliessen: Bericht/Export/Detail/Demo/Import --- */
+function scopeGuardMaster(){return currentScope().id==="master"}
+const openReport29Base=openReport;
+openReport=function(){if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}openReport29Base()};
+const buildReport29Base=buildReport;
+buildReport=function(off){return scopeGuardMaster()?buildReport29Base(off):""};
+const downloadBackup29dBase=downloadBackup;
+downloadBackup=function(){if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}downloadBackup29dBase()};
+const shareBackup29dBase=shareBackup;
+shareBackup=function(){if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}shareBackup29dBase()};
+const openBiz29Base=openBiz;
+openBiz=function(b){if(!currentScope().businessIds.includes(b)){toast(ct29("scopeHint"));return}openBiz29Base(b)};
+const openEntry29Base=(typeof openEntry==="function")?openEntry:null;
+if(openEntry29Base)openEntry=function(id){
+ const x=(S.entries||[]).find(e=>e.id===id);
+ if(x&&!scopeEntryVisible(x)){toast(ct29("scopeHint"));return}
+ openEntry29Base(id)};
+const setDemoMode29Base=setDemoMode;
+setDemoMode=function(m){if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}setDemoMode29Base(m)};
+if(typeof doDeleteDemo==="function"){const b=doDeleteDemo;
+ doDeleteDemo=function(){if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}b()}}
+if(typeof reloadExample==="function"){const b=reloadExample;
+ reloadExample=function(){if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}b()}}
+const applyBackup29Base=applyBackup;
+applyBackup=function(mode){if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}applyBackup29Base(mode)};
+/* Sub: kein Bericht-Knopf auf Start */
+const vHome29dBase=vHome;
+vHome=function(){let html=vHome29dBase();
+ if(currentScope().id==="sub")
+  html=html.replace(/<button class="btn sec" id="reportBtnHome"[\s\S]*?<\/button><div style="height:14px"><\/div>/,"");
+ return html};
 
 migrateSeed();
 ensureV2();
