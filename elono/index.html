@@ -148,6 +148,7 @@ nav button.plus .ic{width:46px;height:46px;line-height:46px;background:var(--gre
 .pendbadge{background:var(--amber2);color:var(--amber);border:1px solid #dfc894;border-radius:999px;padding:2px 9px;font-size:13px;white-space:nowrap}
 #langScreen{background:var(--sand)} .langbtn{background:var(--paper);border-radius:14px}
 .modalCard{background:var(--paper);border-radius:16px}
+.backbtn{display:inline-flex;align-items:center;min-height:52px;padding:10px 20px;margin:2px 0 14px;border:2px solid var(--green);border-radius:999px;background:var(--green2);color:var(--green);font-size:19px;font-weight:900;cursor:pointer}
 #demoBubble{background:var(--paper)}
 .bar{background:#e9dfca}.bar i{background:var(--green)}
 @media (prefers-color-scheme:dark){
@@ -169,6 +170,7 @@ nav button.plus .ic{width:46px;height:46px;line-height:46px;background:var(--gre
  .attbadge{background:#e08a5f;color:#2b251c}
  #toast{background:#f4ecdc;color:#2b251c}
  #demoClose{color:var(--ink)}
+ .backbtn{background:#24382a;border-color:#7fc79b;color:#a8dcbc}
 }
 </style>
 </head>
@@ -206,7 +208,7 @@ animals:"🐷🐔 Animaux",pigs:"Cochons",chickens:"Poules",sick:"malades",sold:
 sanitTitle:"🚿 Toilettes & lavage — aujourd'hui",toilet:"Toilettes",wash:"Lavage / douche",people:"personnes",price:"Prix par personne (FCFA)",dayTotal:"Total du jour",cashCounted:"Caisse comptée (FCFA)",diff:"Différence",last7:"7 derniers jours",saveDay:"💾 Enregistrer la journée",
 debtsStock:"💳 Dettes & stock",debts:"Dettes",stock:"Stock",owesUs:"nous doit",weOwe:"nous devons",payPart:"Payer 5 000",low:"⚠️ Stock bas !",
 plansTitle:"📋 Projets (toucher = changer l'état)",transfers:"💶 Envois d'argent d'Allemagne",transfersNote:"Cet argent n'est PAS un bénéfice de l'affaire. Il est compté séparément.",sentEur:"Envoyé (€)",fee:"Frais (€)",purpose:"Pour quelle affaire ?",received:"Reçu au Cameroun",addTransfer:"➕ Ajouter l'envoi",
-moreTitle:"Plus de domaines",myEntries:"Mes entrées (2 derniers jours)",workerInfo:"👷 Vue employé (démo) : vous pouvez seulement ajouter des entrées et voir les vôtres des 2 derniers jours. Pas de totaux, pas de bénéfice.",
+moreTitle:"Plus de domaines",myEntries:"Mes entrées (ce mois)",workerInfo:"👷 Vue employé (démo) : vous pouvez seulement ajouter des entrées et voir les vôtres de ce mois (jusqu'à la fin du mois + 2 jours de grâce). Pas de totaux, pas de bénéfice.",
 cats:{sale:"Vente",service:"Service",other:"Autre",staff:"Personnel",raw:"Matières / marchandises",rent:"Loyer",power:"Électricité / eau",transport:"Transport",repair:"Réparation",tax:"Taxes / frais",ads:"Publicité",private:"Retrait privé",feed:"Nourriture animaux",vet:"Vétérinaire",seed:"Semences / engrais",clean:"Nettoyage"},
 warnStock:"Stock bas",warnSick:"Animaux malades",warnDebt:"Dette à payer",noWarn:"✅ Rien de spécial.",
 stDone:"Terminé",stRun:"En cours",stProb:"Problème",stNot:"Pas commencé",stUnk:"Pas clair",example:"Exemple",hectare:"ha",entries:"entrées",today:"Aujourd'hui"},
@@ -220,7 +222,7 @@ animals:"🐷🐔 Tiere",pigs:"Schweine",chickens:"Hühner",sick:"krank",sold:"V
 sanitTitle:"🚿 Toilette & Waschen — heute",toilet:"Toilette",wash:"Waschen / Dusche",people:"Personen",price:"Preis pro Person (FCFA)",dayTotal:"Tagessumme",cashCounted:"Gezählte Kasse (FCFA)",diff:"Differenz",last7:"Letzte 7 Tage",saveDay:"💾 Tag speichern",
 debtsStock:"💳 Schulden & Lager",debts:"Schulden",stock:"Lager",owesUs:"schuldet uns",weOwe:"schulden wir",payPart:"5.000 zahlen",low:"⚠️ Lager niedrig!",
 plansTitle:"📋 Pläne (antippen = Status wechseln)",transfers:"💶 Geldsendungen aus Deutschland",transfersNote:"Dieses Geld ist KEIN Geschäftsgewinn. Es wird getrennt gezählt.",sentEur:"Gesendet (€)",fee:"Gebühr (€)",purpose:"Für welches Geschäft?",received:"In Kamerun erhalten",addTransfer:"➕ Sendung hinzufügen",
-moreTitle:"Weitere Bereiche",myEntries:"Meine Einträge (letzte 2 Tage)",workerInfo:"👷 Mitarbeiter-Ansicht (Demo): Du kannst nur Einträge machen und deine eigenen der letzten 2 Tage sehen. Keine Summen, kein Gewinn.",
+moreTitle:"Weitere Bereiche",myEntries:"Meine Einträge (dieser Monat)",workerInfo:"👷 Mitarbeiter-Ansicht (Demo): Du kannst nur Einträge machen und deine eigenen dieses Monats sehen (bis Monatsende + 2 Gnaden-Tage). Keine Summen, kein Gewinn.",
 cats:{sale:"Verkauf",service:"Dienstleistung",other:"Sonstiges",staff:"Personal",raw:"Rohstoffe / Waren",rent:"Miete",power:"Strom / Wasser",transport:"Transport",repair:"Reparatur",tax:"Steuern / Gebühren",ads:"Werbung",private:"Privatentnahme",feed:"Tierfutter",vet:"Tierarzt",seed:"Saat / Dünger",clean:"Reinigung"},
 warnStock:"Lager niedrig",warnSick:"Kranke Tiere",warnDebt:"Schulden zu zahlen",noWarn:"✅ Nichts Besonderes.",
 stDone:"Erledigt",stRun:"Läuft",stProb:"Problem",stNot:"Nicht angefangen",stUnk:"Unklar",example:"Beispiel",hectare:"ha",entries:"Einträge",today:"Heute"},
@@ -234,7 +236,7 @@ animals:"🐷🐔 Animals",pigs:"Pigs",chickens:"Chickens",sick:"sick",sold:"Sol
 sanitTitle:"🚿 Toilets & washing — today",toilet:"Toilets",wash:"Washing / shower",people:"people",price:"Price per person (FCFA)",dayTotal:"Day total",cashCounted:"Counted cash (FCFA)",diff:"Difference",last7:"Last 7 days",saveDay:"💾 Save the day",
 debtsStock:"💳 Debts & stock",debts:"Debts",stock:"Stock",owesUs:"owes us",weOwe:"we owe",payPart:"Pay 5,000",low:"⚠️ Stock low!",
 plansTitle:"📋 Plans (tap = change status)",transfers:"💶 Money sent from Germany",transfersNote:"This money is NOT business profit. It is counted separately.",sentEur:"Sent (€)",fee:"Fee (€)",purpose:"For which business?",received:"Received in Cameroon",addTransfer:"➕ Add transfer",
-moreTitle:"More areas",myEntries:"My entries (last 2 days)",workerInfo:"👷 Worker view (demo): you can only add entries and see your own from the last 2 days. No totals, no profit.",
+moreTitle:"More areas",myEntries:"My entries (this month)",workerInfo:"👷 Worker view (demo): you can only add entries and see your own from this month (until month end + 2 grace days). No totals, no profit.",
 cats:{sale:"Sale",service:"Service",other:"Other",staff:"Staff",raw:"Raw materials / goods",rent:"Rent",power:"Power / water",transport:"Transport",repair:"Repair",tax:"Taxes / fees",ads:"Advertising",private:"Private withdrawal",feed:"Animal feed",vet:"Vet",seed:"Seed / fertilizer",clean:"Cleaning"},
 warnStock:"Stock low",warnSick:"Sick animals",warnDebt:"Debt to pay",noWarn:"✅ Nothing special.",
 stDone:"Done",stRun:"Running",stProb:"Problem",stNot:"Not started",stUnk:"Unclear",example:"Example",hectare:"ha",entries:"entries",today:"Today"}};
@@ -574,7 +576,7 @@ function addTransfer(){const eurV=+document.getElementById("trEur").value||0,fee
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
  S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.9.0";
+const APP_VERSION="2.9.1";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -985,6 +987,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.9.1",date:"2026-12-27",fr:"← Retour partout : bouton « ← Retour » sur chaque page secondaire (pas sur l'accueil), balayer du bord gauche vers la droite, bouton retour du téléphone/navigateur (ferme d'abord fenêtre/démo, puis page précédente). Brouillon tapé conservé. Entrée pour une affaire non autorisée refusée avec message clair au lieu d'être déplacée en silence ; texte employé corrigé (ses entrées du mois + jours de grâce). Démo en 27 étapes.",
+  de:"← Zurück überall: „← Zurück“-Knopf auf jeder Unterseite (nicht auf Start), vom linken Rand nach rechts wischen, Handy-/Browser-Zurück (schließt erst Dialog/Demo, dann vorherige Ansicht). Getippter Entwurf bleibt erhalten. Eintrag für nicht erlaubtes Geschäft wird klar abgelehnt statt still umgebucht; Mitarbeiter-Text korrigiert (eigene Einträge des Monats + Gnaden-Tage). Demo jetzt 27 Schritte.",
+  en:"← Back everywhere: “← Back” button on every sub-page (not on Home), swipe from the left edge to the right, phone/browser back (closes dialog/demo first, then previous view). Typed draft is kept. Entry for a business that is not allowed is clearly rejected instead of silently moved; employee text corrected (own entries this month + grace days). Demo now 27 steps."},
  {v:"2.9.0",date:"2026-12-27",fr:"🛡️ Coller en sécurité + accueil simple : lignes fausses listées avec numéro/raison (date invalide rejetée, date jamais prise pour un montant, très gros montants seulement après confirmation), total de contrôle = lignes cochées seulement et en direct, grand bouton sauvegarde sur l'accueil avec somme de contrôle + résumé dans le fichier, argent du jour d'abord, max. 3 avertissements, statut hors ligne, sections claires dans l'onglet entrée, aide ELONO1 complète. Démo en 26 étapes.",
   de:"🛡️ Sicher einfügen + einfacher Start: falsche Zeilen mit Nummer/Grund aufgelistet (ungültiges Datum abgelehnt, Datum nie als Betrag, Riesenbeträge nur nach Bestätigung), Kontrollsumme nur angehakte Zeilen und live, großer Jetzt-sichern-Knopf auf Start mit Prüfsumme + Zusammenfassung in der Datei, Geld von heute zuerst, max. 3 Hinweise, Offline-Status, klare Abschnitte im Eintrag-Tab, ELONO1-Hilfe vollständig. Demo jetzt 26 Schritte.",
   en:"🛡️ Safe pasting + simpler Home: wrong lines listed with number/reason (invalid date rejected, date never taken as an amount, huge amounts only after confirmation), check total = ticked lines only and live, big back-up-now button on Home with checksum + summary in the file, today's money first, max. 3 hints, offline status, clear sections in the entry tab, full ELONO1 help. Demo now 26 steps."},
@@ -4312,9 +4317,9 @@ demoSteps=function(){const steps=demoSteps29bBase();
 
 /* --- 2.9.0 Rollen-Scope lokal vorbereitet (echte Durchsetzung: Cloud 3.0 RLS) --- */
 const V29CT={
-fr:{scopeTitle:"👥 Qui utilise l'appareil ?",scopeMaster:"👑 Patron (chef) — tout, toutes les affaires, toutes les sommes",scopeSub:"🧑‍💼 Compte secondaire — 2 affaires (sanitaires + élevage), pas de sommes du patron",scopeWorker:"👷 Employé — seulement ses entrées, 1 affaire (sanitaires), 2 derniers jours",scopeHint:"Préparé sur cet appareil : les listes, la recherche et les sommes sont filtrées ici. La vraie protection (chaque personne avec son code, impossible à contourner) viendra avec la cloud 3.0.",scopeNow:"Vue actuelle : {name}",demoScope:"👥 Nouveau : trois vues préparées — patron (tout), compte secondaire (2 affaires, sans sommes du patron), employé (seulement ses entrées des 2 derniers jours dans son affaire). La vraie protection par code viendra avec la cloud 3.0."},
-de:{scopeTitle:"👥 Wer benutzt dieses Gerät?",scopeMaster:"👑 Master (Chef-Zugang) – alles, alle Geschäfte, alle Summen",scopeSub:"🧑‍💼 Sub-Account – 2 Geschäfte (Sanitär + Viehhof), keine Master-Summen",scopeWorker:"👷 Mitarbeiter – nur eigene Einträge, 1 Geschäft (Sanitär), letzte 2 Tage",scopeHint:"Auf diesem Gerät vorbereitet: Listen, Suche und Summen werden hier gefiltert. Echter Schutz (jede Person mit eigenem Code, nicht umgehbar) kommt mit der Cloud 3.0.",scopeNow:"Aktuelle Ansicht: {name}",demoScope:"👥 Neu: Drei Ansichten vorbereitet – Master (alles), Sub-Account (2 Geschäfte, ohne Master-Summen), Mitarbeiter (nur eigene Einträge der letzten 2 Tage in seinem Geschäft). Echter Code-Schutz kommt mit der Cloud 3.0."},
-en:{scopeTitle:"👥 Who uses this device?",scopeMaster:"👑 Master (boss access) — everything, all businesses, all totals",scopeSub:"🧑‍💼 Sub-account — 2 businesses (sanitation + livestock), no master totals",scopeWorker:"👷 Employee — only own entries, 1 business (sanitation), last 2 days",scopeHint:"Prepared on this device: lists, search and totals are filtered here. Real protection (each person with their own code, impossible to bypass) comes with cloud 3.0.",scopeNow:"Current view: {name}",demoScope:"👥 New: three views prepared — master (everything), sub-account (2 businesses, without master totals), employee (only own entries from the last 2 days in their business). Real code protection comes with cloud 3.0."}};
+fr:{scopeTitle:"👥 Qui utilise l'appareil ?",scopeMaster:"👑 Patron (chef) — tout, toutes les affaires, toutes les sommes",scopeSub:"🧑‍💼 Compte secondaire — 2 affaires (sanitaires + élevage), pas de sommes du patron",scopeWorker:"👷 Employé — seulement ses entrées, 1 affaire (sanitaires), ses entrées du mois + jours de grâce",scopeHint:"Préparé sur cet appareil : les listes, la recherche et les sommes sont filtrées ici. La vraie protection (chaque personne avec son code, impossible à contourner) viendra avec la cloud 3.0.",scopeNow:"Vue actuelle : {name}",demoScope:"👥 Nouveau : trois vues préparées — patron (tout), compte secondaire (2 affaires, sans sommes du patron), employé (seulement ses entrées du mois + jours de grâce dans son affaire). La vraie protection par code viendra avec la cloud 3.0."},
+de:{scopeTitle:"👥 Wer benutzt dieses Gerät?",scopeMaster:"👑 Master (Chef-Zugang) – alles, alle Geschäfte, alle Summen",scopeSub:"🧑‍💼 Sub-Account – 2 Geschäfte (Sanitär + Viehhof), keine Master-Summen",scopeWorker:"👷 Mitarbeiter – nur eigene Einträge, 1 Geschäft (Sanitär), eigene Einträge des Monats + Gnaden-Tage",scopeHint:"Auf diesem Gerät vorbereitet: Listen, Suche und Summen werden hier gefiltert. Echter Schutz (jede Person mit eigenem Code, nicht umgehbar) kommt mit der Cloud 3.0.",scopeNow:"Aktuelle Ansicht: {name}",demoScope:"👥 Neu: Drei Ansichten vorbereitet – Master (alles), Sub-Account (2 Geschäfte, ohne Master-Summen), Mitarbeiter (nur eigene Einträge des Monats + Gnaden-Tage in seinem Geschäft). Echter Code-Schutz kommt mit der Cloud 3.0."},
+en:{scopeTitle:"👥 Who uses this device?",scopeMaster:"👑 Master (boss access) — everything, all businesses, all totals",scopeSub:"🧑‍💼 Sub-account — 2 businesses (sanitation + livestock), no master totals",scopeWorker:"👷 Employee — only own entries, 1 business (sanitation), own entries this month + grace days",scopeHint:"Prepared on this device: lists, search and totals are filtered here. Real protection (each person with their own code, impossible to bypass) comes with cloud 3.0.",scopeNow:"Current view: {name}",demoScope:"👥 New: three views prepared — master (everything), sub-account (2 businesses, without master totals), employee (only own entries this month + grace days in their business). Real code protection comes with cloud 3.0."}};
 function ct29(k,vars){let s=(V29CT[lang||"fr"]||V29CT.fr)[k]||k;Object.entries(vars||{}).forEach(([a,b])=>s=s.split("{"+a+"}").join(b));return s}
 const SCOPES={
  master:{id:"master",role:"master",businessIds:["land1","land2","sanit","vieh"],labelKey:"scopeMaster"},
@@ -4422,9 +4427,9 @@ demoSteps=function(){const steps=demoSteps29cBase();
   {sel:"#scopeCard",prepare:()=>go("more"),text:ct29("demoScope"),delay:12000});
  return steps};
 if(WHATS_NEW[0]&&WHATS_NEW[0].v==="2.9.0")WHATS_NEW[0].items.push(
- {icon:"👥",audience:"master",fr:"Vues préparées : patron (tout), compte secondaire (2 affaires, sans sommes du patron), employé (seulement ses entrées des 2 derniers jours). Vraie protection par code avec la cloud 3.0.",
-  de:"Ansichten vorbereitet: Master (alles), Sub-Account (2 Geschäfte, ohne Master-Summen), Mitarbeiter (nur eigene Einträge der letzten 2 Tage). Echter Code-Schutz mit Cloud 3.0.",
-  en:"Views prepared: master (everything), sub-account (2 businesses, without master totals), employee (only own entries from the last 2 days). Real code protection with cloud 3.0."});
+ {icon:"👥",audience:"master",fr:"Vues préparées : patron (tout), compte secondaire (2 affaires, sans sommes du patron), employé (seulement ses entrées du mois + jours de grâce). Vraie protection par code avec la cloud 3.0.",
+  de:"Ansichten vorbereitet: Master (alles), Sub-Account (2 Geschäfte, ohne Master-Summen), Mitarbeiter (nur eigene Einträge des Monats + Gnaden-Tage). Echter Code-Schutz mit Cloud 3.0.",
+  en:"Views prepared: master (everything), sub-account (2 businesses, without master totals), employee (only own entries this month + grace days). Real code protection with cloud 3.0."});
 
 
 /* --- 2.9.0 Scope-Lecks schliessen: Bericht/Export/Detail/Demo/Import --- */
@@ -4535,6 +4540,236 @@ if(typeof startEntryEdit==="function"){const b=startEntryEdit;
   const x=(S.entries||[]).find(e=>e.id===entryId);
   if(currentScope().id!=="master"&&x&&!workerCanEditDate(x.date)){toast(ct29("scopeHint"));return}
   b()}}
+
+
+/* --- 2.9.1 Zurueck-Knopf, Wisch-Geste, History + Playtest-Fixes ---
+   Bobby 27.12.2026: sichtbares Zurueck auf Unterseiten, links->rechts
+   wischen wie iOS, Handy-/Browser-Zurueck schliesst erst Dialog/Demo,
+   dann vorherige Ansicht. Entwurf bleibt beim Zurueck erhalten.
+   P1: fremdes Geschaeft (Mitarbeiter/Sub) wird abgelehnt statt still
+   umgebucht. P2: Mitarbeiter-Text Monatsende + Gnaden-Tage. */
+const V291T={
+fr:{back:"← Retour",foreign:"⛔ Affaire non autorisée : {biz}. Cette entrée n'a PAS été enregistrée. Vous pouvez seulement enregistrer pour : {allowed}.",foreignSome:"⛔ {n} entrée(s) pour une affaire non autorisée — pas enregistrée(s). Autorisé : {allowed}.",backHome:"🏠 Vous êtes déjà sur l'accueil.",demoBack:"← Nouveau : le bouton Retour en haut, balayer du bord gauche vers la droite, ou le bouton retour du téléphone — un pas en arrière, sans perdre ce qui est tapé."},
+de:{back:"← Zurück",foreign:"⛔ Geschäft nicht erlaubt: {biz}. Dieser Eintrag wurde NICHT gespeichert. Eintragen darfst du nur für: {allowed}.",foreignSome:"⛔ {n} Eintrag/Einträge für ein nicht erlaubtes Geschäft – nicht gespeichert. Erlaubt: {allowed}.",backHome:"🏠 Du bist schon auf Start.",demoBack:"← Neu: Zurück-Knopf oben, vom linken Rand nach rechts wischen oder Handy-Zurück – einen Schritt zurück, ohne dass Getipptes verloren geht."},
+en:{back:"← Back",foreign:"⛔ Business not allowed: {biz}. This entry was NOT saved. You may only enter for: {allowed}.",foreignSome:"⛔ {n} entr(ies) for a business that is not allowed — not saved. Allowed: {allowed}.",backHome:"🏠 You are already on Home.",demoBack:"← New: the Back button at the top, swipe from the left edge to the right, or the phone back button — one step back, without losing what you typed."}};
+function bt291(k,vars){let s=(V291T[lang||"fr"]||V291T.fr)[k]||k;
+ Object.entries(vars||{}).forEach(function(e){s=s.split("{"+e[0]+"}").join(e[1])});return s}
+
+/* --- Navigation: Stapel + Entwurf --- */
+let navStack291=[],navLast291=null,navSuppress291=false,navRestoreDraft291=false;
+const navDrafts291={};
+function navSnap291(){return{view:view,curBiz:curBiz,curContact:curContact,
+ entryId:entryId,insType:insType,insBiz:insBiz}}
+function navPushHistory291(){try{history.pushState({elono291:view,depth:navStack291.length},"",location.href)}catch(e){}}
+function navInjectBack291(){
+ const app=document.getElementById("app");
+ if(!app||document.getElementById("backBtn"))return;
+ if(view==="home")return;
+ if(currentScope().id==="worker"&&view==="add")return;
+ const b=document.createElement("button");
+ b.id="backBtn";b.className="backbtn";b.type="button";
+ b.textContent=bt291("back");b.setAttribute("aria-label",bt291("back"));
+ b.onclick=function(){navBack()};
+ app.insertBefore(b,app.firstChild);
+}
+function navRestoreDraftNow291(v){
+ const d=navDrafts291[v];if(!d)return;
+ Object.keys(d).forEach(function(id){
+  const el=document.getElementById(id);if(!el)return;
+  if(el.type==="checkbox"||el.type==="radio")el.checked=!!d[id];
+  else el.value=d[id];
+ });
+ if(v==="add"&&typeof updConv==="function")try{updConv()}catch(e){}
+}
+document.addEventListener("input",function(e){
+ const el=e.target;if(!el||!el.id)return;
+ if(el.type==="password"||el.type==="file")return;
+ if(!navDrafts291[view])navDrafts291[view]={};
+ navDrafts291[view][el.id]=(el.type==="checkbox"||el.type==="radio")?el.checked:el.value;
+},true);
+document.addEventListener("change",function(e){
+ const el=e.target;if(!el||!el.id||el.tagName!=="SELECT")return;
+ if(!navDrafts291[view])navDrafts291[view]={};
+ navDrafts291[view][el.id]=el.value;
+},true);
+const render291Base=render;
+render=function(){
+ const prev=navLast291;
+ if(prev&&prev.view!==view&&!navSuppress291&&!demo.on){
+  navStack291.push(Object.assign({},prev,{scrollY:window.scrollY||0}));
+  if(navStack291.length>50)navStack291.shift();
+  navPushHistory291();
+ }
+ render291Base();
+ navLast291=navSnap291();
+ navInjectBack291();
+ if(navRestoreDraft291){navRestoreDraft291=false;navRestoreDraftNow291(view)}
+};
+function navCloseTopOverlay291(){
+ if(demo.on){endDemo(false);return true}
+ if(document.getElementById("whatsNew")){closeWhatsNew();return true}
+ if(document.getElementById("demoOffer")){closeDemoOffer(false);return true}
+ if(document.getElementById("reportModal")){closeReport();return true}
+ if(document.getElementById("backupModal")){closeBackupPreview();return true}
+ if(document.getElementById("searchModal")){closeSearch();return true}
+ const dd=document.getElementById("demoDelModal");
+ if(dd){dd.remove();return true}
+ if(typeof importGuide!=="undefined"&&importGuide){importGuide=false;render();return true}
+ const ls=document.getElementById("langScreen");
+ if(ls&&lang&&!ls.classList.contains("hidden")){ls.classList.add("hidden");return true}
+ return false;
+}
+function navBackInternal291(fromPop){
+ if(navCloseTopOverlay291()){if(fromPop)navPushHistory291();return true}
+ if(navStack291.length){
+  const snap=navStack291.pop();
+  navSuppress291=true;
+  view=snap.view;curBiz=snap.curBiz;curContact=snap.curContact;
+  entryId=snap.entryId;insType=snap.insType;insBiz=snap.insBiz;
+  navRestoreDraft291=true;render();navSuppress291=false;
+  window.scrollTo(0,snap.scrollY||0);
+  return true;
+ }
+ const workerHome=currentScope().id==="worker"&&view==="add";
+ if(view!=="home"&&!workerHome){
+  navSuppress291=true;view=currentScope().id==="worker"?"add":"home";
+  navRestoreDraft291=true;render();navSuppress291=false;
+  window.scrollTo(0,0);return true;
+ }
+ toast(bt291("backHome"));
+ if(fromPop)navPushHistory291();
+ return false;
+}
+function navBack(){return navBackInternal291(false)}
+window.addEventListener("popstate",function(){navBackInternal291(true)});
+try{history.replaceState({elono291:view},"",location.href);
+ history.pushState({elono291:view,sentinel:true},"",location.href)}catch(e){}
+/* Personen-/Rollenwechsel: Stapel leeren, keine Rueckkehr in fremde Ansicht */
+const setScope291Base=setScope;
+setScope=function(id){setScope291Base(id);navStack291=[];navLast291=navSnap291()};
+const toggleRole291Base=toggleRole;
+toggleRole=function(){toggleRole291Base();navStack291=[];navLast291=navSnap291()};
+const endDemo291Base=endDemo;
+endDemo=function(finished){navSuppress291=true;endDemo291Base(finished);
+ navSuppress291=false;navLast291=navSnap291()};
+
+/* --- Wisch-Geste: linker Rand -> rechts = zurueck --- */
+function swipeBackOk291(sx,dx,dy,dt){
+ return sx<=28&&dx>=70&&Math.abs(dy)<=50&&dx>2*Math.abs(dy)&&dt<=800;
+}
+let swipeStart291=null;
+document.addEventListener("touchstart",function(e){
+ swipeStart291=null;
+ if(!e.touches||e.touches.length!==1)return;
+ const t=e.touches[0],el=e.target;
+ if(el&&el.closest&&el.closest("input,textarea,select,[contenteditable]"))return;
+ try{const sel=window.getSelection&&window.getSelection();
+  if(sel&&String(sel).length>0)return}catch(err){}
+ if(t.clientX>28)return;
+ swipeStart291={x:t.clientX,y:t.clientY,at:Date.now()};
+},{passive:true});
+document.addEventListener("touchend",function(e){
+ if(!swipeStart291||!e.changedTouches||!e.changedTouches.length)return;
+ const t=e.changedTouches[0],s=swipeStart291;swipeStart291=null;
+ if(swipeBackOk291(s.x,t.clientX-s.x,t.clientY-s.y,Date.now()-s.at))navBack();
+},{passive:true});
+document.addEventListener("touchcancel",function(){swipeStart291=null},{passive:true});
+
+/* --- P1: fremdes Geschaeft ablehnen statt still umbuchen --- */
+function bizAllowed291(b){const sc=currentScope();
+ return sc.id==="master"||sc.businessIds.includes(b)}
+function allowedNames291(){return currentScope().businessIds.map(function(b){return bn(b)}).join(", ")}
+function rejectForeign291(b){toast(bt291("foreign",{biz:bn(b),allowed:allowedNames291()}))}
+const saveEntry291Base=saveEntry;
+saveEntry=function(){
+ const bizEl=document.getElementById("fBiz");
+ if(bizEl&&!bizAllowed291(bizEl.value)){rejectForeign291(bizEl.value);return}
+ const before=(S.entries||[]).length;
+ saveEntry291Base();
+ if((S.entries||[]).length>before)delete navDrafts291.add;
+};
+if(typeof saveReceipt==="function"){const b=saveReceipt;
+ saveReceipt=function(){
+  const bizEl=document.getElementById("rcBiz");
+  const amtEl=document.getElementById("rcAmount");
+  if(bizEl&&amtEl&&parseAmount(amtEl.value)>0&&!bizAllowed291(bizEl.value)){
+   rejectForeign291(bizEl.value);return}
+  b()};}
+const saveCards291Base=saveCards;
+saveCards=function(){
+ const foreign=(pendingCards||[]).filter(function(r){
+  return r.selected!==false&&!bizAllowed291(r.biz)});
+ if(foreign.length){
+  pendingCards=pendingCards.filter(function(r){return foreign.indexOf(r)<0});
+  saveCards291Base();
+  foreign.forEach(function(r){r.selected=false});
+  pendingCards=foreign;delete navDrafts291.add;
+  if(view!=="add")go("add");else render();
+  toast(bt291("foreignSome",{n:foreign.length,allowed:allowedNames291()}));
+  return;
+ }
+ saveCards291Base();delete navDrafts291.add;
+};
+const confirmImport291Base=confirmImport;
+confirmImport=function(){
+ const rows=form.importRows||[];
+ const foreign=rows.filter(function(r){
+  return r.selected!==false&&!bizAllowed291(r.biz)});
+ if(foreign.length){
+  form.importRows=rows.filter(function(r){return foreign.indexOf(r)<0});
+  confirmImport291Base();
+  toast(bt291("foreignSome",{n:foreign.length,allowed:allowedNames291()}));
+  return;
+ }
+ confirmImport291Base();delete navDrafts291.add;
+};
+function warnForeignCards291(){
+ const n=(pendingCards||[]).filter(function(r){return!bizAllowed291(r.biz)}).length;
+ if(n)toast(bt291("foreignSome",{n:n,allowed:allowedNames291()}));
+}
+const bridgeImport291Base=bridgeImport;
+bridgeImport=function(){bridgeImport291Base();warnForeignCards291()};
+const parseDictation291Base=parseDictation;
+parseDictation=function(){parseDictation291Base();warnForeignCards291()};
+/* Sicherheitsnetz: neue fremde Eintraege aus anderen Wegen fallen raus,
+   statt von der alten save()-Logik still umgebucht zu werden. */
+const knownEntryIds291=new Set((S.entries||[]).map(function(x){return x&&x.id}));
+const save291Base=save;
+save=function(){
+ const sc=currentScope();
+ if(sc.id!=="master"&&Array.isArray(S.entries)){
+  const freshForeign=S.entries.filter(function(x){
+   return x&&x.id&&x.mine&&!isDemoEntry(x)&&!knownEntryIds291.has(x.id)&&!sc.businessIds.includes(x.biz)});
+  if(freshForeign.length){
+   S.entries=S.entries.filter(function(x){return freshForeign.indexOf(x)<0});
+   setTimeout(function(){toast(bt291("foreignSome",
+    {n:freshForeign.length,allowed:allowedNames291()}))},50);
+  }
+ }
+ (S.entries||[]).forEach(function(x){if(x&&x.id)knownEntryIds291.add(x.id)});
+ save291Base();
+};
+
+/* --- Demo + Was ist neu 2.9.1 --- */
+const demoSteps291Base=demoSteps;
+demoSteps=function(){const steps=demoSteps291Base();
+ steps.splice(steps.length-1,0,
+  {sel:"#backBtn",prepare:function(){go("more")},text:bt291("demoBack"),delay:12000});
+ return steps};
+const showWhatsNew291Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew291Base(groups);
+ if(groups.some(function(g){return g.v==="2.9.1"}))
+  wnDemoStart=Math.max(0,demoSteps().length-2)};
+WHATS_NEW.unshift({v:"2.9.1",items:[
+ {icon:"←",audience:"all",
+  fr:"Retour partout : bouton « ← Retour » sur chaque page secondaire, balayer du bord gauche vers la droite, ou bouton retour du téléphone (ferme d'abord la fenêtre/la démo). Ce qui est tapé reste en brouillon.",
+  de:"Zurück überall: „← Zurück“-Knopf auf jeder Unterseite, vom linken Rand nach rechts wischen oder Handy-Zurück (schließt erst Dialog/Demo). Getipptes bleibt als Entwurf erhalten.",
+  en:"Back everywhere: “← Back” button on every sub-page, swipe from the left edge to the right, or phone back button (closes dialog/demo first). Typed text stays as a draft."},
+ {icon:"⛔",audience:"all",
+  fr:"Une entrée pour une affaire non autorisée est refusée avec un message clair, au lieu d'être déplacée en silence dans une autre affaire.",
+  de:"Ein Eintrag für ein nicht erlaubtes Geschäft wird mit klarer Meldung abgelehnt, statt still in ein anderes Geschäft umgebucht zu werden.",
+  en:"An entry for a business that is not allowed is rejected with a clear message, instead of being silently moved to another business."}]});
+
 
 migrateSeed();
 ensureV2();
