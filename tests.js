@@ -474,3 +474,38 @@ assert(app110.includes('if (typeof adminCode !== "undefined" && adminCode){'),
   "Master-Summen nur mit Master-Code");
 assert(app110.includes('alert(t("masterOnlyExport"))'),"Export-Guard ohne Master");
 console.log("Datenschutz-/Abdeckungs-Tests bestanden ✔");
+
+// 1.10.2: Version & Verlauf kompakt – kurze Stichpunkte in allen 7 Sprachen
+const clKeys1102=["cl1102","cl1101","cl1100","cl190","cl180","cl170","cl161","cl160",
+  "cl150","cl141","cl140","cl130","cl120","cl110","cl100"];
+for (const key of [...clKeys1102,"whatsNew1102","versionShowAll","versionCollapseAll"])
+  for (const lang of I18N.LANGS) {
+    const text=I18N.DICT[lang.code][key];
+    assert(text, lang.code+" "+key+" fehlt");
+    if (key.startsWith("cl") || key==="whatsNew1102") {
+      const bullets=text.split("\n").map(s=>s.trim()).filter(Boolean);
+      assert(bullets.length>=1 && bullets.length<=5, lang.code+" "+key+": 1–5 Stichpunkte");
+      for (const b of bullets)
+        assert(b.length<=95, lang.code+" "+key+" Stichpunkt zu lang ("+b.length+"): "+b);
+    }
+  }
+// Stichpunkt-Anzahl je Version in allen Sprachen gleich (keine Info nur in einer Sprache)
+for (const key of clKeys1102) {
+  const counts=I18N.LANGS.map(l=>I18N.DICT[l.code][key].split("\n").filter(Boolean).length);
+  assert(counts.every(c=>c===counts[0]), key+" Stichpunkt-Anzahl je Sprache gleich: "+counts);
+}
+const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
+const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
+const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
+const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
+assert(app1102.includes('const APP_VERSION = "1.10.2"'),"APP_VERSION 1.10.2");
+assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
+assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
+assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
+  "Alle anzeigen/einklappen vorhanden");
+assert(index1102.includes("1.10.2") && !index1102.includes("?v=32") && index1102.includes("?v=33"),
+  "index.html Version + Cache ?v=33");
+assert(app1102.includes('register("sw.js?v=33")'),"Service Worker ?v=33");
+assert(sw1102.includes('"stundenliste-v33"'),"Cache-Version v33");
+assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
+console.log("Versionsverlauf-Tests bestanden ✔");

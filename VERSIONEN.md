@@ -5,6 +5,26 @@ gewünscht): große Zahl = Umbruch, mittlere = neue Funktion,
 kleine = Fix/Verbesserung. Der `?v=`-Parameter im Prüf-Link ist nur
 gegen den Zwischenspeicher und getrennt von der App-Version.
 Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
+Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
+die ausführliche Historie bleibt hier in dieser Datei erhalten.
+
+## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)
+- Version & Verlauf kompakt: nur Wichtigstes
+- Kurze Stichpunkte statt langer Texte
+- Neueste Version offen, ältere eingeklappt
+- Ältere Version antippen zum Aufklappen
+- „Alle anzeigen“ / „Alle einklappen“
+- Alle Changelog-Texte in 7 Sprachen kurz gefasst; ausführliche
+  Historie bleibt in dieser Datei. Keine Datenlogik geändert.
+
+## 1.10.1 — 2026-12-27 (Prüf-Link ?v=32)
+Schwebender Nach-oben-Knopf unten rechts (Bobbys Wunsch): erscheint
+erst nach etwa 600 px Scrollen, ein Tipp bringt sanft an den
+Seitenanfang (bei reduzierter Bewegung ohne Animation). Die Seite
+hat unten Extra-Platz, damit der Knopf am Seitenende nichts
+Auswählbares verdeckt; Dialoge und Bildansicht liegen darüber.
+Alle Texte in 7 Sprachen, einmaliger „Das ist neu“-Hinweis.
+Keine Datenlogik geändert.
 
 ## 1.10.0 — 2026-12-20 (Prüf-Link ?v=31)
 Datenschutz: „Stunden pro Tag“ und Stundensummen je Person sind aus

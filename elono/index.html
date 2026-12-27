@@ -582,7 +582,7 @@ function addTransfer(){const eurV=+document.getElementById("trEur").value||0,fee
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
  S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.9.1";
+const APP_VERSION="2.9.2";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -992,72 +992,122 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
  save();toast(t("saved"));render()}
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
+/* 2.9.2: Version & Verlauf kurz — Titel + max. 5 Stichpunkte je
+   Sprache (points), neueste offen, aeltere eingeklappt. */
+const V292T={
+fr:{showAll:"Tout afficher",hideAll:"Tout replier",demo:"🏷️ L'histoire des versions est courte maintenant : la nouvelle version est ouverte avec des points courts, les anciennes sont repliées — touchez pour ouvrir, ou « Tout afficher »."},
+de:{showAll:"Alle anzeigen",hideAll:"Alle einklappen",demo:"🏷️ Version & Verlauf ist jetzt kurz: Die neueste Version ist offen mit Stichpunkten, ältere sind eingeklappt – antippen öffnet sie, oder „Alle anzeigen“."},
+en:{showAll:"Show all",hideAll:"Collapse all",demo:"🏷️ Version history is short now: the newest version is open with short points, older ones are collapsed — tap to open, or “Show all”."}};
+function vt292(k){return (V292T[lang||"fr"]||V292T.fr)[k]||k}
 const CHANGELOG=[
- {v:"2.9.1",date:"2026-12-27",fr:"← Retour partout : bouton « ← Retour » sur chaque page secondaire (pas sur l'accueil), balayer du bord gauche vers la droite, bouton retour du téléphone/navigateur (ferme d'abord fenêtre/démo, puis page précédente). Brouillon tapé conservé. Entrée pour une affaire non autorisée refusée avec message clair au lieu d'être déplacée en silence ; texte employé corrigé (ses entrées du mois + jours de grâce). Démo en 29 étapes. Aussi : œil masquer les sommes, rappel dette WhatsApp, boutons montant rapides, flèches période, badge tâches.",
-  de:"← Zurück überall: „← Zurück“-Knopf auf jeder Unterseite (nicht auf Start), vom linken Rand nach rechts wischen, Handy-/Browser-Zurück (schließt erst Dialog/Demo, dann vorherige Ansicht). Getippter Entwurf bleibt erhalten. Eintrag für nicht erlaubtes Geschäft wird klar abgelehnt statt still umgebucht; Mitarbeiter-Text korrigiert (eigene Einträge des Monats + Gnaden-Tage). Demo jetzt 29 Schritte. Dazu Auge Summen verbergen, Schulden-Erinnern WhatsApp, Betrag-Schnellknöpfe, Zeitraum-Pfeile, Aufgaben-Badge.",
-  en:"← Back everywhere: “← Back” button on every sub-page (not on Home), swipe from the left edge to the right, phone/browser back (closes dialog/demo first, then previous view). Typed draft is kept. Entry for a business that is not allowed is clearly rejected instead of silently moved; employee text corrected (own entries this month + grace days). Demo now 29 steps. Plus eye to hide totals, WhatsApp debt reminder, quick amount buttons, period arrows, tasks badge."},
- {v:"2.9.0",date:"2026-12-27",fr:"🛡️ Coller en sécurité + accueil simple : lignes fausses listées avec numéro/raison (date invalide rejetée, date jamais prise pour un montant, très gros montants seulement après confirmation), total de contrôle = lignes cochées seulement et en direct, grand bouton sauvegarde sur l'accueil avec somme de contrôle + résumé dans le fichier, argent du jour d'abord, max. 3 avertissements, statut hors ligne, sections claires dans l'onglet entrée, aide ELONO1 complète. Démo en 26 étapes.",
-  de:"🛡️ Sicher einfügen + einfacher Start: falsche Zeilen mit Nummer/Grund aufgelistet (ungültiges Datum abgelehnt, Datum nie als Betrag, Riesenbeträge nur nach Bestätigung), Kontrollsumme nur angehakte Zeilen und live, großer Jetzt-sichern-Knopf auf Start mit Prüfsumme + Zusammenfassung in der Datei, Geld von heute zuerst, max. 3 Hinweise, Offline-Status, klare Abschnitte im Eintrag-Tab, ELONO1-Hilfe vollständig. Demo jetzt 26 Schritte.",
-  en:"🛡️ Safe pasting + simpler Home: wrong lines listed with number/reason (invalid date rejected, date never taken as an amount, huge amounts only after confirmation), check total = ticked lines only and live, big back-up-now button on Home with checksum + summary in the file, today's money first, max. 3 hints, offline status, clear sections in the entry tab, full ELONO1 help. Demo now 26 steps."},
- {v:"2.8.1",date:"2026-12-26",fr:"🌙 Petit correctif : en mode sombre, les boutons choisis (par ex. « Vraies données seulement », « Ce mois ») sont de nouveau bien lisibles. Aucune donnée changée.",
-  de:"🌙 Kleine Korrektur: Im Dark Mode sind ausgewählte Knöpfe (z. B. „Nur echte Daten“, „Dieser Monat“) wieder deutlich lesbar. Keine Daten verändert.",
-  en:"🌙 Small fix: in dark mode, selected buttons (e.g. “Real data only”, “This month”) are clearly readable again. No data changed."},
- {v:"2.8.0",date:"2026-12-26",fr:"🌿 Look calme et adulte (vert profond, sable, terracotta, mode sombre du téléphone respecté). Clôture du jour sanitaires avec différence espèces/MoMo et historique des prix, confirmation patron pour les entrées des employés, avertissements réglables, compteur de sauvegarde, chemin photo du cahier → Mika (ELONO2). Démo en 21 étapes.",
-  de:"🌿 Ruhiger, erwachsener Look (tiefes Grün, warmes Sand, Terracotta, Handy-Dark-Mode respektiert). Tagesabschluss Sanitär mit Bargeld/MoMo-Differenz und Preishistorie, Master-Bestätigung für Mitarbeiter-Einträge, einstellbare Warnungen, Sicherungs-Zähler, Heft-Foto-Weg zu Mika (ELONO2). Demo jetzt 21 Schritte.",
-  en:"🌿 Calm, grown-up look (deep green, warm sand, terracotta, phone dark mode respected). Sanitation day closing with cash/MoMo difference and price history, master confirmation for employee entries, adjustable warnings, backup counter, notebook-photo route to Mika (ELONO2). Demo now 21 steps."},
- {v:"2.7.0",date:"2026-12-25",fr:"🛡️ Sécurité vraies données : date sur chaque entrée (aussi en arrière), import ELONO2 avec date et identifiant unique, la dictée ne prend plus une date pour un montant, vraies données et exemple séparés (sommes, rapport, recherche), suppression de l'exemple avec aperçu et annuler, entrées modifiables avec historique et photo, contrôle d'import avec sommes/doublons/total du cahier, sauvegarde fusionnable, avertissement « seulement sur cet appareil » et rappel de sauvegarde, PIN patron local. Démo en 18 étapes.",
-  de:"🛡️ Echtbetrieb-Sicherung: Datum bei jedem Eintrag (auch rückdatiert), ELONO2-Import mit Datum und eindeutiger ID, Diktat verwechselt Datum nie mehr mit Betrag, echte Daten und Beispiel getrennt (Summen, Bericht, Suche), Demo-Daten löschen mit Vorschau und Rückgängig, Einträge bearbeiten mit Verlauf und Foto-Beleg, Import-Kontrolle mit Summen/Duplikaten/Heft-Summe, Sicherung zusammenführen, Warnung „nur auf diesem Gerät“ plus Sicherungs-Erinnerung, lokaler Master-PIN. Demo jetzt 18 Schritte.",
-  en:"🛡️ Real-data safety: date on every entry (backdating too), ELONO2 import with date and unique ID, dictation never mistakes a date for an amount, real data and example separated (totals, report, search), delete example data with preview and undo, edit entries with history and receipt photo, import check with totals/duplicates/notebook total, merge backups, “only on this device” warning plus backup reminder, local master PIN. Demo now 18 steps."},
- {v:"2.6.2",date:"2026-12-20",fr:"🧾 Petit correctif : toucher une entrée ouvre de nouveau ses détails sans erreur (catégorie et sous-catégorie affichées), et le retour fonctionne.",
-  de:"🧾 Kleine Korrektur: Einen Eintrag antippen öffnet wieder fehlerfrei seine Details (Kategorie und Unterkategorie werden angezeigt), Zurück funktioniert.",
-  en:"🧾 Small fix: tapping an entry opens its details again without an error (category and subcategory shown), and Back works."},
- {v:"2.6.1",date:"2026-12-20",fr:"📊 Statistiques vérifiées et corrigées : les barres sont exactement proportionnelles (zéro = pas de barre), les catégories du rapport séparent recettes et dépenses, les dettes montrent séparément « on nous doit » et « nous devons », le stock montre le début (début + acheté − utilisé = reste) et le résultat de saison déduit le transport de la récolte.",
-  de:"📊 Statistiken geprüft und korrigiert: Balken sind exakt proportional (Null = kein Balken), die Bericht-Kategorien trennen Einnahmen und Ausgaben, Schulden zeigen getrennt „schuldet uns“ und „schulden wir“, das Lager zeigt den Anfang (Anfang + gekauft − verbraucht = Rest) und das Saison-Ergebnis zieht den Ernte-Transport ab.",
-  en:"📊 Statistics checked and corrected: bars are exactly proportional (zero = no bar), report categories separate income and expenses, debts show “owes us” and “we owe” separately, stock shows the start (start + bought − used = remaining) and the season result deducts harvest transport."},
- {v:"2.6.0",date:"2026-12-20",fr:"👆 Démo vraiment touchable : touchez les recettes/détails, la période semaine/mois/année ou presque n'importe quel bouton, carte, ligne ou champ — la carte démo explique tout de suite ce que c'est et ce qui se passerait en vrai. Les périodes changent pour de vrai dans la démo ; enregistrer, supprimer, appeler, partager ou choisir un fichier sont seulement expliqués, rien n'est enregistré. Démo en 16 étapes.",
-  de:"👆 Demo wirklich antippbar: Tippe auf Einnahmen/Details, den Zeitraum Woche/Monat/Jahr oder fast jeden Knopf, jede Karte, Zeile oder jedes Feld – die Demo-Karte erklärt sofort, was es ist und was in echt passieren würde. Zeiträume schalten in der Demo wirklich um; Speichern, Löschen, Anrufen, Teilen oder Datei-Auswahl werden nur erklärt, nichts wird gespeichert. Demo jetzt 16 Schritte.",
-  en:"👆 Demo you can really tap: tap income/details, the week/month/year period, or almost any button, card, row or field — the demo card immediately explains what it is and what would happen for real. Periods really switch in the demo; saving, deleting, calling, sharing or choosing a file are only explained, nothing is saved. Demo now 16 steps."},
- {v:"2.5.0",date:"2026-12-20",fr:"🌐🇨🇲 Tous les exemples suivent la langue choisie : affaires, catégories/produits (🥚 Œufs), tâches, contacts, dettes, stock, animaux, saisons et rapport sont en français, allemand ou anglais. Les valeurs fixes sont enregistrées comme clés et traduites automatiquement ; vos propres notes restent comme écrites. Emojis partout pour reconnaître vite. Démo en 15 étapes.",
-  de:"🌐🇩🇪 Alle Beispiele folgen der gewählten Sprache: Geschäfte, Kategorien/Produkte (🥚 Eier), Aufgaben, Kontakte, Schulden, Lager, Tiere, Saisons und Bericht auf Französisch, Deutsch oder Englisch. Feste Werte werden als Schlüssel gespeichert und automatisch übersetzt; eigene Notizen bleiben wie geschrieben. Emojis überall zum schnellen Erkennen. Demo jetzt 15 Schritte.",
-  en:"🌐🇬🇧 All examples follow the chosen language: businesses, categories/products (🥚 Eggs), tasks, contacts, debts, stock, animals, seasons and the report in French, German or English. Fixed values are stored as keys and translated automatically; your own notes stay as written. Emojis everywhere for quick recognition. Demo now 15 steps."},
- {v:"2.4.1",date:"2026-12-19",fr:"« ✨ C'est nouveau » : après une mise à jour, l'application montre une fois les nouveautés en mots simples, avec bouton démo. Aussi sous « Plus » à relire. Démo en 14 étapes.",
-  de:"„✨ Das ist neu“: Nach einem Update zeigt die App einmal die Neuerungen in einfachen Worten, mit Demo-Knopf. Unter „Mehr“ jederzeit wieder öffnen. Demo jetzt 14 Schritte.",
-  en:"“✨ What's new”: after an update, the app shows the new things once in simple words, with a demo button. Reopen anytime under “More”. Demo now 14 steps."},
- {v:"2.4.0",date:"2026-12-19",fr:"Paquet quotidien : sauvegarde de toutes les données (télécharger/partager/importer avec aperçu), rapport du mois prêt pour WhatsApp, carte « À regarder » sur l'accueil, recherche globale 🔍, grand bouton Annuler après chaque suppression (aussi après rechargement de l'exemple et import de sauvegarde), montants formatés, texte Normal/Grand, aide écran d'accueil. Démo en 13 étapes.",
-  de:"Alltagspaket: Sicherung aller Daten (herunterladen/teilen/einspielen mit Vorschau), Monatsbericht fertig für WhatsApp, Karte „Braucht Aufmerksamkeit“ auf Start, globale Suche 🔍, großer Rückgängig-Knopf nach jedem Löschen (auch nach Beispieldaten neu laden und Sicherung einspielen), Beträge mit Tausenderpunkten, Schrift Normal/Groß, Startbildschirm-Hilfe. Demo jetzt 13 Schritte.",
-  en:"Everyday package: backup of all data (download/share/import with preview), monthly report ready for WhatsApp, “Needs attention” card on Home, global search 🔍, big Undo button after every deletion (also after reloading example data and importing a backup), amounts with thousand separators, Normal/Large text, home-screen help. Demo now 13 steps."},
- {v:"2.3.0",date:"2026-12-19",fr:"Exemple complet et cohérent comme une vraie affaire : semaine, mois et année avec dates partout, sanitaire jour par jour, animaux avec historique, saisons, dettes, stock, tâches, contacts, envois et coûts récurrents. Démo adaptée avec les vrais chiffres d'exemple, 11 étapes.",
-  de:"Rundes, stimmiges Beispiel wie ein richtiges Geschäft: Woche, Monat und Jahr mit Datum überall, Sanitär tagesgenau, Tiere mit Verlauf, Saisons, Schulden, Lager, Aufgaben, Kontakte, Geldsendungen und wiederkehrende Kosten. Demo mit den echten Beispielzahlen abgestimmt, 11 Schritte.",
-  en:"Complete, coherent example like a real business: week, month and year with dates everywhere, daily sanitation, animal history, seasons, debts, stock, tasks, contacts, transfers and recurring costs. Demo matched to the real example numbers, 11 steps."},
- {v:"2.2.2",date:"2026-12-19",fr:"La démo montre maintenant l'import de contacts : 🍎 Apple/iPhone avec l'explication pas à pas et 🤖 Android avec un répertoire d'exemple à cocher. Démo en 12 étapes, rien n'est enregistré.",
-  de:"Demo zeigt jetzt den Kontakt-Import: 🍎 Apple/iPhone mit Schritt-für-Schritt-Anleitung und 🤖 Android mit Beispiel-Telefonbuch zum Anhaken. Demo jetzt 12 Schritte, nichts wird gespeichert.",
-  en:"Demo now shows contact import: 🍎 Apple/iPhone with the step-by-step guide and 🤖 Android with an example phone book to tick. Demo now 12 steps, nothing is saved."},
- {v:"2.2.1",date:"2026-12-19",fr:"Import de contacts plus clair sur iPhone : le bouton fichier ouvre d'abord une explication pas à pas (Contacts → Partager le contact → Enregistrer dans Fichiers), ensuite seulement le choix du fichier. Trois chemins clairs : répertoire, fichier contact, écrire à la main.",
-  de:"Kontakt-Import auf dem iPhone verständlicher: Der Datei-Knopf öffnet zuerst eine Schritt-für-Schritt-Anleitung (Kontakte → Kontakt teilen → In Dateien sichern), erst danach die Datei-Auswahl. Drei klare Wege: Telefonbuch, Kontaktdatei, von Hand eintragen.",
-  en:"Contact import clearer on iPhone: the file button first opens a step-by-step guide (Contacts → Share Contact → Save to Files), only then the file picker. Three clear routes: phone book, contact file, enter by hand."},
- {v:"2.2.0",date:"2026-12-19",fr:"Contacts complets : numéros (2e numéro MTN/Orange), import du répertoire Android ou fichier .vcf/.csv (iPhone : partager le contact), recherche et filtres, avatar, dernier contact, partage en carte .vcf. Seulement les contacts choisis, seulement pour le patron.",
-  de:"Kontakte komplett: Telefonnummern (2. Nummer MTN/Orange), Import aus Android-Telefonbuch oder .vcf/.csv-Datei (iPhone: Kontakt teilen), Suche und Filter, Initialen-Avatar, zuletzt Kontakt, Teilen als .vcf-Karte. Nur ausgewählte Kontakte, nur Master.",
-  en:"Contacts complete: phone numbers (2nd MTN/Orange number), import from Android phone book or .vcf/.csv file (iPhone: share contact), search and filters, initials avatar, last contact, share as .vcf card. Only selected contacts, master only."},
- {v:"2.1.3",date:"2026-12-19",fr:"Carte démo compacte en bas ; la cible reste entièrement visible au-dessus, rien n'est caché.",
-  de:"Demo-Karte unten kompakter; das Ziel bleibt komplett darüber sichtbar, nichts wird verdeckt.",
-  en:"Compact demo card at the bottom; the target stays fully visible above it, nothing is covered."},
- {v:"2.1.2",date:"2026-12-19",fr:"Démo plus claire : cible nette et lumineuse, pas de flou, défilement bloqué, carte fixe en bas, vous touchez « Suivant » vous-même.",
-  de:"Demo klarer: Ziel scharf und hell, kein Verschwommen, Scrollen gesperrt, feste Karte unten, Weiter tippst du selbst.",
-  en:"Clearer demo: target sharp and bright, no blur, scrolling locked, fixed card at the bottom, you tap Next yourself."},
- {v:"2.1.1",date:"2026-12-19",fr:"Mise à jour forcée : l'application charge toujours la version la plus récente, même avec un ancien lien.",
-  de:"Update-Zwang: Die App lädt immer die neueste Version, auch bei einem alten Link.",
-  en:"Forced update: the app always loads the newest version, even from an old link."},
- {v:"2.1.0",date:"2026-12-19",fr:"Recettes/dépenses/bénéfice touchables avec détails (7/30 jours, par affaire, catégorie, paiement, par jour) et démo guidée en 12 étapes avec main fantôme et dictée simulée.",
-  de:"Einnahmen/Ausgaben/Gewinn antippen mit Insights-Details (7/30 Tage, je Geschäft, Kategorie, Zahlungsart, je Tag) und geführte Demo-Tour in 12 Schritten mit Geisterhand und simuliertem Diktat.",
-  en:"Tap income/expenses/profit for insight details (7/30 days, per business, category, payment, per day) and a guided 12-step demo tour with ghost hand and simulated dictation."},
- {v:"2.0.0",date:"2026-12-19",fr:"Dictée audio multilingue, import Mika, pages détail des affaires (chiffres, adresse, GPS), tâches détaillées, dossiers contacts avec relations, boîte aux reçus photo.",
-  de:"Audio-Diktat mehrsprachig, Mika-Import-Brücke, Geschäfts-Detailseiten (Insights, Adresse, GPS), ausführliche Aufgaben, Kontakt-Dossiers mit Beziehungen, Beleg-Posteingang.",
-  en:"Multilingual audio dictation, Mika import bridge, business detail pages (insights, address, GPS), detailed tasks, contact dossiers with relationships, receipt photo inbox."},
- {v:"1.0.0",date:"2026-12-19",fr:"Premier prototype : choix de langue, accueil, affaires, entrée, biens, animaux, toilettes/lavage, dettes/stock, projets, envois d'argent, démo des rôles.",
-  de:"Erster Prototyp: Sprachwahl, Übersicht, Geschäfte, Eintrag, Besitz, Tiere, Sanitär, Schulden/Lager, Pläne, Geldsendungen, Rollen-Demo.",
-  en:"First prototype: language choice, overview, businesses, entry, assets, animals, sanitation, debts/stock, plans, money transfers, role demo."}];
-function vVersion(){return '<div class="card" id="versionCard"><h2>🏷️ Elono Business '+APP_VERSION+"</h2><h3>"+vt("version")+'</h3><p class="mut">'+vt("verSchema")+"</p></div>"
- +CHANGELOG.map(x=>'<div class="card"><h3>'+x.v+' <span class="mut">'+x.date+"</span></h3><p>"+esc(x[lang||"fr"]||x.fr)+"</p></div>").join("")}
+ {v:"2.9.2",date:"2026-12-27",title:{fr:"🏷️ Version & histoire courte",de:"🏷️ Version & Verlauf kurz",en:"🏷️ Short version history"},
+  points:{fr:["Nouvelle version ouverte, max. 5 points courts", "Anciennes versions repliées, toucher pour ouvrir", "Bouton « Tout afficher / tout replier »", "Textes raccourcis en FR/DE/EN, rien d'important perdu", "Aucune donnée changée"],
+          de:["Neueste Version offen, max. 5 kurze Stichpunkte", "Ältere Versionen eingeklappt, antippen öffnet", "Knopf „Alle anzeigen / alle einklappen“", "Texte FR/DE/EN gekürzt, nichts Wichtiges verloren", "Keine Daten verändert"],
+          en:["Newest version open, max. 5 short points", "Older versions collapsed, tap to open", "“Show all / collapse all” button", "Texts shortened in FR/DE/EN, nothing important lost", "No data changed"]}},
+ {v:"2.9.1",date:"2026-12-27",title:{fr:"← Retour partout",de:"← Zurück überall",en:"← Back everywhere"},
+  points:{fr:["Bouton retour, balayer du bord gauche, retour du téléphone", "Brouillon tapé conservé", "Affaire non autorisée : refus clair, pas de déplacement silencieux", "Œil masquer sommes, rappel dette WhatsApp, montants rapides", "Flèches période, badge tâches, bouton ↑ haut ; démo 29 étapes"],
+          de:["Zurück-Knopf, Wischen vom linken Rand, Handy-Zurück", "Getippter Entwurf bleibt erhalten", "Nicht erlaubtes Geschäft: klare Ablehnung, kein stilles Umbuchen", "Auge Summen verbergen, WhatsApp-Schulden-Erinnerung, Betrag-Schnellknöpfe", "Zeitraum-Pfeile, Aufgaben-Badge, ↑-Knopf; Demo 29 Schritte"],
+          en:["Back button, swipe from left edge, phone back", "Typed draft is kept", "Business not allowed: clear rejection, no silent move", "Eye to hide totals, WhatsApp debt reminder, quick amounts", "Period arrows, tasks badge, ↑ top button; demo 29 steps"]}},
+ {v:"2.9.0",date:"2026-12-27",title:{fr:"🛡️ Coller en sécurité, accueil simple",de:"🛡️ Sicher einfügen, einfacher Start",en:"🛡️ Safe pasting, simpler Home"},
+  points:{fr:["Erreurs d'import listées : ligne + raison, date invalide rejetée", "Très gros montants seulement après confirmation", "Total de contrôle = lignes cochées, en direct", "Grand bouton sauvegarde, somme de contrôle + résumé", "Argent du jour d'abord, max. 3 avertissements, hors ligne ; démo 26"],
+          de:["Import-Fehler aufgelistet: Zeile + Grund, ungültiges Datum abgelehnt", "Riesenbeträge nur nach Bestätigung", "Kontrollsumme nur angehakte Zeilen, live", "Großer Jetzt-sichern-Knopf, Prüfsumme + Zusammenfassung", "Geld von heute zuerst, max. 3 Hinweise, Offline-Status; Demo 26"],
+          en:["Import errors listed: line + reason, invalid date rejected", "Huge amounts only after confirmation", "Check total = ticked lines only, live", "Big back-up-now button, checksum + summary", "Today's money first, max. 3 hints, offline status; demo 26"]}},
+ {v:"2.8.1",date:"2026-12-26",title:{fr:"🌙 Mode sombre lisible",de:"🌙 Dark Mode lesbar",en:"🌙 Readable dark mode"},
+  points:{fr:["Boutons choisis bien lisibles en mode sombre", "Aucune donnée changée"],
+          de:["Ausgewählte Knöpfe im Dark Mode deutlich lesbar", "Keine Daten verändert"],
+          en:["Selected buttons clearly readable in dark mode", "No data changed"]}},
+ {v:"2.8.0",date:"2026-12-26",title:{fr:"🌿 Look calme, clôture du jour",de:"🌿 Ruhiger Look, Tagesabschluss",en:"🌿 Calm look, day closing"},
+  points:{fr:["Look calme et adulte, mode sombre du téléphone respecté", "Clôture sanitaires : espèces/MoMo, différence, historique des prix", "Confirmation patron pour entrées des employés", "Avertissements réglables + compteur de sauvegarde", "Photo du cahier → Mika (ELONO2) ; démo 21 étapes"],
+          de:["Ruhiger, erwachsener Look, Handy-Dark-Mode respektiert", "Tagesabschluss Sanitär: Bargeld/MoMo, Differenz, Preishistorie", "Master-Bestätigung für Mitarbeiter-Einträge", "Einstellbare Warnungen + Sicherungs-Zähler", "Heft-Foto → Mika (ELONO2); Demo 21 Schritte"],
+          en:["Calm, grown-up look, phone dark mode respected", "Sanitation day closing: cash/MoMo, difference, price history", "Master confirmation for employee entries", "Adjustable warnings + backup counter", "Notebook photo → Mika (ELONO2); demo 21 steps"]}},
+ {v:"2.7.0",date:"2026-12-25",title:{fr:"🛡️ Sécurité vraies données",de:"🛡️ Echtbetrieb-Sicherung",en:"🛡️ Real-data safety"},
+  points:{fr:["Date sur chaque entrée, aussi en arrière ; ELONO2 avec ID unique", "La dictée ne prend plus une date pour un montant", "Vraies données / exemple séparés, exemple supprimable avec aperçu", "Entrées modifiables : historique, photo, contrôle d'import", "Sauvegarde fusionnable, rappel local, PIN patron ; démo 18"],
+          de:["Datum bei jedem Eintrag, auch rückdatiert; ELONO2 mit eindeutiger ID", "Diktat verwechselt Datum nie mehr mit Betrag", "Echte Daten / Beispiel getrennt, Demo löschen mit Vorschau", "Einträge bearbeiten: Verlauf, Foto-Beleg, Import-Kontrolle", "Sicherung zusammenführen, Lokal-Erinnerung, Master-PIN; Demo 18"],
+          en:["Date on every entry, backdating too; ELONO2 with unique ID", "Dictation never mistakes a date for an amount", "Real data / example separated, delete example with preview", "Edit entries: history, receipt photo, import check", "Merge backups, local reminder, master PIN; demo 18"]}},
+ {v:"2.6.2",date:"2026-12-20",title:{fr:"🧾 Détails d'entrée corrigés",de:"🧾 Eintrag-Details korrigiert",en:"🧾 Entry details fixed"},
+  points:{fr:["Toucher une entrée ouvre ses détails sans erreur", "Catégorie et sous-catégorie affichées, retour OK"],
+          de:["Eintrag antippen öffnet Details fehlerfrei", "Kategorie/Unterkategorie angezeigt, Zurück OK"],
+          en:["Tapping an entry opens its details without error", "Category/subcategory shown, Back works"]}},
+ {v:"2.6.1",date:"2026-12-20",title:{fr:"📊 Statistiques corrigées",de:"📊 Statistiken korrigiert",en:"📊 Statistics corrected"},
+  points:{fr:["Barres exactement proportionnelles, zéro = pas de barre", "Rapport : recettes et dépenses séparées", "Dettes séparées : « on nous doit » / « nous devons »", "Stock : début + acheté − utilisé = reste", "Saison : transport de récolte déduit"],
+          de:["Balken exakt proportional, Null = kein Balken", "Bericht: Einnahmen und Ausgaben getrennt", "Schulden getrennt: „schuldet uns“ / „schulden wir“", "Lager: Anfang + gekauft − verbraucht = Rest", "Saison: Ernte-Transport abgezogen"],
+          en:["Bars exactly proportional, zero = no bar", "Report: income and expenses separated", "Debts separated: “owes us” / “we owe”", "Stock: start + bought − used = remaining", "Season: harvest transport deducted"]}},
+ {v:"2.6.0",date:"2026-12-20",title:{fr:"👆 Démo vraiment touchable",de:"👆 Demo wirklich antippbar",en:"👆 Demo you can really tap"},
+  points:{fr:["Toucher presque tout explique tout de suite", "Semaine/mois/année changent vraiment dans la démo", "Enregistrer/supprimer/appeler : seulement expliqués", "Rien n'est enregistré ; démo 16 étapes"],
+          de:["Fast alles antippen erklärt sofort", "Woche/Monat/Jahr schalten in der Demo wirklich um", "Speichern/Löschen/Anrufen werden nur erklärt", "Nichts wird gespeichert; Demo 16 Schritte"],
+          en:["Tapping almost anything explains it right away", "Week/month/year really switch in the demo", "Saving/deleting/calling are only explained", "Nothing is saved; demo 16 steps"]}},
+ {v:"2.5.0",date:"2026-12-20",title:{fr:"🌐 Exemples dans votre langue",de:"🌐 Beispiele in deiner Sprache",en:"🌐 Examples in your language"},
+  points:{fr:["Affaires, catégories, tâches, contacts, rapport en FR/DE/EN", "Valeurs fixes traduites automatiquement (Eier → Œufs)", "Vos propres notes restent comme écrites", "Emojis partout pour reconnaître vite", "Démo 15 étapes"],
+          de:["Geschäfte, Kategorien, Aufgaben, Kontakte, Bericht FR/DE/EN", "Feste Werte übersetzen sich automatisch (Eier → Œufs)", "Eigene Notizen bleiben wie geschrieben", "Emojis überall zum schnellen Erkennen", "Demo 15 Schritte"],
+          en:["Businesses, categories, tasks, contacts, report in FR/DE/EN", "Fixed values translate automatically (Eier → Œufs)", "Your own notes stay as written", "Emojis everywhere for quick recognition", "Demo 15 steps"]}},
+ {v:"2.4.1",date:"2026-12-19",title:{fr:"✨ « C'est nouveau »",de:"✨ „Das ist neu“",en:"✨ “What's new”"},
+  points:{fr:["Après un update, les nouveautés une fois, en mots simples", "Bouton démo inclus", "À relire sous « Plus » ; démo 14 étapes"],
+          de:["Nach Update Neuerungen einmal, in einfachen Worten", "Demo-Knopf dabei", "Unter „Mehr“ wieder öffnen; Demo 14 Schritte"],
+          en:["After an update, new things once, in simple words", "Demo button included", "Reopen under “More”; demo 14 steps"]}},
+ {v:"2.4.0",date:"2026-12-19",title:{fr:"Paquet quotidien",de:"Alltagspaket",en:"Everyday package"},
+  points:{fr:["Sauvegarde : télécharger/partager/importer avec aperçu", "Rapport du mois prêt pour WhatsApp", "Carte « À regarder » + recherche globale 🔍", "Grand bouton Annuler après chaque suppression", "Montants formatés, texte Normal/Grand ; démo 13"],
+          de:["Sicherung: herunterladen/teilen/einspielen mit Vorschau", "Monatsbericht fertig für WhatsApp", "Karte „Braucht Aufmerksamkeit“ + globale Suche 🔍", "Großer Rückgängig-Knopf nach jedem Löschen", "Beträge mit Tausenderpunkten, Schrift Normal/Groß; Demo 13"],
+          en:["Backup: download/share/import with preview", "Monthly report ready for WhatsApp", "“Needs attention” card + global search 🔍", "Big Undo button after every deletion", "Formatted amounts, Normal/Large text; demo 13"]}},
+ {v:"2.3.0",date:"2026-12-19",title:{fr:"Exemple complet et cohérent",de:"Rundes, stimmiges Beispiel",en:"Complete, coherent example"},
+  points:{fr:["Exemple comme une vraie affaire, chiffres liés", "Semaine/mois/année avec dates partout", "Sanitaire jour par jour, animaux avec historique", "Saisons, dettes, stock, tâches, contacts, envois", "Démo 11 étapes avec les chiffres d'exemple"],
+          de:["Beispiel wie ein richtiges Geschäft, Zahlen hängen zusammen", "Woche/Monat/Jahr mit Datum überall", "Sanitär tagesgenau, Tiere mit Verlauf", "Saisons, Schulden, Lager, Aufgaben, Kontakte, Geldsendungen", "Demo 11 Schritte mit den Beispielzahlen"],
+          en:["Example like a real business, numbers connected", "Week/month/year with dates everywhere", "Daily sanitation, animal history", "Seasons, debts, stock, tasks, contacts, transfers", "Demo 11 steps with the example numbers"]}},
+ {v:"2.2.2",date:"2026-12-19",title:{fr:"Démo : import de contacts",de:"Demo: Kontakt-Import",en:"Demo: contact import"},
+  points:{fr:["🍎 Apple/iPhone : explication pas à pas", "🤖 Android : répertoire d'exemple à cocher", "Démo 12 étapes, rien n'est enregistré"],
+          de:["🍎 Apple/iPhone: Schritt-für-Schritt-Anleitung", "🤖 Android: Beispiel-Telefonbuch zum Anhaken", "Demo 12 Schritte, nichts wird gespeichert"],
+          en:["🍎 Apple/iPhone: step-by-step guide", "🤖 Android: example phone book to tick", "Demo 12 steps, nothing is saved"]}},
+ {v:"2.2.1",date:"2026-12-19",title:{fr:"Import contacts iPhone plus clair",de:"Kontakt-Import iPhone klarer",en:"Clearer iPhone contact import"},
+  points:{fr:["D'abord l'explication, ensuite le choix du fichier", "Trois chemins : répertoire, fichier, à la main"],
+          de:["Zuerst Anleitung, danach Datei-Auswahl", "Drei Wege: Telefonbuch, Kontaktdatei, von Hand"],
+          en:["Guide first, then the file picker", "Three routes: phone book, contact file, by hand"]}},
+ {v:"2.2.0",date:"2026-12-19",title:{fr:"Contacts complets",de:"Kontakte komplett",en:"Contacts complete"},
+  points:{fr:["Numéros, 2e numéro MTN/Orange", "Import Android ou fichier .vcf/.csv", "Recherche, filtres, avatar, dernier contact", "Partager en carte .vcf", "Seulement les choisis, seulement patron"],
+          de:["Telefonnummern, 2. Nummer MTN/Orange", "Import Android-Telefonbuch oder .vcf/.csv", "Suche, Filter, Initialen-Avatar, zuletzt Kontakt", "Teilen als .vcf-Karte", "Nur Ausgewählte, nur Master"],
+          en:["Phone numbers, 2nd MTN/Orange number", "Import from Android phone book or .vcf/.csv", "Search, filters, initials avatar, last contact", "Share as .vcf card", "Only selected contacts, master only"]}},
+ {v:"2.1.3",date:"2026-12-19",title:{fr:"Carte démo compacte",de:"Demo-Karte kompakter",en:"Compact demo card"},
+  points:{fr:["Carte démo compacte en bas", "Cible entièrement visible au-dessus"],
+          de:["Demo-Karte unten kompakter", "Ziel bleibt komplett darüber sichtbar"],
+          en:["Compact demo card at the bottom", "Target stays fully visible above it"]}},
+ {v:"2.1.2",date:"2026-12-19",title:{fr:"Démo plus claire",de:"Demo klarer",en:"Clearer demo"},
+  points:{fr:["Cible nette et lumineuse, pas de flou", "Défilement bloqué, carte fixe en bas", "« Suivant » se touche soi-même"],
+          de:["Ziel scharf und hell, kein Verschwommen", "Scrollen gesperrt, feste Karte unten", "Weiter tippst du selbst"],
+          en:["Target sharp and bright, no blur", "Scrolling locked, fixed card at the bottom", "You tap Next yourself"]}},
+ {v:"2.1.1",date:"2026-12-19",title:{fr:"Mise à jour forcée",de:"Update-Zwang",en:"Forced update"},
+  points:{fr:["Toujours la version la plus récente, même avec un ancien lien"],
+          de:["Immer die neueste Version, auch bei einem alten Link"],
+          en:["Always the newest version, even from an old link"]}},
+ {v:"2.1.0",date:"2026-12-19",title:{fr:"Détails des chiffres + démo",de:"Insights-Details + Demo",en:"Insight details + demo"},
+  points:{fr:["Recettes/dépenses/bénéfice touchables avec détails", "7/30 jours, par affaire, catégorie, paiement, jour", "Démo guidée 12 étapes, main fantôme, dictée simulée"],
+          de:["Einnahmen/Ausgaben/Gewinn antippen mit Details", "7/30 Tage, je Geschäft, Kategorie, Zahlungsart, Tag", "Geführte Demo 12 Schritte, Geisterhand, simuliertes Diktat"],
+          en:["Tap income/expenses/profit for details", "7/30 days, per business, category, payment, day", "Guided 12-step demo, ghost hand, simulated dictation"]}},
+ {v:"2.0.0",date:"2026-12-19",title:{fr:"Dictée, import Mika, détails",de:"Diktat, Mika-Import, Details",en:"Dictation, Mika import, details"},
+  points:{fr:["Dictée audio multilingue", "Import depuis Mika", "Pages détail : chiffres, adresse, GPS", "Tâches détaillées, dossiers contacts", "Boîte aux reçus photo"],
+          de:["Audio-Diktat mehrsprachig", "Mika-Import-Brücke", "Geschäfts-Details: Insights, Adresse, GPS", "Ausführliche Aufgaben, Kontakt-Dossiers", "Beleg-Posteingang"],
+          en:["Multilingual audio dictation", "Mika import bridge", "Business details: insights, address, GPS", "Detailed tasks, contact dossiers", "Receipt photo inbox"]}},
+ {v:"1.0.0",date:"2026-12-19",title:{fr:"Premier prototype",de:"Erster Prototyp",en:"First prototype"},
+  points:{fr:["Choix de langue, accueil, affaires, entrée", "Biens, animaux, toilettes/lavage", "Dettes/stock, projets", "Envois d'argent, démo des rôles"],
+          de:["Sprachwahl, Übersicht, Geschäfte, Eintrag", "Besitz, Tiere, Sanitär", "Schulden/Lager, Pläne", "Geldsendungen, Rollen-Demo"],
+          en:["Language choice, overview, businesses, entry", "Assets, animals, sanitation", "Debts/stock, plans", "Money transfers, role demo"]}}
+];
+let verOpen292=null; /* null = nur neueste offen */
+function verIsOpen292(i){return verOpen292?!!verOpen292[i]:i===0}
+function toggleVer292(i){if(!verOpen292)verOpen292=CHANGELOG.map(function(_,j){return j===0});
+ verOpen292[i]=!verOpen292[i];render()}
+function toggleAllVer292(){const all=CHANGELOG.every(function(_,i){return verIsOpen292(i)});
+ verOpen292=CHANGELOG.map(function(){return !all});render()}
+function vVersion(){const L=lang||"fr";
+ const all=CHANGELOG.every(function(_,i){return verIsOpen292(i)});
+ return '<div class="card" id="versionCard"><h2>🏷️ Elono Business '+APP_VERSION+"</h2><h3>"+vt("version")+'</h3><p class="mut">'+vt("verSchema")+"</p>"
+ +'<button type="button" class="btn sec" id="verAllBtn" onclick="toggleAllVer292()">'+vt292(all?"hideAll":"showAll")+"</button></div>"
+ +CHANGELOG.map(function(x,i){const open=verIsOpen292(i);
+  const title=(x.title&&(x.title[L]||x.title.fr))||"";
+  const pts=(x.points&&(x.points[L]||x.points.fr))||[];
+  return '<div class="card verCard" data-ver="'+x.v+'">'
+  +'<button type="button" class="verHead" aria-expanded="'+open+'" onclick="toggleVer292('+i+')" style="display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:4px 0;background:none;border:none;color:inherit;font:inherit;cursor:pointer;text-align:left">'
+  +'<span style="flex:1"><b>'+x.v+'</b> <span class="mut">'+x.date+'</span><br><span>'+esc(title)+'</span></span>'
+  +'<span aria-hidden="true" style="font-size:22px">'+(open?"▾":"▸")+"</span></button>"
+  +(open?'<ul class="verPoints" style="margin:10px 0 2px;padding-left:22px;line-height:1.45">'+pts.map(function(pt){return '<li>'+esc(pt)+"</li>"}).join("")+"</ul>":"")
+  +"</div>"}).join("")}
 
 
 /* ===== Elono Business 2.1.0: Insights-Drilldown + Demo-Tour ===== */
@@ -5015,6 +5065,23 @@ if(WHATS_NEW[0]&&WHATS_NEW[0].v==="2.9.1")WHATS_NEW[0].items.push(
   en:"Floating “↑ Top” button at the bottom right after scrolling, smooth return to top, hidden during demo/dialog/keyboard."});
 updateScrollTop291();
 
+
+
+/* --- 2.9.2 Version & Verlauf kurz: Demo + Was ist neu --- */
+const demoSteps292Base=demoSteps;
+demoSteps=function(){const steps=demoSteps292Base();
+ steps.splice(steps.length-1,0,
+  {sel:"#versionCard",prepare:function(){go("version")},text:vt292("demo"),delay:11000});
+ return steps};
+const showWhatsNew292Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew292Base(groups);
+ if(groups.some(function(g){return g.v==="2.9.2"}))
+  wnDemoStart=Math.max(0,demoSteps().length-2)};
+WHATS_NEW.unshift({v:"2.9.2",items:[
+ {icon:"🏷️",audience:"all",
+  fr:"Version & histoire courte : nouvelle version ouverte avec des points courts, anciennes repliées — touchez pour ouvrir, ou « Tout afficher ».",
+  de:"Version & Verlauf kurz: Neueste Version offen mit Stichpunkten, ältere eingeklappt – antippen öffnet sie, oder „Alle anzeigen“.",
+  en:"Short version history: newest version open with short points, older ones collapsed — tap to open, or “Show all”."}]});
 
 migrateSeed();
 ensureV2();

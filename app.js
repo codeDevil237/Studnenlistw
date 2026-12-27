@@ -20,11 +20,21 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.10.1";
+const APP_VERSION = "1.10.2";
+// Version & Verlauf (1.10.2): je Version [Nummer, Datum, i18n-Schlüssel].
+// Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
+// max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
+// Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["1.10.1","cl1101"],["1.10.0","cl1100"],["1.9.0","cl190"],["1.8.0","cl180"],["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
-  ["1.3.0","cl130"],["1.2.0","cl120"],["1.1.0","cl110"],["1.0.0","cl100"]
+  ["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
+  ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
+  ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
+  ["1.2.0","2026-12-19","cl120"],["1.1.0","2026-12-16/17","cl110"],["1.0.0","2026-12-16","cl100"]
 ];
+// Neueste Version startet offen, ältere eingeklappt; Auswahl bleibt
+// beim Sprachwechsel erhalten.
+let openVersions = new Set([CHANGELOG[0][0]]);
 
 // ---------- Sprache (1.6.0) ----------
 // Deutsch ist Standard. Auswahl wird auf dem Gerät gemerkt.
@@ -1499,18 +1509,19 @@ function showCollisionHelp(){
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
+const changelogBullets = key => t(key).split("\n").map(s=>s.trim()).filter(Boolean).slice(0,5);
 function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>${t("whatsNew1101")}</li>
+      ${changelogBullets("whatsNew1102").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
-    <div class="coverageBar" aria-hidden="true"><span class="coverageSeg coverageTeam" style="width:62.5%"></span><span class="coverageSeg coverageLbh" style="width:25%"></span><span class="coverageSeg coverageRest" style="width:12.5%"></span></div>
     <div class="row wrap">
-      <button type="button" class="primary" id="whatsNewHelp">${esc(t("explainCollisions"))}</button>
-      <button type="button" data-close-info>✅ ${esc(t("understood"))}</button>
+      <button type="button" id="whatsNewHistory">${esc(t("versionHistory"))}</button>
+      <button type="button" class="primary" data-close-info>✅ ${esc(t("understood"))}</button>
     </div>`);
-  const btn=$("whatsNewHelp"); if (btn) btn.onclick=showCollisionHelp;
+  const btn=$("whatsNewHistory");
+  if (btn) btn.onclick=()=>{ closeInfoModal(); const card=$("versionCard"); if (card) card.scrollIntoView({behavior:"smooth",block:"start"}); };
 }
 function maybeShowWhatsNew(){
   try{
@@ -1521,9 +1532,50 @@ function maybeShowWhatsNew(){
 }
 function renderVersion(){
   const el=$("versionInfo"); if (!el) return;
+  const allOpen = CHANGELOG.every(([v])=>openVersions.has(v));
   el.innerHTML=`<div class="versionHead"><strong>🏷️ ${esc(t("appTitle"))} ${APP_VERSION}</strong>
-    <span>${esc(t("versionHeadSub"))}</span></div>`+
-    CHANGELOG.map(([v,key])=>`<div class="versionRow"><strong>${v}</strong><span>${esc(t(key))}</span></div>`).join("");
+    <span>${esc(t("versionHeadSub"))}</span></div>
+    <div class="row wrap versionControls">
+      <button type="button" data-version-all="open" ${allOpen?"disabled":""}>${esc(t("versionShowAll"))}</button>
+      <button type="button" data-version-all="close" ${openVersions.size?"":"disabled"}>${esc(t("versionCollapseAll"))}</button>
+    </div>`+
+    CHANGELOG.map(([v,date,key])=>{
+      const bullets=changelogBullets(key), open=openVersions.has(v);
+      const bodyId="versionBody-"+v.replace(/\./g,"-");
+      return `<div class="versionItem${open?" isOpen":""}">
+        <button type="button" class="versionRow" data-version-toggle="${v}"
+          aria-expanded="${open}" aria-controls="${bodyId}"
+          aria-label="${esc(v+" · "+date+" · "+(bullets[0]||"")+" · "+(open?t("tapClose"):t("tapOpen")))}">
+          <strong>${v}</strong><span class="versionDate">${esc(date)}</span>
+          <span class="versionShort">${esc(bullets[0]||"")}</span>
+          <span class="versionChevron" aria-hidden="true">⌄</span>
+        </button>
+        <div class="versionBody" id="${bodyId}" ${open?"":"hidden"}>
+          <ul class="versionBullets">${bullets.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>
+        </div>
+      </div>`;
+    }).join("");
+  el.onclick=ev=>{
+    const target=ev.target; if (!target || !target.closest) return;
+    const all=target.closest("[data-version-all]");
+    if (all){
+      openVersions = all.dataset.versionAll==="open"
+        ? new Set(CHANGELOG.map(([v])=>v)) : new Set();
+      renderVersion();
+      // Geklickter Knopf ist danach deaktiviert: Fokus auf den anderen.
+      const other=all.dataset.versionAll==="open" ? "close" : "open";
+      const btn=el.querySelector(`[data-version-all="${other}"]`);
+      if (btn && typeof btn.focus==="function") btn.focus();
+      return;
+    }
+    const toggle=target.closest("[data-version-toggle]");
+    if (!toggle) return;
+    const v=toggle.dataset.versionToggle;
+    if (openVersions.has(v)) openVersions.delete(v); else openVersions.add(v);
+    renderVersion();
+    const btn=el.querySelector(`[data-version-toggle="${v}"]`);
+    if (btn && typeof btn.focus==="function") btn.focus();
+  };
   const help=$("collisionHelpBtn"); if (help) help.onclick=showCollisionHelp;
   const neu=$("whatsNewBtn"); if (neu) neu.onclick=showWhatsNew;
 }
@@ -1566,4 +1618,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=32").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=33").catch(()=>{});

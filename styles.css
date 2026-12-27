@@ -197,7 +197,22 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 .okBox{background:#dcfce7;border:1px solid #86efac;border-radius:12px;padding:12px;font-weight:800}
 .daySummaryRow{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #e2e8f0}
 .versionHead{display:grid;gap:3px;margin-bottom:8px}.versionHead span{color:#64748b}
-.versionRow{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:9px 0;border-top:1px solid #e2e8f0}
+.versionControls{margin:0 0 6px}.versionControls button{flex:1 1 140px;min-height:44px}
+.versionControls button:disabled{opacity:.45;cursor:default}
+.versionItem{border-top:1px solid #e2e8f0}
+.versionRow{display:grid;grid-template-columns:58px auto minmax(0,1fr) 20px;align-items:center;gap:8px;
+  width:100%;min-height:48px;padding:9px 2px;border:none;border-radius:0;background:none;box-shadow:none;
+  text-align:start;font:inherit;color:inherit;cursor:pointer}
+.versionRow strong{white-space:nowrap}
+.versionDate{color:#64748b;font-size:12px;white-space:nowrap}
+.versionShort{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#334155}
+.versionItem.isOpen .versionShort{visibility:hidden}
+.versionChevron{text-align:center;color:#64748b;transition:transform .15s ease}
+.versionItem.isOpen .versionChevron{transform:rotate(180deg)}
+.versionBody{padding:0 2px 10px}
+.versionBullets{margin:0;padding-inline-start:22px;line-height:1.45}
+.versionBullets li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){.versionChevron{transition:none}}
 .modalBg{position:fixed;inset:0;z-index:120;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:16px}
 .modalBg[hidden]{display:none}
 .modalCard{position:relative;width:min(680px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#fff;border-radius:20px;
@@ -424,8 +439,7 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 [dir="rtl"] .correctRow,[dir="rtl"] .conflictCard{border-left:1px solid #dbe3ee}
 [dir="rtl"] .shiftTrack,[dir="rtl"] .timelineTrack,[dir="rtl"] .timelineScale{direction:ltr}
 .impTime,.shiftRowTime,.entryTime,.impChange{unicode-bidi:isolate}
-[dir="rtl"] .versionRow{grid-template-columns:1fr 64px}
-[dir="rtl"] .versionRow strong{order:2}
+/* Versionszeilen spiegeln per Grid + text-align:start automatisch (RTL) */
 @media print{.langBtn,.imgCompare,.impCheckedToggle,.imageViewer{display:none!important}}
 
 /* ===== 1.6.1: exakte 24-Stunden-Zeitleiste ===== */

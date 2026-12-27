@@ -29,6 +29,16 @@
   .score{padding:10px 12px;margin:0 0 10px}.points{font-size:20px}
   .rateRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rateRow button{min-height:54px;font-weight:700}
   details{margin-top:10px}summary{cursor:pointer;color:#b8b2a6;padding:8px 0}
+  .verEntry{margin:0;border-top:1px solid rgba(245,240,230,.12)}
+  .verEntry>summary{list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;min-height:44px;padding:10px 2px;color:#f5f0e6}
+  .verEntry>summary::-webkit-details-marker{display:none}
+  .verEntry>summary::after{content:"▸";margin-left:auto;color:#b8b2a6}
+  .verEntry[open]>summary::after{content:"▾"}
+  .verEntry .verNo{font-weight:800;white-space:nowrap}
+  .verEntry .verDate{color:#b8b2a6;font-size:14px;white-space:nowrap}
+  .verEntry .verShort{color:#d6d0c2}
+  .verEntry ul{margin:2px 0 12px;padding-left:22px;color:#d6d0c2;line-height:1.5}
+  #verToggleAll{min-height:44px;padding:8px 14px;border-radius:999px;margin:4px 0 8px}
   .listRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(245,240,230,.12)}
   .catChips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
   .catChips button{min-height:40px;padding:6px 12px;border-radius:999px;font-size:14px}
@@ -55,7 +65,7 @@
 </head>
 <body>
 <main>
-  <h1>👑 Lernkarten 🐍 <span class="small">v1.10.2</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
+  <h1>👑 Lernkarten 🐍 <span class="small">v1.10.3</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
 
   <section class="view" id="view-lernen">
     <div id="score"></div>
@@ -111,23 +121,127 @@
       <p class="hint" id="catStatus"></p>
       <input id="cardSearch" placeholder="🔍 Karte suchen …" style="margin:8px 0">
       <div id="cardList"></div>
-      <details><summary>📜 Version &amp; Verlauf (v1.10.2)</summary>
-        <p class="hint">1.10.2 – Statistik-Check: Combo/Comeback ohne Doppelzählung, Balken exakt, Punkte nach Rückgängig/Sicherung gespeichert, „jetzt fällig“ ehrlich beschriftet<br>
-        1.10.1 – Intro bleibt nicht mehr hängen: Sperrschicht, ✕-Schließen, Karte immer sichtbar<br>
-        1.10.0 – „Das ist neu“-Fenster nach Updates, neue Funktionen im Intro<br>
-        1.9.0 – 📷 Foto machen: Kamera direkt aus der App öffnen<br>
-        1.8.1 – Rückgängig-Knopf auch nach dem Umdrehen sichtbar<br>
-        1.8.0 – Sicherung herunterladen/einspielen, Update-Zwang, Kartensuche, Bewertung rückgängig<br>
-        1.7.1 – Intro-Spotlight sitzt genauer auf dem gezeigten Element<br>
-        1.7.0 – Intro-Tour mit Spotlight, beim ersten Öffnen und über ❓ Intro<br>
-        1.6.0 – Lernen startet mit Stapel-Übersicht: Kategorie oder einzelne Karte auswählen<br>
-        1.5.1 – Fortschrittsbalken und leuchtender Knopf beim Erstellen/Importieren<br>
-        1.5.0 – Kategorien mit Auto-Sortierung, Rückfrage und Kategorie-Lernen<br>
-        1.4.0 – Drei Ansichten mit unterer Navigation statt langer Seite<br>
-        1.3.0 – Wikipedia-Bilder auf der Karten-Rückseite<br>
-        1.2.0 – Schattenpunkte: Combo, Comeback-Bonus, Tagesziel, Serie, Level, Boss-Karten<br>
-        1.1.0 – FSRS-Lernlogik, vier Erklärungssprachen, Mika-Import<br>
-        1.0.0 – Erste Version: Foto/Text zu Karteikarten</p>
+      <details id="verlauf"><summary>📜 Version &amp; Verlauf (v1.10.3)</summary>
+        <button type="button" id="verToggleAll">Alle anzeigen</button>
+        <details class="verEntry" open><summary><span class="verNo">1.10.3</span><span class="verDate">2026-12-27</span><span class="verShort">Verlauf übersichtlicher</span></summary>
+          <ul>
+            <li>📜 „Version & Verlauf“: nur Wichtigstes, kurze Stichpunkte</li>
+            <li>Neueste Version oben und offen</li>
+            <li>Ältere Versionen eingeklappt – antippen zum Aufklappen</li>
+            <li>„Alle anzeigen / Alle einklappen“ für den ganzen Verlauf</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.10.2</span><span class="verDate">2026-12-20</span><span class="verShort">Statistik-Check</span></summary>
+          <ul>
+            <li>Combo-/Comeback-Bonus nur bei 1. Wertung pro Karte und Tag – keine Doppelzählung</li>
+            <li>Fortschrittsbalken exakt proportional, nicht auf 0 %/100 % gerundet</li>
+            <li>Punkte nach „Rückgängig“ und Sicherung-Einspielen werden gespeichert</li>
+            <li>Lernserie nach Kalender-Tagen; gerissene Serie wird nicht angezeigt; „jetzt fällig“ ehrlich beschriftet</li>
+            <li>Mika-Import zählt neu/aktualisiert getrennt; Wortzählung ohne Groß-/Klein-Dubletten; „Alle“ erzeugt keinen doppelten Stapel</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.10.1</span><span class="verDate">2026-12-20</span><span class="verShort">Intro-Fix</span></summary>
+          <ul>
+            <li>Sperrschicht gegen Durchtippen</li>
+            <li>✕ zum Schließen</li>
+            <li>Erklärkarte immer im sichtbaren Bereich (bei Navigations-Schritten höher)</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.10.0</span><span class="verDate">2026-12-19</span><span class="verShort">„Das ist neu“-Fenster</span></summary>
+          <ul>
+            <li>Beim 1. Öffnen nach einem Update, mit Knopf ins Intro</li>
+            <li>Neue Funktionen (Kamera, Sicherung, Suche, Rückgängig) im Intro aufgenommen</li>
+            <li>Ab jetzt Regel für jedes Update</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.9.0</span><span class="verDate">2026-12-19</span><span class="verShort">📷 Foto machen</span></summary>
+          <ul>
+            <li>Großer Knopf öffnet auf iPhone/Android direkt die Kamera</li>
+            <li>Danach Vorschau, Texterkennung und Karten wie gehabt</li>
+            <li>„Bild auswählen“ für die Galerie bleibt daneben</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.8.1</span><span class="verDate">2026-12-19</span><span class="verShort">Rückgängig-Knopf sichtbar</span></summary>
+          <ul>
+            <li>War nur auf der Karten-Rückseite sichtbar</li>
+            <li>Jetzt immer unter der Karte</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.8.0</span><span class="verDate">2026-12-19</span><span class="verShort">Sicherung, Suche, Rückgängig</span></summary>
+          <ul>
+            <li>Sicherung als Datei herunterladen und einspielen (Karten + Schattenpunkte, zusammenführen statt überschreiben)</li>
+            <li>Update-Zwang über version.json</li>
+            <li>Suche in „Meine Karten“</li>
+            <li>Letzte Bewertung rückgängig machen</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.7.1</span><span class="verDate">2026-12-19</span><span class="verShort">Intro-Spotlight genauer</span></summary>
+          <ul>
+            <li>Position wird nach dem Scrollen neu vermessen</li>
+            <li>Am Bildschirmrand begrenzt</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.7.0</span><span class="verDate">2026-12-19</span><span class="verShort">Intro-Tour mit Spotlight</span></summary>
+          <ul>
+            <li>9 Schritte: Lernen, Stapel, Schattenpunkte, Erstellen, Foto, Kategorien, Mika-Import, Meine Karten</li>
+            <li>Beim 1. Öffnen automatisch</li>
+            <li>Jederzeit über ❓ Intro wiederholbar</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.6.0</span><span class="verDate">2026-12-19</span><span class="verShort">Lernen mit Stapel-Übersicht</span></summary>
+          <ul>
+            <li>Übersicht zuerst: Alle Karten + Kategorien mit fälligen Karten und Wortliste</li>
+            <li>Stapel oder einzelne Karte antippen zum Lernen</li>
+            <li>„Stapel wählen“ zurück zur Übersicht</li>
+            <li>▶-Lernen-Knopf in „Meine Karten“</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.5.1</span><span class="verDate">2026-12-19</span><span class="verShort">Fortschrittsbalken</span></summary>
+          <ul>
+            <li>Statusmeldung bei Foto-Texterkennung, Fremdwörter-Suche, Karten erstellen, Mika-Import und Erklärungen neu laden</li>
+            <li>Aktiver Knopf leuchtet und pulsiert, bis der Auftrag fertig ist</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.5.0</span><span class="verDate">2026-12-19</span><span class="verShort">Kategorien</span></summary>
+          <ul>
+            <li>Automatische Sortierung (z. B. Medizin, Spanisch), Rückfrage in der App bei Unsicherheit</li>
+            <li>Lernen nach Kategorie über Chips</li>
+            <li>Kategorie-Auswahl in der Kartenliste, „Automatisch sortieren“ für alte Karten</li>
+            <li>Version und Verlauf in der App sichtbar</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.4.0</span><span class="verDate">2026-12-19</span><span class="verShort">Drei Ansichten</span></summary>
+          <ul>
+            <li>Lernen / Erstellen / Karten mit fester unterer Navigation statt einer langen Seite</li>
+            <li>Kompakte Punkte-Leiste</li>
+            <li>Große Bewertungsknöpfe</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.3.0</span><span class="verDate">2026-12-19</span><span class="verShort">Wikipedia-Bilder</span></summary>
+          <ul>
+            <li>Bild oben auf der Karten-Rückseite</li>
+            <li>„falsches Bild“ sucht ein anderes</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.2.0</span><span class="verDate">2026-12-19</span><span class="verShort">Schattenpunkte</span></summary>
+          <ul>
+            <li>Punkte je Bewertung, Combo, Comeback-Bonus</li>
+            <li>Tagesziel, Lernserie, Level, Boss-Karten</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.1.0</span><span class="verDate">2026-12-19</span><span class="verShort">FSRS + Erklärsprachen</span></summary>
+          <ul>
+            <li>FSRS-Lernlogik</li>
+            <li>Erklärungen in Deutsch/Englisch/Französisch/Spanisch</li>
+            <li>Mika-Import, Mika-Design</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.0.0</span><span class="verDate">2026-12-19</span><span class="verShort">Erste Version</span></summary>
+          <ul>
+            <li>Foto oder Text zu Karteikarten</li>
+            <li>Texterkennung auf dem Gerät</li>
+          </ul>
+        </details>
       </details>
       <p class="row" style="margin-top:14px">
         <button id="backup">💾 Sicherung herunterladen</button>
@@ -154,11 +268,11 @@
 </div>
 <div id="whatsNew" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:25;align-items:center;justify-content:center;padding:16px">
   <div class="card" style="max-width:440px;width:100%">
-    <h2>✨ Das ist neu in v1.10.2</h2>
-    <p>🧮 <strong>Statistik-Check:</strong> Alle Zahlen nachgerechnet und korrigiert.<br>
-    ⚡ Combo- und Comeback-Bonus gibt es nur noch für die erste Wertung einer Karte am Tag – keine Doppelzählung mehr.<br>
-    📊 Fortschrittsbalken sind jetzt exakt proportional, ↩ Rückgängig und 📂 Sicherung speichern die Punkte auch wirklich.<br>
-    🔴 heißt jetzt ehrlich „jetzt fällig“.</p>
+    <h2>✨ Das ist neu in v1.10.3</h2>
+    <p>📜 <strong>„Version &amp; Verlauf“</strong> in „Meine Karten“ ist jetzt übersichtlich:<br>
+    • nur die wichtigsten Punkte, kurz als Stichpunkte<br>
+    • neueste Version oben und offen<br>
+    • ältere Versionen antippen zum Aufklappen – oder „Alle anzeigen“.</p>
     <div class="row">
       <button id="wnIntro" class="primary">❓ Im Intro ansehen</button>
       <button id="wnOk">Verstanden ✔</button>
@@ -702,7 +816,7 @@ function renderCardList(){
 }
 $("cardSearch").oninput=()=>renderCardList();
 $("backup").onclick=()=>{
-  const data={app:"lernkarten",version:"1.10.2",exported:new Date().toISOString(),cards,stats};
+  const data={app:"lernkarten",version:"1.10.3",exported:new Date().toISOString(),cards,stats};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
@@ -791,6 +905,7 @@ const INTRO=[
  {view:"erstellen",sel:"#mikaImport",title:"👑🐍 Karten von Mika",text:"Wörter im Chat an Mika schicken, sie schreibt die Erklärungen, du fügst sie hier ein und tippst Importieren."},
  {view:"karten",sel:'nav.tabs [data-view="karten"]',title:"🗂 Rechts: Meine Karten",text:"Hier verwaltest du alles: 🔍 Karten suchen, Kategorie ändern, ▶ direkt eine Karte lernen, 💾 Sicherung herunterladen und wieder einspielen – so gehen deine Karten nie verloren."},
  {view:"lernen",sel:"#learn .card, #learn",title:"↩ Vertippt? Kein Problem",text:"Nach einer Bewertung erscheint unter der Karte „Letzte Bewertung rückgängig“. Ein Tipp, und Punkte und Karte sind wie vorher."},
+ {view:"karten",sel:"#verlauf",title:"📜 Version & Verlauf",text:"In „Meine Karten“ siehst du hier, was neu ist: neueste Version oben und offen, ältere Versionen antippen zum Aufklappen – oder „Alle anzeigen“ für den ganzen Verlauf."},
  {view:"lernen",sel:"#introBtn",title:"❓ Intro jederzeit wieder",text:"Vergessen, wie was geht? Oben rechts auf Intro tippen, dann zeige ich dir alles noch einmal. Neue Funktionen kommen immer auch hier ins Intro. Viel Erfolg, Bobby!"}
 ];
 let introIdx=0;
@@ -838,21 +953,28 @@ $("askSkip").onclick=()=>answerAsk("Unsortiert");
 render();
 showView(cards.length?"lernen":"erstellen");
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{
-  if(v&&v.version&&v.version!=="1.10.2"&&sessionStorage.getItem("lernkarten-update")!==v.version){
+  if(v&&v.version&&v.version!=="1.10.3"&&sessionStorage.getItem("lernkarten-update")!==v.version){
     sessionStorage.setItem("lernkarten-update",v.version);
     setWork(60,"🔄 Neue Version "+v.version+" wird geladen …");
     setTimeout(()=>location.replace(location.pathname+"?v="+Date.now()),700);
   }
 }).catch(()=>{});
+// Version & Verlauf: neueste bleibt offen, aeltere auf-/zuklappbar
+const verOlder=[...document.querySelectorAll(".verEntry")].slice(1);
+const verBtn=$("verToggleAll");
+function verSyncBtn(){if(verBtn)verBtn.textContent=verOlder.every(d=>d.open)?"Alle einklappen":"Alle anzeigen";}
+if(verBtn)verBtn.onclick=()=>{const open=verOlder.some(d=>!d.open);verOlder.forEach(d=>d.open=open);verSyncBtn();};
+verOlder.forEach(d=>d.addEventListener("toggle",verSyncBtn));
+verSyncBtn();
 const seenVersion=localStorage.getItem("lernkarten-seen-version");
 if(!localStorage.getItem("lernkarten-intro")){
-  localStorage.setItem("lernkarten-seen-version","1.10.2");
+  localStorage.setItem("lernkarten-seen-version","1.10.3");
   setTimeout(()=>{introIdx=0;introShow();},600);
-}else if(seenVersion!=="1.10.2"){
+}else if(seenVersion!=="1.10.3"){
   $("whatsNew").style.display="flex";
 }
-$("wnOk").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.2");$("whatsNew").style.display="none";};
-$("wnIntro").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.2");$("whatsNew").style.display="none";introIdx=0;introShow();};
+$("wnOk").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.3");$("whatsNew").style.display="none";};
+$("wnIntro").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.3");$("whatsNew").style.display="none";introIdx=0;introShow();};
 </script>
 </body>
 </html>
