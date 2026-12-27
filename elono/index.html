@@ -4411,7 +4411,7 @@ toggleRole=function(){setScope(currentScope().id==="worker"?"master":"worker")};
 const save29cBase=save;
 save=function(){
  const sc=currentScope();
- (S.entries||[]).forEach(x=>{if(x&&!x.createdBy&&x.deviceId!=="alt-bestand"){x.createdBy=sc.id;
+ (S.entries||[]).forEach(x=>{if(x&&!x.createdBy&&x.deviceId!=="alt-bestand"){x.createdBy=(typeof currentPerson==='function'?currentPerson().personId:sc.id);
    if(sc.id!=="master"&&!sc.businessIds.includes(x.biz))x.biz=sc.businessIds[0]}});
  save29cBase()};
 /* Start-Scope mit Rolle abgleichen */
@@ -4458,6 +4458,83 @@ vHome=function(){let html=vHome29dBase();
  if(currentScope().id==="sub")
   html=html.replace(/<button class="btn sec" id="reportBtnHome"[\s\S]*?<\/button><div style="height:14px"><\/div>/,"");
  return html};
+
+
+/* --- 2.9.0 Rechte-Feinmodell: Personen, Freigaben, Zeitfenster ---
+   RBAC+ABAC lokal: Rolle + Geschaeft + eigene Eintraege + Zeitfenster.
+   Kein gemeinsamer Masterkey: Bobby und Marie-Florence eigene Personen.
+   Sehen (Mitarbeiter): eigene bis Monatsende + Gnaden-Tage, dann Monat zu.
+   Aendern: Eintragstag + Folgetag, keine Zukunft, danach nur Master.
+   Echte Durchsetzung je Zeile: Cloud 3.0 (RLS). */
+const PERSONS=[
+ {personId:"bobby",scopeId:"master",label:{fr:"👑 Bobby — patron (son propre code plus tard)",de:"👑 Bobby — Master (später eigener Code)",en:"👑 Bobby — master (own code later)"}},
+ {personId:"marie-florence",scopeId:"master",label:{fr:"👑 Marie-Florence — patronne (son propre code plus tard)",de:"👑 Marie-Florence — Master (später eigener Code)",en:"👑 Marie-Florence — master (own code later)"}},
+ {personId:"sub-1",scopeId:"sub",label:{fr:"🧑‍💼 Compte secondaire — sanitaires + élevage",de:"🧑‍💼 Sub-Account — Sanitär + Viehhof",en:"🧑‍💼 Sub-account — sanitation + livestock"}},
+ {personId:"worker-1",scopeId:"worker",label:{fr:"👷 Employé — sanitaires, ses entrées du mois",de:"👷 Mitarbeiter — Sanitär, eigene Einträge des Monats",en:"👷 Employee — sanitation, own entries this month"}}];
+function currentPerson(){let id="bobby";try{id=localStorage.getItem("elono_person")||"bobby"}catch(e){}
+ return PERSONS.find(p=>p.personId===id)||PERSONS[0]}
+function scopeConfig(){const d={workerGraceDays:2,workerEditDays:1};
+ return Object.assign(d,(S&&S.scopeConfig)||{})}
+function setScopeConfig(key,val){S.scopeConfig=scopeConfig();
+ S.scopeConfig[key]=Math.max(0,Math.min(31,Math.round(+val||0)));save();render()}
+function workerVisibleFrom(){
+ const cfg=scopeConfig(),now=new Date();
+ const base=new Date(now.getFullYear(),now.getMonth(),1);
+ if(now.getDate()<=cfg.workerGraceDays)base.setMonth(base.getMonth()-1);
+ return isoDate(base)}
+function workerCanEditDate(date){
+ const cfg=scopeConfig();
+ return date<=dstr(0)&&date>=dstr(cfg.workerEditDays)}
+scopeEntryVisible=function(x){
+ const sc=currentScope();if(sc.id==="master")return true;
+ if(!sc.businessIds.includes(x.biz))return false;
+ if(sc.id==="sub")return true;
+ if(x.date<workerVisibleFrom())return false;
+ const pid=currentPerson().personId;
+ return x.createdBy===pid||x.createdBy==="worker"||x.submittedBy==="worker"
+  ||(!x.createdBy&&x.mine===true&&!isDemoEntry(x));
+};
+const setScope29eBase=setScope;
+setScope=function(id){
+ const person=PERSONS.find(p=>p.personId===id);
+ if(person){
+  if(person.scopeId==="master"&&currentScope().id!=="master"){
+   const pin=localStorage.getItem("elono_master_pin");
+   if(pin){const p=prompt(zt("pinAsk"));if(p===null)return;
+    if(pinHash(String(p).trim())!==pin){toast(zt("pinWrong"));return}}}
+  try{localStorage.setItem("elono_person",person.personId);
+      localStorage.setItem("elono_scope",person.scopeId)}catch(e){}
+  role=person.scopeId==="worker"?"worker":"master";
+  try{localStorage.setItem("elono_role",role)}catch(e){}
+  view=person.scopeId==="worker"?"add":"home";render();return}
+ setScope29eBase(id)};
+scopeCardHTML=function(){
+ const person=currentPerson(),cfg=scopeConfig(),l=lang||"fr";
+ const btn=p=>'<button class="btn '+(person.personId===p.personId?"":"sec")
+  +'" style="margin-top:10px;text-align:left" onclick="setScope(\''+p.personId+'\')">'
+  +esc(p.label[l]||p.label.fr)+"</button>";
+ const cfgHtml=currentScope().id==="master"
+  ?'<label>'+(l==="de"?"Gnaden-Tage nach Monatsende (Mitarbeiter sehen)":l==="en"?"Grace days after month end (employee view)":"Jours de grâce après fin du mois (vue employé)")
+   +'</label><input type="number" inputmode="numeric" value="'+cfg.workerGraceDays
+   +'" onchange="setScopeConfig(\'workerGraceDays\',this.value)">'
+   +'<label>'+(l==="de"?"Ändern-Fenster Mitarbeiter (Tage zurück, 1 = heute+gestern)":l==="en"?"Employee edit window (days back, 1 = today+yesterday)":"Fenêtre de correction employé (jours, 1 = aujourd'hui+hier)")
+   +'</label><input type="number" inputmode="numeric" value="'+cfg.workerEditDays
+   +'" onchange="setScopeConfig(\'workerEditDays\',this.value)">':"";
+ return '<div class="card" id="scopeCard"><h2>'+ct29("scopeTitle")+"</h2>"
+  +PERSONS.map(btn).join("")+cfgHtml
+  +'<p class="mut">'+ct29("scopeHint")+"</p></div>"};
+/* Mitarbeiter: keine Zukunft, kein altes Datum beim Eintragen */
+const saveEntry29eBase=saveEntry;
+saveEntry=function(){
+ if(currentScope().id==="worker"){
+  const dEl=document.getElementById("fDate"),date=dEl&&dEl.value?dEl.value:dstr(0);
+  if(!workerCanEditDate(date)){toast(ct29("scopeHint"));return}}
+ saveEntry29eBase()};
+if(typeof startEntryEdit==="function"){const b=startEntryEdit;
+ startEntryEdit=function(){
+  const x=(S.entries||[]).find(e=>e.id===entryId);
+  if(currentScope().id!=="master"&&x&&!workerCanEditDate(x.date)){toast(ct29("scopeHint"));return}
+  b()}}
 
 migrateSeed();
 ensureV2();
