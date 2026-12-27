@@ -559,3 +559,14 @@ input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;di
 #masterSummary{overflow-x:auto}
 #masterSummary table{font-size:15px}
 @media print{#summaryCard .coverageFacts span{border-color:#94a3b8}}
+
+/* ===== 1.10.1: schwebender Nach-oben-Knopf ===== */
+body{padding-bottom:120px}
+#toTopBtn{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;
+  display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:12px 18px;border-radius:999px;
+  background:#111827;color:#fff;border:2px solid #f8fafc;font-size:16px;font-weight:800;cursor:pointer;
+  box-shadow:0 10px 26px rgba(15,23,42,.45)}
+#toTopBtn[hidden]{display:none!important}
+#toTopBtn:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+#toTopBtn:active{transform:translateY(1px)}
+@media print{#toTopBtn{display:none!important}body{padding-bottom:16px}}

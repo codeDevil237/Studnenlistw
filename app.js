@@ -20,9 +20,9 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.10.0";
+const APP_VERSION = "1.10.1";
 const CHANGELOG = [
-  ["1.10.0","cl1100"],["1.9.0","cl190"],["1.8.0","cl180"],["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
+  ["1.10.1","cl1101"],["1.10.0","cl1100"],["1.9.0","cl190"],["1.8.0","cl180"],["1.7.0","cl170"],["1.6.1","cl161"],["1.6.0","cl160"],["1.5.0","cl150"],["1.4.1","cl141"],["1.4.0","cl140"],
   ["1.3.0","cl130"],["1.2.0","cl120"],["1.1.0","cl110"],["1.0.0","cl100"]
 ];
 
@@ -1503,7 +1503,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      <li>${t("whatsNew1100")}</li><li>${t("whatsNew1100b")}</li>
+      <li>${t("whatsNew1101")}</li>
     </ul>
     <div class="coverageBar" aria-hidden="true"><span class="coverageSeg coverageTeam" style="width:62.5%"></span><span class="coverageSeg coverageLbh" style="width:25%"></span><span class="coverageSeg coverageRest" style="width:12.5%"></span></div>
     <div class="row wrap">
@@ -1529,6 +1529,22 @@ function renderVersion(){
 }
 renderVersion();
 
+// ---------- Schwebender Nach-oben-Knopf (1.10.1) ----------
+// Erscheint erst nach ~600px Scrollen; Dialoge (z-index 120) und
+// Bildansicht liegen darüber. Unten hat die Seite Extra-Platz,
+// damit der Knopf am Seitenende nichts Auswählbares verdeckt.
+(function initToTop(){
+  const btn=$("toTopBtn"); if(!btn || !window.addEventListener) return;
+  let ticking=false;
+  const update=()=>{ ticking=false; btn.hidden = window.scrollY <= 600; };
+  window.addEventListener("scroll",()=>{ if(!ticking){ ticking=true; requestAnimationFrame(update); } },{passive:true});
+  btn.onclick=()=>{
+    const reduce=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+  };
+  update();
+})();
+
 // ---------- Start ----------
 async function start(){
   if (shared && !groupCode()){ $("codeBox").hidden=false; $("app").hidden=true; return; }
@@ -1550,4 +1566,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=31").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=32").catch(()=>{});
