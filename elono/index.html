@@ -574,7 +574,7 @@ function addTransfer(){const eurV=+document.getElementById("trEur").value||0,fee
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
  S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.8.1";
+const APP_VERSION="2.9.0";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -985,6 +985,9 @@ function addPerson(){const name=document.getElementById("npName").value.trim();i
 function addContactNote(id){const v=document.getElementById("cnNote").value.trim();if(!v)return;
  const c=S.contacts.find(x=>x.id===id);c.history=c.history||[];c.history.push({date:dstr(0),text:v});save();render()}
 const CHANGELOG=[
+ {v:"2.9.0",date:"2026-12-27",fr:"🛡️ Coller en sécurité + accueil simple : lignes fausses listées avec numéro/raison (date invalide rejetée, date jamais prise pour un montant, très gros montants seulement après confirmation), total de contrôle = lignes cochées seulement et en direct, grand bouton sauvegarde sur l'accueil avec somme de contrôle + résumé dans le fichier, argent du jour d'abord, max. 3 avertissements, statut hors ligne, sections claires dans l'onglet entrée, aide ELONO1 complète. Démo en 25 étapes.",
+  de:"🛡️ Sicher einfügen + einfacher Start: falsche Zeilen mit Nummer/Grund aufgelistet (ungültiges Datum abgelehnt, Datum nie als Betrag, Riesenbeträge nur nach Bestätigung), Kontrollsumme nur angehakte Zeilen und live, großer Jetzt-sichern-Knopf auf Start mit Prüfsumme + Zusammenfassung in der Datei, Geld von heute zuerst, max. 3 Hinweise, Offline-Status, klare Abschnitte im Eintrag-Tab, ELONO1-Hilfe vollständig. Demo jetzt 25 Schritte.",
+  en:"🛡️ Safe pasting + simpler Home: wrong lines listed with number/reason (invalid date rejected, date never taken as an amount, huge amounts only after confirmation), check total = ticked lines only and live, big back-up-now button on Home with checksum + summary in the file, today's money first, max. 3 hints, offline status, clear sections in the entry tab, full ELONO1 help. Demo now 25 steps."},
  {v:"2.8.1",date:"2026-12-26",fr:"🌙 Petit correctif : en mode sombre, les boutons choisis (par ex. « Vraies données seulement », « Ce mois ») sont de nouveau bien lisibles. Aucune donnée changée.",
   de:"🌙 Kleine Korrektur: Im Dark Mode sind ausgewählte Knöpfe (z. B. „Nur echte Daten“, „Dieser Monat“) wieder deutlich lesbar. Keine Daten verändert.",
   en:"🌙 Small fix: in dark mode, selected buttons (e.g. “Real data only”, “This month”) are clearly readable again. No data changed."},
@@ -3928,9 +3931,387 @@ WHATS_NEW.unshift({v:"2.8.1",items:[
  {icon:"🌙",audience:"all",fr:"Mode sombre corrigé : les boutons choisis sont de nouveau bien lisibles.",
   de:"Dark Mode korrigiert: Ausgewählte Knöpfe sind wieder deutlich lesbar.",
   en:"Dark mode fixed: selected buttons are clearly readable again."}]});
+
+/* ===== Elono Business 2.9.0: Sicher einfuegen, einfacher Start =====
+   Muster (Open Source, keine Uebernahme): Import-Fehlerliste +
+   Kontrollsumme nur ausgewaehlte Zeilen (Firefly-III/farmOS-Idee),
+   lokale Daten + Sicherung mit Pruefsumme (Actual-Budget-Idee),
+   Offline-Erfassung sichtbar. Echte Daten: Betraege unveraendert. */
+const V29T={
+fr:{errTitle:"⚠️ Lignes pas comprises — rien n'a été enregistré pour elles",errLine:"Ligne {n}",errClose:"✖ Fermer la liste",errBadDate:"Date invalide (ex. 32.13.2026) — corrigez la date, elle n'est pas remplacée par aujourd'hui.",errDateAmount:"Ceci ressemble à une date, pas à un montant — pas enregistré comme gros montant.",errBadAmount:"Montant manquant ou illisible.",errFormat:"Format incomplet — il manque des champs séparés par |.",errUnknown:"Ligne inconnue — elle doit commencer par ELONO1| ou ELONO2|.",errNoAmount:"Date trouvée, mais aucun montant — rien à enregistrer.",errType:"Type inconnu — utilisez recette/dépense (ou einnahme/ausgabe, income/expense).",highConfirm:"⚠️ Très gros montant : {list}. Vraiment enregistrer ?",backupBig:"💾 Sauvegarder maintenant",shareFamily:"📤 Envoyer le fichier à la famille",backupDoneAt:"✅ Sauvegarde faite le {date} à {time}",lastBackupAt:"✅ Dernière sauvegarde : {date} à {time}",todayMoney:"💰 L'argent d'aujourd'hui",todayLine:"⬆ {inc} · ⬇ {exp} · reste {p}",speakBig:"🎤 Parler / dicter",entryBig:"➕ Ajouter une entrée",showAll:"Tout afficher ({n})",showLess:"Afficher moins",offlineOk:"📴 Sans internet : ça marche aussi — tout reste sur cet appareil.",online:"🌐 En ligne",offline:"📴 Hors ligne — vous pouvez continuer à saisir.",secAdd:"1️⃣ Ajouter une entrée",secImport:"2️⃣ Coller / reprendre & aide",pasteTitle:"📋 Coller depuis Mika (Muse) — reprendre",elono1Help:"Ancien format ELONO1 (sans date, date = aujourd'hui) : ELONO1|type|montant|monnaie|affaire|catégorie|paiement|note — ex. ELONO1|dépense|20000|FCFA|Élevage|Aliments|Espèces|Aliments achetés. Nouveau ELONO2 avec date + identifiant unique est meilleur.",masterExplain:"👑 Patron (chef) : accès complet",checksumOk:"✅ Somme de contrôle correcte — le fichier est intact.",checksumBad:"⚠️ Somme de contrôle FAUSSE — le fichier a peut-être été modifié ou abîmé. Importez seulement si vous êtes sûr.",checksumNone:"ℹ️ Ancienne sauvegarde sans somme de contrôle.",summaryLine:"📋 {real} vraies entrées · {from} – {to} · ⬆ {inc} · ⬇ {exp}",demoErrors:"⚠️ Nouveau : si une ligne collée est fausse (date invalide, date au lieu d'un montant), elle apparaît ici avec le numéro de ligne et la raison — les bonnes lignes restent en aperçu, rien de faux n'est enregistré en silence.",demoBackup:"💾 Nouveau : quand une sauvegarde est due, un grand bouton apparaît sur l'accueil. Le fichier contient une somme de contrôle et un résumé lisible.",demoSimple:"🏠 Nouveau : l'accueil montre d'abord l'argent d'aujourd'hui, un grand bouton parler/entrée, et au maximum 3 avertissements — le reste via « tout afficher »."},
+de:{errTitle:"⚠️ Zeilen nicht verstanden – dafür wurde nichts gespeichert",errLine:"Zeile {n}",errClose:"✖ Liste schließen",errBadDate:"Ungültiges Datum (z. B. 32.13.2026) – bitte Datum korrigieren, es wird nicht durch heute ersetzt.",errDateAmount:"Das sieht aus wie ein Datum, nicht wie ein Betrag – nicht als Riesenbetrag gespeichert.",errBadAmount:"Betrag fehlt oder ist nicht lesbar.",errFormat:"Format unvollständig – Felder mit | fehlen.",errUnknown:"Unbekannte Zeile – sie muss mit ELONO1| oder ELONO2| beginnen.",errNoAmount:"Datum gefunden, aber kein Betrag – nichts zu speichern.",errType:"Unbekannter Typ – bitte einnahme/ausgabe (oder recette/dépense, income/expense).",highConfirm:"⚠️ Sehr hoher Betrag: {list}. Wirklich speichern?",backupBig:"💾 Jetzt sichern",shareFamily:"📤 Datei an Familie schicken",backupDoneAt:"✅ Sicherung gemacht am {date} um {time}",lastBackupAt:"✅ Letzte Sicherung: {date} um {time}",todayMoney:"💰 Geld von heute",todayLine:"⬆ {inc} · ⬇ {exp} · übrig {p}",speakBig:"🎤 Sprechen / diktieren",entryBig:"➕ Eintrag hinzufügen",showAll:"Alle anzeigen ({n})",showLess:"Weniger anzeigen",offlineOk:"📴 Geht ohne Internet – alles bleibt auf diesem Gerät.",online:"🌐 Online",offline:"📴 Offline – du kannst weiter eintragen.",secAdd:"1️⃣ Eintrag hinzufügen",secImport:"2️⃣ Einfügen / Übernehmen & Hilfe",pasteTitle:"📋 Von Mika (Muse) einfügen / übernehmen",elono1Help:"Altes Format ELONO1 (ohne Datum, Datum = heute): ELONO1|Typ|Betrag|Währung|Geschäft|Kategorie|Zahlung|Notiz – z. B. ELONO1|ausgabe|20000|FCFA|Viehhof|Futter|Bar|Futter gekauft. Neu ist ELONO2 mit Datum + eindeutiger ID, das ist besser.",masterExplain:"👑 Master (Chef-Zugang): alles sehen und ändern",checksumOk:"✅ Prüfsumme stimmt – die Datei ist unversehrt.",checksumBad:"⚠️ Prüfsumme FALSCH – die Datei wurde vielleicht verändert oder ist beschädigt. Nur einspielen, wenn du sicher bist.",checksumNone:"ℹ️ Alte Sicherung ohne Prüfsumme.",summaryLine:"📋 {real} echte Einträge · {from} – {to} · ⬆ {inc} · ⬇ {exp}",demoErrors:"⚠️ Neu: Ist eine eingefügte Zeile falsch (ungültiges Datum, Datum statt Betrag), steht sie hier mit Zeilennummer und Grund – gute Zeilen bleiben in der Vorschau, nichts Falsches wird still gespeichert.",demoBackup:"💾 Neu: Wenn eine Sicherung fällig ist, steht ein großer Knopf auf Start. Die Datei enthält Prüfsumme und lesbare Zusammenfassung.",demoSimple:"🏠 Neu: Start zeigt zuerst das Geld von heute, einen großen Sprechen-/Eintrag-Knopf und höchstens 3 Hinweise – der Rest über „Alle anzeigen“."},
+en:{errTitle:"⚠️ Lines not understood — nothing was saved for them",errLine:"Line {n}",errClose:"✖ Close list",errBadDate:"Invalid date (e.g. 32.13.2026) — please fix the date, it is not replaced by today.",errDateAmount:"This looks like a date, not an amount — not saved as a huge amount.",errBadAmount:"Amount missing or unreadable.",errFormat:"Incomplete format — fields separated by | are missing.",errUnknown:"Unknown line — it must start with ELONO1| or ELONO2|.",errNoAmount:"Date found, but no amount — nothing to save.",errType:"Unknown type — use income/expense (or einnahme/ausgabe, recette/dépense).",highConfirm:"⚠️ Very high amount: {list}. Really save?",backupBig:"💾 Back up now",shareFamily:"📤 Send file to family",backupDoneAt:"✅ Backup made on {date} at {time}",lastBackupAt:"✅ Last backup: {date} at {time}",todayMoney:"💰 Today's money",todayLine:"⬆ {inc} · ⬇ {exp} · left {p}",speakBig:"🎤 Speak / dictate",entryBig:"➕ Add an entry",showAll:"Show all ({n})",showLess:"Show less",offlineOk:"📴 Works without internet — everything stays on this device.",online:"🌐 Online",offline:"📴 Offline — you can keep entering.",secAdd:"1️⃣ Add an entry",secImport:"2️⃣ Paste / take over & help",pasteTitle:"📋 Paste from Mika (Muse) — take over",elono1Help:"Old ELONO1 format (no date, date = today): ELONO1|type|amount|currency|business|category|payment|note — e.g. ELONO1|expense|20000|FCFA|Livestock|Feed|Cash|Feed bought. New ELONO2 with date + unique ID is better.",masterExplain:"👑 Master (boss access): see and change everything",checksumOk:"✅ Checksum correct — the file is intact.",checksumBad:"⚠️ Checksum WRONG — the file may have been changed or damaged. Import only if you are sure.",checksumNone:"ℹ️ Old backup without a checksum.",summaryLine:"📋 {real} real entries · {from} – {to} · ⬆ {inc} · ⬇ {exp}",demoErrors:"⚠️ New: if a pasted line is wrong (invalid date, date instead of an amount), it shows here with line number and reason — good lines stay in the preview, nothing wrong is saved silently.",demoBackup:"💾 New: when a backup is due, a big button shows on Home. The file contains a checksum and a readable summary.",demoSimple:"🏠 New: Home first shows today's money, a big speak/entry button, and at most 3 hints — the rest via “show all”."}};
+function qt(k,vars){let s=(V29T[lang||"fr"]||V29T.fr)[k]||k;Object.entries(vars||{}).forEach(([a,b])=>s=s.split("{"+a+"}").join(b));return s}
+let pendingImportErrors=[],waImportErrors=[],showAllAtt=false;
+function isDateLikeAmount(s){const v=String(s||"").trim();
+ return /^\d{1,2}[.\/]\d{1,2}[.\/]\d{2,4}$/.test(v)||/^\d{4}-\d{1,2}-\d{1,2}$/.test(v)}
+function findInvalidDate(text){const s=String(text||"");let m;
+ m=s.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
+ if(m&&!validISO(+m[1],+m[2],+m[3]))return m[0];
+ m=s.match(/\b(\d{1,2})[.\/](\d{1,2})[.\/](20\d{2})\b/);
+ if(m&&!validISO(+m[3],+m[2],+m[1]))return m[0];
+ return ""}
+function isHighAmount(fcfaAmount,origAmount,cur){
+ return fcfaAmount>2000000||(cur==="eur"&&(origAmount||0)>5000)}
+function highNeedsConfirm(cards){return (cards||[]).filter(x=>x.selected!==false&&x.amount>0&&isHighAmount(x.amount,x.origAmount,x.origCur))}
+function confirmHighAmounts(cards){const hi=highNeedsConfirm(cards);if(!hi.length)return true;
+ return confirm(qt("highConfirm",{list:hi.map(x=>fcfa(x.amount)).join(", ")}))}
+function importErrorsHTML(errors,clearFn){
+ if(!errors||!errors.length)return "";
+ return '<div class="card" id="importErrorsCard" style="border:2px solid var(--warn,#b45309)"><h2>'+qt("errTitle")+'</h2>'
+ +errors.map(e=>'<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>'+qt("errLine",{n:e.line})+':</b> '
+  +esc(qt(e.reason))+'<div class="mut" style="word-break:break-word">'+esc(e.text)+'</div></div>').join("")
+ +'<button class="sbtn" style="margin-top:10px" onclick="'+clearFn+'">'+qt("errClose")+'</button></div>'}
+function closeImportErrors(){pendingImportErrors=[];render()}
+function closeWaErrors(){waImportErrors=[];renderWaPreview()}
+
+/* --- Parser ELONO1/ELONO2 mit Fehlerliste --- */
+function parseElonoBlock(text){
+ const rows=[];pendingImportErrors=[];
+ String(text||"").split("\n").forEach((line,idx)=>{
+  const raw=line.trim();if(!raw)return;
+  const f=raw.split("|").map(x=>x.trim()),tag=norm(f[0]||"");
+  const err=r=>pendingImportErrors.push({line:idx+1,reason:r,text:raw});
+  let date=dstr(0),typeW,amountRaw,curRaw,bizRaw,catRaw,payRaw,note,externalId="";
+  if(tag==="elono2"){
+   if(f.length<6){err("errFormat");return}
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(f[1])||!validISO(+f[1].slice(0,4),+f[1].slice(5,7),+f[1].slice(8,10))){err("errBadDate");return}
+   date=f[1];typeW=f[2];amountRaw=f[3];curRaw=f[4];bizRaw=f[5];catRaw=f[6]||"";payRaw=f[7]||"";note=f[8]||"";externalId=f[9]||"";
+  }else if(tag==="elono1"){
+   if(f.length<3){err("errFormat");return}
+   typeW=f[1];amountRaw=f[2];curRaw=f[3];bizRaw=f[4];catRaw=f[5]||"";payRaw=f[6]||"";note=f[7]||"";
+  }else{err("errUnknown");return}
+  if(isDateLikeAmount(amountRaw)){err("errDateAmount");return}
+  const tw=norm(typeW);
+  const isInc=["einnahme","recette","income","inc","+"].some(w=>tw===w||tw.indexOf(w)>=0);
+  const isExp=["ausgabe","depense","expense","exp","-"].some(w=>tw===w||tw.indexOf(w)>=0);
+  if(!isInc&&!isExp){err("errType");return}
+  const type=isInc?"inc":"exp";
+  const amtStr=String(amountRaw||"").replace(/[\s']/g,"");
+  if(!/^\d+(?:[.,]\d+)?$/.test(amtStr.replace(/\.(?=\d{3}\b)/g,""))&&!/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(amtStr)){err("errBadAmount");return}
+  let amount=parseFloat(amtStr.replace(/\.(?=\d{3}(?:[.,]|$))/g,"").replace(",","."));
+  if(!isFinite(amount)||amount<=0){err("errBadAmount");return}
+  amount=Math.round(amount);
+  const cur=norm(curRaw||"").indexOf("eur")>=0?"eur":"fcfa";
+  const origAmount=amount;
+  if(cur==="eur")amount=Math.round(amount*655.957);
+  const bRaw=norm(bizRaw||"");let biz=keyFrom(BIZ_ALIASES,bizRaw)||"";
+  if(!biz){if(/sanit|toilette|waschen|lavage/.test(bRaw))biz="sanit";
+   else if(/vieh|elevage|livestock/.test(bRaw))biz="vieh";
+   else if(/2/.test(bRaw))biz="land2";else biz="land1"}
+  const cRaw=norm(catRaw||"");let cat=null,subcat="";
+  const sk=keyFrom(TERM_ALIASES,catRaw);
+  if(sk&&SUBCAT_BY_KEY[sk]){subcat=sk;cat=SUBCAT_BY_KEY[sk].cat}
+  if(!cat)for(const[c,ws]of CAT_SYN){if(cRaw===c||ws.some(w=>cRaw.indexOf(w)>=0)){cat=c;break}}
+  if(!cat)cat=type==="inc"?"sale":"other";
+  const pRaw=norm(payRaw||"");
+  const pay=keyFrom(PAY_ALIASES,payRaw)||(/mtn|momo/.test(pRaw)?"mtn":/orange/.test(pRaw)?"orange":/bank|banque/.test(pRaw)?"bank":"cash");
+  rows.push({type,amount,biz,cat,subcat,pay,note:note||"",date:date,mine:true,selected:true,
+   externalId:externalId||undefined,origAmount:origAmount,origCur:cur,
+   highAmount:isHighAmount(amount,origAmount,cur)});
+ });
+ return rows;
+}
+/* --- Diktat: ungueltiges Datum / nur Datum = Fehler, nie Riesenbetrag --- */
+const parseSegment29Base=parseSegment;
+parseSegment=function(seg,defBiz){
+ const raw=String(seg||"").trim();if(!raw)return null;
+ if(findInvalidDate(raw)){pendingImportErrors.push({line:1,reason:"errBadDate",text:raw});return null}
+ const row=parseSegment29Base(seg,defBiz);
+ if(!row||row.amount<=0){
+  if(extractDate(raw).hadDate)pendingImportErrors.push({line:1,reason:"errNoAmount",text:raw});
+  return null}
+ row.highAmount=isHighAmount(row.amount,row.amount/655.957,row.amount>2000000?"fcfa":"fcfa");
+ return row;
+};
+const parseDictation29Base=parseDictation;
+parseDictation=function(){pendingImportErrors=[];parseDictation29Base();
+ if(pendingImportErrors.length)render()};
+const bridgeImport29Base=bridgeImport;
+bridgeImport=function(){const ta=document.getElementById("bridgeText");
+ pendingCards=parseElonoBlock(ta?ta.value:"");pendingHeft="";render();
+ if(!pendingCards.length&&!pendingImportErrors.length)toast(lt("importError"))};
+/* Vorschau: Fehlerliste bleibt stehen, Summe nur Ausgewaehlte (live) */
+const confirmHTML29Base=confirmHTML;
+confirmHTML=function(){
+ const err=importErrorsHTML(pendingImportErrors,"closeImportErrors()");
+ if(!pendingCards.length)return err;
+ return err+confirmHTML29Base()};
+const saveCards29Base=saveCards;
+saveCards=function(){if(!confirmHighAmounts(pendingCards))return;
+ pendingImportErrors=[];saveCards29Base()};
+/* --- WhatsApp-Import mit Fehlerliste + Live-Summe --- */
+function renderWaPreview(){
+ const box=document.getElementById("impBox");if(!box)return;
+ const rows=form.importRows||[];
+ box.innerHTML=importErrorsHTML(waImportErrors,"closeWaErrors()")
+ +(rows.length?rows.map((x,i)=>'<label style="display:block;padding:6px 0"><input type="checkbox" style="width:auto;transform:scale(1.4);margin-right:8px" '
+   +(x.selected!==false?"checked":"")+' onchange="form.importRows['+i+'].selected=this.checked;renderWaPreview()">'
+   +esc(fmtDate(x.date))+" · "+(x.type==="inc"?"+":"−")+" "+fcfa(x.amount)+" · "+esc(x.note)
+   +(x.highAmount?' <b class="neg">'+zt("highWarn")+"</b>":"")
+   +(isDuplicateCard(x,rows.slice(0,i))?' <b class="neg">'+zt("dupWarn")+"</b>":"")+"</label>").join("")
+  +importSummaryHTML(rows)
+  +'<button class="btn" style="margin-top:10px" onclick="confirmImport()">'+t("confirmImport")+"</button>"
+  :(waImportErrors.length?"":"—"));
+}
+function previewImport(){
+ const biz=document.getElementById("fBiz").value;form.importRows=[];waImportErrors=[];
+ document.getElementById("impText").value.split("\n").forEach((line,idx)=>{
+  const raw=line.trim();if(!raw)return;
+  const err=r=>waImportErrors.push({line:idx+1,reason:r,text:raw});
+  const m=raw.match(/^([+-])\s*([\d][\d\s.,\/]*?)\s+(.*)$/)||raw.match(/^([+-])\s*([\d][\d\s.,\/]*)$/);
+  if(!m){err("errFormat");return}
+  const amtToken=m[2].trim();
+  if(isDateLikeAmount(amtToken)){err("errDateAmount");return}
+  const amount=Math.round(parseFloat(amtToken.replace(/\s/g,"").replace(/\.(?=\d{3}\b)/g,"").replace(",","."))||0);
+  if(amount<=0){err("errBadAmount");return}
+  const note=(m[3]||"").trim();
+  if(findInvalidDate(note)){err("errBadDate");return}
+  const ex=extractDate(note);
+  form.importRows.push({type:m[1]==="+"?"inc":"exp",amount:amount,note:note,biz:biz,
+   cat:m[1]==="+"?"sale":"other",pay:"cash",date:ex.date,mine:true,selected:true,
+   highAmount:isHighAmount(amount,amount,"fcfa")})});
+ renderWaPreview();
+}
+function confirmImport(){
+ if(!confirmHighAmounts(form.importRows||[]))return;
+ let added=0,skip=0;
+ (form.importRows||[]).forEach(r=>{
+  if(r.selected===false||isDuplicateCard(r,null)){skip++;return}
+  const row=Object.assign({id:"e"+Date.now()+added},r);
+  delete row.selected;delete row.highAmount;delete row.origAmount;delete row.origCur;
+  S.entries.unshift(row);added++});
+ save();form.importRows=[];waImportErrors=[];pendingHeft="";
+ toast("✅ "+added+" "+t("imported")+" · "+skip+" "+t("skipped"));render();
+}
+/* --- Sicherung: Pruefsumme + lesbare Zusammenfassung --- */
+function simpleHash(str){let h1=5381,h2=52711;const s=String(str||"");
+ for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=((h1<<5)+h1+c)>>>0;h2=((h2<<5)+h2^c)>>>0}
+ return "h"+h1.toString(36)+"-"+h2.toString(36)+"-"+s.length}
+function backupSummary(data){
+ const real=(data.entries||[]).filter(x=>!isDemoEntry(x));
+ const dates=real.map(x=>x.date).filter(Boolean).sort();
+ const ok=real.filter(isApproved);
+ return{realEntries:real.length,totalEntries:(data.entries||[]).length,
+  from:dates.length?dates[0]:"",to:dates.length?dates[dates.length-1]:"",
+  inc:ok.filter(x=>x.type==="inc").reduce((n,x)=>n+x.amount,0),
+  exp:ok.filter(x=>x.type==="exp").reduce((n,x)=>n+x.amount,0)}}
+function backupChecksum(data){return simpleHash(JSON.stringify(data))}
+backupPayload=function(){
+ const data=JSON.parse(JSON.stringify(S));
+ return{app:"Elono Business",version:APP_VERSION,exportedAt:new Date().toISOString(),
+  summary:backupSummary(data),checksum:backupChecksum(data),data:data}};
+function backupSummaryLine(data){
+ const s=backupSummary(data);
+ return qt("summaryLine",{real:s.realEntries,from:s.from?fmtDate(s.from):"—",
+  to:s.to?fmtDate(s.to):"—",inc:fcfa(s.inc),exp:fcfa(s.exp)})}
+const renderBackupPreview29Base=renderBackupPreview;
+renderBackupPreview=function(){
+ renderBackupPreview29Base();
+ if(!pendingBackup)return;
+ const card=document.querySelector("#backupModal .modalCard");if(!card)return;
+ const obj=pendingBackup.obj||{};
+ const state=!obj.checksum?qt("checksumNone")
+  :(obj.checksum===backupChecksum(pendingBackup.data)?qt("checksumOk"):qt("checksumBad"));
+ const p=document.createElement("p");
+ p.innerHTML="<b>"+esc(state)+"</b><br>"+esc(backupSummaryLine(pendingBackup.data));
+ const warn=card.querySelector(".warnbox");
+ if(warn)card.insertBefore(p,warn);else card.appendChild(p);
+};
+function backupTimeLabel(iso){if(!iso)return "";
+ const d=new Date(iso);if(isNaN(d))return "";
+ const hh=String(d.getHours()).padStart(2,"0"),mm=String(d.getMinutes()).padStart(2,"0");
+ return fmtDate(iso.slice(0,10))+"|"+hh+":"+mm}
+const downloadBackup29Base=downloadBackup;
+downloadBackup=function(){downloadBackup29Base();
+ const lb=lastBackupISO(),parts=backupTimeLabel(lb).split("|");
+ if(parts.length===2)toast(qt("backupDoneAt",{date:parts[0],time:parts[1]}))};
+const shareBackup29Base=shareBackup;
+shareBackup=function(){shareBackup29Base();
+ setTimeout(()=>{const parts=backupTimeLabel(lastBackupISO()).split("|");
+  if(parts.length===2)toast(qt("backupDoneAt",{date:parts[0],time:parts[1]}))},400)};
+/* --- Startseite einfacher: heute, grosser Knopf, max 3 Hinweise --- */
+attentionCardHTML=function(){
+ const items=attentionItems();if(!items.length)return "";
+ const shown=showAllAtt?items:items.slice(0,3);
+ return '<div class="card attcard" id="attentionCard"><h2>'+at("attention")
+  +' <span class="attbadge">'+items.length+"</span></h2>"
+  +shown.map(x=>'<div class="row clickable" onclick="go(\''+x.go+'\')"><span>'+x.icon+" "+esc(x.text)+'</span><b>›</b></div>').join("")
+  +(items.length>3?'<button class="sbtn" style="margin-top:10px" onclick="showAllAtt=!showAllAtt;render()">'
+    +(showAllAtt?qt("showLess"):qt("showAll",{n:items.length}))+"</button>":"")
+  +"</div>"};
+function todayCardHTML(){
+ const list=(S.entries||[]).filter(x=>x.date===dstr(0)&&isApproved(x)&&(demoMode()!=="real"||!isDemoEntry(x)));
+ const a=sums(list),lb=lastBackupISO(),parts=backupTimeLabel(lb).split("|");
+ const on=navigator.onLine!==false;
+ return '<div class="card" id="todayCard"><h2>'+qt("todayMoney")+" · "+fmtDate(dstr(0))+"</h2>"
+  +money(a.p)+'<div class="mut">'+qt("todayLine",{inc:fcfa(a.i),exp:fcfa(a.e),p:fcfa(a.p)})+"</div>"
+  +'<div class="seg" style="margin-top:12px"><button class="on" onclick="go(\'add\');setTimeout(startDictation,300)">'+qt("speakBig")
+  +'</button><button onclick="go(\'add\')">'+qt("entryBig")+"</button></div>"
+  +'<p class="mut" id="offlineStatus">'+(on?qt("online"):qt("offline"))+" · "+qt("offlineOk")+"</p>"
+  +(parts.length===2?'<p class="mut">'+qt("lastBackupAt",{date:parts[0],time:parts[1]})+"</p>":"")
+  +"</div>"}
+function homeBackupHTML(){
+ if(role!=="master"||!backupDue())return "";
+ return '<div class="card" id="homeBackupCard"><h2>'+qt("backupBig")+"</h2>"
+  +'<p class="mut">'+yt("backupChanged",{n:changedRealEntries()})+"</p>"
+  +'<button class="btn" style="font-size:22px;padding:18px" onclick="downloadBackup()">'+qt("backupBig")+"</button>"
+  +'<button class="btn sec" style="margin-top:10px" onclick="shareBackup()">'+qt("shareFamily")+"</button></div>"}
+const vHome29Base=vHome;
+vHome=function(){return todayCardHTML()+homeBackupHTML()+vHome29Base()};
+/* --- Eintrag-Tab: Abschnitte, ELONO1-Hilfe, Begriffe --- */
+const bridgeCard29Base=bridgeCard;
+bridgeCard=function(){
+ let html=bridgeCard29Base().replace(vt("bridge"),qt("pasteTitle"));
+ html=html.replace('<div class="card" id="heftMikaCard">',
+  '<div class="card" id="elono1HelpCard"><div class="mut" style="word-break:break-word">'+esc(qt("elono1Help"))+"</div></div>"
+  +'<div class="card" id="heftMikaCard">');
+ return html};
+const vAdd29Base=vAdd;
+vAdd=function(){
+ let html=vAdd29Base();
+ html='<h2 style="margin:6px 2px">'+qt("secAdd")+"</h2>"+html;
+ html=html.replace('<div class="card" id="bridgeCard">',
+  '<h2 style="margin:18px 2px 6px">'+qt("secImport")+'</h2><div class="card" id="bridgeCard">');
+ return html};
+/* Datum in Listen lokales Format statt ISO */
+const entryRow29Base=entryRow;
+entryRow=function(x){let h=entryRow29Base(x);
+ if(x&&x.date)h=h.split(" · "+x.date).join(" · "+fmtDate(x.date));
+ return h};
+/* Master = Chef-Zugang erklaert (Kopfzeile bleibt kurz) */
+const render29Base=render;
+render=function(){render29Base();
+ const rb=document.getElementById("roleBtn");
+ if(rb)rb.title=role==="master"?qt("masterExplain"):rb.textContent};
+/* Offline: kein Zwangs-Reload, Status sichtbar */
+const checkForUpdate29Base=checkForUpdate;
+checkForUpdate=function(force){if(navigator.onLine===false)return;checkForUpdate29Base(force)};
+window.addEventListener("offline",()=>{toast(qt("offline"));render()});
+window.addEventListener("online",()=>{toast(qt("online"));render();checkForUpdate(false)});
+/* --- P2: stabile IDs + Zeitstempel/Geraet, Verlauf nur anhaengen --- */
+function deviceId29(){let id="";try{id=localStorage.getItem("elono_device_id")||""}catch(e){}
+ if(!id){id="dev-"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+  try{localStorage.setItem("elono_device_id",id)}catch(e){}}
+ return id}
+function migrateEntryMeta29(){
+ let changed=false;
+ (S.entries||[]).forEach((x,i)=>{
+  if(!x.id){x.id="e-alt-"+(x.date||"ohne")+"-"+i;changed=true}
+  if(!x.createdAt){x.createdAt=(x.date||dstr(0))+"T00:00:00.000Z";changed=true}
+  if(!x.updatedAt){const h=x.history||[];
+   x.updatedAt=h.length&&h[h.length-1].at?h[h.length-1].at:x.createdAt;changed=true}
+  if(!x.deviceId){x.deviceId="alt-bestand";changed=true}
+ });
+ if(changed)save();
+}
+const save29Base=save;
+save=function(){
+ const now=new Date().toISOString();
+ (S.entries||[]).forEach(x=>{
+  if(x&&!x.createdAt){x.createdAt=now;x.updatedAt=now;x.deviceId=deviceId29()}
+ });
+ save29Base()};
+/* --- Demo + Was ist neu 2.9.0 --- */
+const demoSteps29Base=demoSteps;
+demoSteps=function(){
+ const steps=demoSteps29Base();
+ steps.splice(steps.length-1,0,
+  {sel:"#todayCard",prepare:()=>go("home"),text:qt("demoSimple"),delay:12000},
+  {sel:"#bridgeCard",prepare:()=>go("add"),text:qt("demoErrors"),delay:12000},
+  {sel:"#homeBackupCard",prepare:()=>go("home"),text:qt("demoBackup"),delay:12000});
+ return steps;
+};
+const showWhatsNew29Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew29Base(groups);
+ wnDemoStart=groups.some(g=>g.v==="2.9.0")?Math.max(0,demoSteps().length-4):wnDemoStart};
+WHATS_NEW.unshift({v:"2.9.0",items:[
+ {icon:"⚠️",audience:"all",fr:"Coller en sécurité : les lignes fausses (date invalide, date au lieu d'un montant) sont listées avec numéro et raison, les bonnes lignes restent en aperçu. Le total ne compte que les lignes cochées, en direct.",
+  de:"Sicher einfügen: Falsche Zeilen (ungültiges Datum, Datum statt Betrag) stehen mit Zeilennummer und Grund in einer Liste, gute Zeilen bleiben in der Vorschau. Die Kontrollsumme zählt nur angehakte Zeilen, live.",
+  en:"Safe pasting: wrong lines (invalid date, date instead of an amount) are listed with line number and reason, good lines stay in the preview. The check total counts only ticked lines, live."},
+ {icon:"💾",audience:"master",fr:"Grand bouton « Sauvegarder maintenant » sur l'accueil quand c'est dû, envoi à la famille, fichier avec somme de contrôle et résumé lisible.",
+  de:"Großer „Jetzt sichern“-Knopf auf Start, wenn fällig, Datei an Familie schicken, Prüfsumme und lesbare Zusammenfassung in der Datei.",
+  en:"Big “Back up now” button on Home when due, send the file to family, checksum and readable summary in the file."},
+ {icon:"🏠",audience:"all",fr:"Accueil plus simple : l'argent d'aujourd'hui d'abord, grand bouton parler/entrée, max. 3 avertissements, statut hors ligne visible — ça marche sans internet.",
+  de:"Start einfacher: Geld von heute zuerst, großer Sprechen-/Eintrag-Knopf, max. 3 Hinweise, Offline-Status sichtbar – geht ohne Internet.",
+  en:"Simpler Home: today's money first, big speak/entry button, max. 3 hints, offline status visible — works without internet."}]});
+migrateEntryMeta29();
+
+
+
+/* --- 2.9.0 Ergaenzung Paul: Heft-Muster, Schnell-Kacheln, 2 Tipps --- */
+const V29BT={
+fr:{quick:"⚡ Entrées fréquentes — toucher, vérifier, enregistrer",qToilet:"🚽 Recette toilettes",qWash:"🚿 Recette lavage",qFeed:"🌾 Acheter aliments",qTransport:"🛵 Transport",notebook:"📒 Comme dans le cahier papier",nbDate:"Date",nbWhat:"Quoi",nbAmount:"Montant",nbTotal:"Total de ces lignes",alreadySaved:"✅ Déjà enregistré — pas en double.",savedUndo:"✅ Enregistré. Erreur ? Touchez Annuler.",demoQuick:"⚡ Nouveau : les entrées fréquentes sont de grandes tuiles avec symbole + mot — toucher la tuile, vérifier le montant, enregistrer. Deux touches depuis l'accueil, marche sans internet, et Annuler reste possible juste après."},
+de:{quick:"⚡ Häufige Einträge – antippen, prüfen, speichern",qToilet:"🚽 Toiletten-Einnahme",qWash:"🚿 Waschen-Einnahme",qFeed:"🌾 Futter kaufen",qTransport:"🛵 Transport",notebook:"📒 Wie im Papier-Heft",nbDate:"Datum",nbWhat:"Was",nbAmount:"Betrag",nbTotal:"Summe dieser Zeilen",alreadySaved:"✅ Schon gespeichert – nicht doppelt.",savedUndo:"✅ Gespeichert. Fehler? Rückgängig antippen.",demoQuick:"⚡ Neu: Häufige Einträge sind große Kacheln mit Symbol + Wort – Kachel antippen, Betrag prüfen, speichern. Zwei Tipps ab Start, geht ohne Internet, Rückgängig direkt danach möglich."},
+en:{quick:"⚡ Frequent entries — tap, check, save",qToilet:"🚽 Toilet income",qWash:"🚿 Washing income",qFeed:"🌾 Buy feed",qTransport:"🛵 Transport",notebook:"📒 Like the paper notebook",nbDate:"Date",nbWhat:"What",nbAmount:"Amount",nbTotal:"Total of these lines",alreadySaved:"✅ Already saved — not twice.",savedUndo:"✅ Saved. Mistake? Tap Undo.",demoQuick:"⚡ New: frequent entries are big tiles with symbol + word — tap tile, check amount, save. Two taps from Home, works offline, Undo right after."}};
+function qb(k){return (V29BT[lang||"fr"]||V29BT.fr)[k]||k}
+function quickTilesHTML(){
+ const tp=(S.sanitToday&&S.sanitToday.toiletPrice)||100,wp=(S.sanitToday&&S.sanitToday.washPrice)||100;
+ const tile=(kind,label,amt)=>'<button class="btn sec" style="font-size:20px;padding:20px 10px;text-align:left" onclick="quickEntry(\''+kind+'\')">'+label
+  +(amt?'<div class="mut">'+fcfa(amt)+"</div>":"")+"</button>";
+ return '<div class="card" id="quickCard"><h2>'+qb("quick")+'</h2><div class="grid2">'
+  +tile("toilet",qb("qToilet"),tp)+tile("wash",qb("qWash"),wp)
+  +tile("feed",qb("qFeed"),0)+tile("transport",qb("qTransport"),0)
+  +"</div></div>"}
+function quickEntry(kind){
+ const tp=(S.sanitToday&&S.sanitToday.toiletPrice)||100,wp=(S.sanitToday&&S.sanitToday.washPrice)||100;
+ const cfg={toilet:{type:"inc",biz:"sanit",cat:"service",amount:tp},
+  wash:{type:"inc",biz:"sanit",cat:"service",amount:wp},
+  feed:{type:"exp",biz:"vieh",cat:"feed",amount:""},
+  transport:{type:"exp",biz:"land1",cat:"transport",amount:""}}[kind];
+ if(!cfg)return;
+ form.type=cfg.type;form.cur="fcfa";go("add");
+ setTimeout(()=>{
+  setType(cfg.type);setCur("fcfa");
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v};
+  set("fBiz",cfg.biz);set("fCat",cfg.cat);set("fAmount",cfg.amount);
+  set("fNote",qb(kind==="toilet"?"qToilet":kind==="wash"?"qWash":kind==="feed"?"qFeed":"qTransport").replace(/^\S+\s/,""));
+  if(typeof updConv==="function")updConv();
+  const a=document.getElementById("fAmount");if(a){a.focus();a.select&&a.select()}
+ },60);
+}
+function notebookHTML(){
+ const list=(S.entries||[]).filter(x=>isApproved(x)&&(demoMode()!=="real"||!isDemoEntry(x)))
+  .slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,14);
+ if(!list.length)return "";
+ const tot=list.reduce((n,x)=>n+(x.type==="inc"?x.amount:-x.amount),0);
+ return '<div class="card" id="notebookCard"><h2>'+qb("notebook")+"</h2>"
+  +'<div class="row mut"><span>'+qb("nbDate")+" · "+qb("nbWhat")+'</span><b>'+qb("nbAmount")+"</b></div>"
+  +list.map(x=>'<div class="row"><span>'+fmtDate(x.date)+" · "+esc(x.note||bn(x.biz))
+    +'<div class="mut">'+esc(bn(x.biz))+"</div></span><b class=\""+(x.type==="inc"?"pos":"neg")+"\">"
+    +(x.type==="inc"?"+":"−")+" "+fcfa(x.amount)+"</b></div>").join("")
+  +'<div class="row"><b>'+qb("nbTotal")+'</b><b>'+fcfa(tot)+"</b></div></div>"}
+const vHome29bBase=vHome;
+vHome=function(){return vHome29bBase().replace('<div class="card" id="periodCard">',
+ quickTilesHTML()+'<div class="card" id="periodCard">')};
+const vAdd29bBase=vAdd;
+vAdd=function(){return vAdd29bBase()+notebookHTML()};
+/* Doppel-Speichern verhindern + Bestaetigung mit Rueckgaengig */
+let lastSaveSig="",lastSaveAt=0;
+const saveEntry29Base=saveEntry;
+saveEntry=function(){
+ const amt=document.getElementById("fAmount"),biz=document.getElementById("fBiz"),
+  note=document.getElementById("fNote");
+ const sig=[form.type,amt?amt.value:"",biz?biz.value:"",note?note.value:""].join("|");
+ const now=Date.now();
+ if(sig===lastSaveSig&&now-lastSaveAt<2500){toast(qb("alreadySaved"));return}
+ const before=(S.entries||[]).length;
+ armUndo();saveEntry29Base();
+ if((S.entries||[]).length>before){
+  lastSaveSig=sig;lastSaveAt=now;
+  const x=S.entries[0];if(x&&!x.clientId)x.clientId=x.id;save();
+  toastUndo(qb("savedUndo"));
+ }
+};
+const demoSteps29bBase=demoSteps;
+demoSteps=function(){const steps=demoSteps29bBase();
+ steps.splice(steps.length-1,0,
+  {sel:"#quickCard",prepare:()=>go("home"),text:qb("demoQuick"),delay:12000});
+ return steps};
+
 migrateSeed();
 ensureV2();
-if(location.hash.indexOf("#import=")===0){try{pendingCards=parseElonoBlock(decodeURIComponent(location.hash.slice(8)));if(pendingCards.length)view="add"}catch(e){}}
+if(location.hash.indexOf("#import=")===0){try{pendingCards=parseElonoBlock(decodeURIComponent(location.hash.slice(8)));if(pendingCards.length||pendingImportErrors.length)view="add"}catch(e){}}
 if(!lang)showLang(); else document.documentElement.lang=lang;
 if(role==="worker")view="add";
 render();
