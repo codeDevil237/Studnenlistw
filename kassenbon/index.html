@@ -30,6 +30,10 @@ label{display:block;font-weight:650;margin:12px 0 5px}
 input[type=text],input[type=email],input[type=password],input[type=date],input[type=search],input[type=number],select{width:100%;min-height:50px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--input)}
 .consent{display:flex;gap:12px;align-items:flex-start;background:var(--warnbg);border:2px solid var(--warn);border-radius:16px;padding:14px;margin:16px 0}
 .consent input{width:26px;height:26px;flex:0 0 auto;margin-top:2px}.consent b{color:var(--warn)}
+.levels{display:grid;gap:10px;margin:12px 0}.level{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:16px;padding:14px;background:var(--card);cursor:pointer;min-height:64px}
+.level input{width:26px;height:26px;flex:0 0 auto;margin-top:2px}.level.selected{border-color:var(--accent);background:var(--soft)}
+.level b{display:block;font-size:17px}.level .sees{color:var(--accent2);font-weight:700}.level .notsees{color:var(--danger);font-weight:700}
+[data-theme="dark"] .level .sees{color:var(--accent)}[data-theme="dark"] .level .notsees{color:var(--danger)}
 .notice{background:var(--soft);border-radius:14px;padding:12px 14px;margin:12px 0}
 .alert{background:var(--dangerbg);border:1.5px solid var(--danger);border-radius:14px;padding:12px 14px;margin:12px 0}
 .okbox{background:var(--soft);border:1.5px solid var(--accent);border-radius:14px;padding:12px 14px;margin:12px 0}
@@ -69,7 +73,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 <body>
 <header><div class="hbar">
   <div class="logo" aria-hidden="true">🧾</div>
-  <div class="htitle"><b>Kassenbon-App</b><span>Prototyp · Demo-Daten · v0.1.0</span></div>
+  <div class="htitle"><b>Kassenbon-App</b><span>Prototyp · Demo-Daten · v0.2.0</span></div>
   <span class="badge">DEMO</span>
   <button class="iconbtn" data-action="theme" aria-label="Hell oder Dunkel umschalten">◐</button>
 </div></header>
@@ -77,14 +81,20 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 <div id="layer"></div>
 <script data-core>
 "use strict";
-const APP_VERSION="0.1.0";
+const APP_VERSION="0.2.0";
 const CATEGORIES=["Grundnahrungsmittel","Obst & Gemüse","Protein","Milchprodukte","Getränke","Snacks & Süßes","Haushalt & Drogerie","Pfand & Rabatt","Sonstiges"];
+const ADMIN_LEVELS={
+ stats:{rank:1,label:"Nur Gesamtstatistiken",icon:"📊"},
+ partial:{rank:2,label:"Teilweise Details",icon:"🧩"},
+ full:{rank:3,label:"Volle Details",icon:"🔎"}};
 const CAT_ICON={"Grundnahrungsmittel":"🍞","Obst & Gemüse":"🥦","Protein":"🥚","Milchprodukte":"🥛","Getränke":"🥤","Snacks & Süßes":"🍫","Haushalt & Drogerie":"🧴","Pfand & Rabatt":"♻️","Sonstiges":"📦"};
 function item(name,qty,priceCents,category){return{name,qty,priceCents,category}}
 function seedData(){return{
+ schema:2,
  profiles:[
-  {id:"bobby",name:"Bobby",email:"bobby@demo.local",budgetCents:20000},
-  {id:"amina",name:"Amina",email:"amina@demo.local",budgetCents:25000}
+  {id:"bobby",name:"Bobby",email:"bobby@demo.local",budgetCents:20000,adminLevel:"full",pseudonym:"Profil B-101"},
+  {id:"amina",name:"Amina",email:"amina@demo.local",budgetCents:25000,adminLevel:"partial",pseudonym:"Profil A-104"},
+  {id:"clara",name:"Clara",email:"clara@demo.local",budgetCents:18000,adminLevel:"stats",pseudonym:"Profil C-207"}
  ],
  receipts:[
   {id:"b1",profileId:"bobby",store:"ALDI",date:"2026-12-05",totalCents:1120,recognized:8,corrected:1,items:[
@@ -112,7 +122,16 @@ function seedData(){return{
    item("Brot",1,129,"Grundnahrungsmittel"),item("Gurke",1,79,"Obst & Gemüse"),
    item("Eier 10 Stück",1,299,"Protein"),item("Quark",1,129,"Milchprodukte"),
    item("Mineralwasser",1,99,"Getränke"),item("Pfand",1,25,"Pfand & Rabatt"),
-   item("Rabatt",1,-30,"Pfand & Rabatt")]}
+   item("Rabatt",1,-30,"Pfand & Rabatt")]},
+  {id:"c1",profileId:"clara",store:"ALDI",date:"2026-12-08",totalCents:1645,recognized:7,corrected:1,items:[
+   item("Vollkornbrot",1,129,"Grundnahrungsmittel"),item("Tomaten",1,219,"Obst & Gemüse"),
+   item("Hähnchenbrust",1,549,"Protein"),item("Joghurt",1,119,"Milchprodukte"),
+   item("Mineralwasser",1,99,"Getränke"),item("Schokolade",1,129,"Snacks & Süßes"),
+   item("Spülmittel",1,401,"Haushalt & Drogerie")]},
+  {id:"c2",profileId:"clara",store:"dm",date:"2026-12-18",totalCents:925,recognized:5,corrected:0,items:[
+   item("Haferflocken 500 g",1,129,"Grundnahrungsmittel"),item("Äpfel 1 kg",1,199,"Obst & Gemüse"),
+   item("Quark",1,129,"Milchprodukte"),item("Tee",1,195,"Getränke"),
+   item("Zahnpasta",1,273,"Haushalt & Drogerie")]}
  ]}}
 function demoScanItems(){return[
  item("Vollmilch 1 l",1,95,"Milchprodukte"),item("Eier 10 Stück",1,249,"Protein"),
@@ -126,8 +145,50 @@ function profileReceipts(data,profileId){return data.receipts.filter(r=>r.profil
 function profileTotal(data,profileId){return profileReceipts(data,profileId).reduce((s,r)=>s+r.totalCents,0)}
 function adminTotal(data){return data.receipts.reduce((s,r)=>s+r.totalCents,0)}
 function categoryTotals(receipts){const out={};for(const r of receipts)for(const i of r.items)out[i.category]=(out[i.category]||0)+i.priceCents;return out}
-function visibleReceipts(data,role){return role==="admin"?data.receipts.slice():profileReceipts(data,role)}
-function canRegister(consent){return consent===true}
+function visibleReceipts(data,role){return role==="admin"?adminReceiptEntries(data).filter(e=>e.level==="full").map(e=>e.receipt):profileReceipts(data,role)}
+function isAdminLevel(level){return Object.prototype.hasOwnProperty.call(ADMIN_LEVELS,level)}
+function canRegister(level,consent){return isAdminLevel(level)&&consent===true}
+function levelRank(level){return isAdminLevel(level)?ADMIN_LEVELS[level].rank:0}
+function needsUpgradeConfirmation(oldLevel,newLevel){return levelRank(newLevel)>levelRank(oldLevel)}
+function applyAdminLevel(data,profileId,newLevel,confirmed){
+ const p=data.profiles.find(x=>x.id===profileId);
+ if(!p||!isAdminLevel(newLevel))return false;
+ if(needsUpgradeConfirmation(p.adminLevel,newLevel)&&confirmed!==true)return false;
+ p.adminLevel=newLevel;return true}
+function receiptCategoryTotals(r){const out={};for(const i of r.items)out[i.category]=(out[i.category]||0)+i.priceCents;return out}
+function adminProfileView(data,profileId){
+ const p=data.profiles.find(x=>x.id===profileId);if(!p)return null;
+ const level=isAdminLevel(p.adminLevel)?p.adminLevel:"stats";
+ if(level==="stats")return null;
+ const receipts=profileReceipts(data,p.id).slice().sort((a,b)=>b.date.localeCompare(a.date));
+ if(level==="partial")return{
+  id:p.id,level,pseudonym:p.pseudonym||"Profil ohne Namen",totalCents:profileTotal(data,p.id),
+  receipts:receipts.map(r=>({id:r.id,store:r.store,date:r.date,totalCents:r.totalCents,itemCount:r.items.length,
+   categoryTotals:receiptCategoryTotals(r),recognized:r.recognized||0,corrected:r.corrected||0}))};
+ return{id:p.id,level,name:p.name,email:p.email,budgetCents:p.budgetCents,totalCents:profileTotal(data,p.id),
+  receipts:receipts.map(r=>({id:r.id,store:r.store,date:r.date,totalCents:r.totalCents,recognized:r.recognized||0,
+   corrected:r.corrected||0,photoUrl:r.photoUrl||null,items:r.items.map(i=>({name:i.name,qty:i.qty,priceCents:i.priceCents,category:i.category}))}))}}
+function aggregateStats(data){
+ const receipts=data.receipts,totalCents=receipts.reduce((s,r)=>s+r.totalCents,0);
+ const cats=categoryTotals(receipts),categoryShares={};
+ for(const[cat,cents]of Object.entries(cats))categoryShares[cat]=totalCents?cents/totalCents*100:0;
+ const storeFrequency={};for(const r of receipts)storeFrequency[r.store]=(storeFrequency[r.store]||0)+1;
+ const rec=recognitionStats(receipts);
+ return{profileCount:data.profiles.length,scanCount:receipts.length,recognized:rec.recognized,corrected:rec.corrected,
+  correctionRate:rec.correctionRate,successRate:rec.successRate,categoryShares,storeFrequency}}
+function adminViewData(data){
+ const countsByLevel={stats:0,partial:0,full:0};
+ for(const p of data.profiles)countsByLevel[isAdminLevel(p.adminLevel)?p.adminLevel:"stats"]++;
+ const profiles=data.profiles.map(p=>adminProfileView(data,p.id)).filter(Boolean);
+ const visibleTotalCents=profiles.reduce((s,p)=>s+p.totalCents,0);
+ return{countsByLevel,anonymousCount:countsByLevel.stats,profiles,visibleTotalCents,aggregate:aggregateStats(data)}}
+function adminReceiptEntries(data){
+ const out=[];
+ for(const p of data.profiles){
+  const view=adminProfileView(data,p.id);if(!view)continue;
+  for(const r of view.receipts)out.push({level:view.level,profileId:p.id,
+   ownerLabel:view.level==="full"?view.name:view.pseudonym,receipt:r})}
+ return out.sort((a,b)=>b.receipt.date.localeCompare(a.receipt.date))}
 function controlStatus(items,totalCents){const sum=sumItems(items);return{sumCents:sum,diffCents:sum-totalCents,ok:sum===totalCents&&items.length>0}}
 function barPercent(value,max){return max>0?(value/max*100):0}
 function normalizeName(name){return String(name||"").trim().toLowerCase().replace(/\s+/g," ")}
@@ -149,7 +210,7 @@ function recognitionStats(receipts){
  const recognized=receipts.reduce((s,r)=>s+(r.recognized||0),0);
  const corrected=receipts.reduce((s,r)=>s+(r.corrected||0),0);
  return{recognized,corrected,correctionRate:recognized?corrected/recognized*100:0,successRate:recognized?(recognized-corrected)/recognized*100:0}}
-if(typeof module!=="undefined"&&module.exports){module.exports={APP_VERSION,CATEGORIES,seedData,demoScanItems,DEMO_SCAN_TOTAL_CENTS,sumItems,profileReceipts,profileTotal,adminTotal,categoryTotals,visibleReceipts,canRegister,controlStatus,barPercent,normalizeName,categorize,recognitionStats}}
+if(typeof module!=="undefined"&&module.exports){module.exports={APP_VERSION,CATEGORIES,ADMIN_LEVELS,seedData,demoScanItems,DEMO_SCAN_TOTAL_CENTS,sumItems,profileReceipts,profileTotal,adminTotal,categoryTotals,visibleReceipts,isAdminLevel,canRegister,levelRank,needsUpgradeConfirmation,applyAdminLevel,adminProfileView,aggregateStats,adminViewData,adminReceiptEntries,controlStatus,barPercent,normalizeName,categorize,recognitionStats}}
 </script>
 <script>
 "use strict";
@@ -161,10 +222,21 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&
 const fmtDate=d=>{const p=String(d).split("-");return p.length===3?`${p[2]}.${p[1]}.${p[0]}`:d};
 let data;
 try{data=JSON.parse(localStorage.getItem("kassenbon-proto-data-v1"))||seedData()}catch(e){data=seedData()}
+function migrateData(){
+ if(!data||!Array.isArray(data.profiles)||!Array.isArray(data.receipts)){data=seedData();return}
+ if((data.schema||1)>=2)return;
+ const seed=seedData();
+ for(const sp of seed.profiles){
+  const p=data.profiles.find(x=>x.id===sp.id);
+  if(p){if(!p.adminLevel)p.adminLevel=sp.adminLevel;if(!p.pseudonym)p.pseudonym=sp.pseudonym}
+  else data.profiles.push(sp)}
+ for(const sr of seed.receipts)if(!data.receipts.some(r=>r.id===sr.id))data.receipts.push(sr);
+ data.schema=2;saveData()}
+migrateData();
 let learned={};try{learned=JSON.parse(localStorage.getItem("kassenbon-learned-v1"))||{}}catch(e){}
 let role="bobby",entered=false,view="start",selectedReceipt=null,adminProfile=null,draft=null,photoUrl=null,manualItems=null;
 let filters={q:"",cat:"",store:""};
-let consent=false,busy=false,tourStep=-1,deletedBackup=null,toastTimer=null;
+let consent=false,selectedLevel=null,pendingLevel=null,busy=false,tourStep=-1,deletedBackup=null,toastTimer=null;
 function saveData(){try{localStorage.setItem("kassenbon-proto-data-v1",JSON.stringify(data))}catch(e){}}
 function saveLearned(){try{localStorage.setItem("kassenbon-learned-v1",JSON.stringify(learned))}catch(e){}}
 function profile(id){return data.profiles.find(p=>p.id===id)}
@@ -175,14 +247,15 @@ function roleBar(){
  if(!entered)return"";
  return`<div class="rolebar"><label for="roleSel" style="margin:0">Demo-Rolle</label>
  <select id="roleSel" data-change="role" aria-label="Demo-Rolle wechseln">
-  <option value="bobby" ${role==="bobby"?"selected":""}>👤 Nutzer: Bobby</option>
-  <option value="amina" ${role==="amina"?"selected":""}>👤 Nutzerin: Amina</option>
-  <option value="admin" ${role==="admin"?"selected":""}>🛡️ Admin: Bobby (sieht alles)</option>
+  <option value="bobby" ${role==="bobby"?"selected":""}>👤 Nutzerprofil 1</option>
+  <option value="amina" ${role==="amina"?"selected":""}>👤 Nutzerprofil 2</option>
+  <option value="clara" ${role==="clara"?"selected":""}>👤 Nutzerprofil 3</option>
+  <option value="admin" ${role==="admin"?"selected":""}>🛡️ Admin: Bobby</option>
  </select></div>`}
 function bottomNav(){
  if(!entered)return"";
  const items=role==="admin"
-  ?[["admin","🛡️","Admin"],["receipts","🧾","Alle Bons"],["more","☰","Mehr"],["dashboard","👤","Mein Profil"]]
+  ?[["admin","🛡️","Admin"],["receipts","🧾","Sichtbare Bons"],["more","☰","Mehr"],["dashboard","👤","Mein Profil"]]
   :[["dashboard","🏠","Übersicht"],["receipts","🧾","Meine Bons"],["add","➕","Bon"],["more","☰","Mehr"]];
  return`<nav class="bottom"><div class="inner">${items.map(([v,ic,label])=>`<button data-action="nav" data-view="${v}" class="${view===v?"active":""}">${ic}<br>${label}</button>`).join("")}</div></nav>`}
 function receiptCard(r,showOwner){
@@ -200,20 +273,42 @@ function categoryBlock(receipts){
  return rows.map(([cat,cents])=>`<div class="catrow"><div class="cathead"><span>${CAT_ICON[cat]||"📦"} ${esc(cat)}</span><b>${eur(cents)}</b></div>
  <div class="catbar"><i style="width:${barPercent(Math.abs(cents),max)}%"></i></div>
  <div class="small muted">${total?(cents/total*100).toLocaleString("de-DE",{maximumFractionDigits:1}):"0"} % aller Ausgaben</div></div>`).join("")}
+function categoryShareBlock(shares){
+ const rows=Object.entries(shares).sort((a,b)=>b[1]-a[1]);
+ const max=Math.max(...rows.map(r=>Math.abs(r[1])),1);
+ if(!rows.length)return`<p class="muted">Noch keine Positionen.</p>`;
+ return rows.map(([cat,share])=>`<div class="catrow"><div class="cathead"><span>${CAT_ICON[cat]||"📦"} ${esc(cat)}</span><b>${share.toLocaleString("de-DE",{maximumFractionDigits:1})} %</b></div>
+ <div class="catbar"><i style="width:${barPercent(Math.abs(share),max)}%"></i></div></div>`).join("")}
+function levelCards(name,selected,changeName){
+ const info={
+  stats:{sees:"Anzahl der Scans, Erkennungsfehler, Kategorieanteile und Ladenhäufigkeit – alles nur zusammengefasst über alle Nutzer.",not:"Deinen Namen, deine E-Mail, einzelne Bons, Produktnamen oder Fotos."},
+  partial:{sees:"Ein Profil ohne Namen (z. B. Profil A-104), Laden, Datum, Bonbetrag, Kategoriesummen und Erkennungsfehler.",not:"Deinen Namen, deine E-Mail, Produktnamen, genaue Einzelpositionen oder Bonfotos."},
+  full:{sees:"Deinen Namen, deine E-Mail, deine Bons, Produktnamen, Mengen, Preise, Kategorien und Bonfotos.",not:"Nichts von deinen gespeicherten Einkaufsdaten."}};
+ return`<div class="levels" id="levelChoice">${Object.entries(ADMIN_LEVELS).map(([key,l])=>`
+ <label class="level ${selected===key?"selected":""}"><input type="radio" name="${name}" value="${key}" data-change="${changeName}" ${selected===key?"checked":""}>
+ <span><b>${l.icon} ${l.label}</b>
+ <span class="sees">Admin sieht:</span> ${info[key].sees}<br>
+ <span class="notsees">Admin sieht nicht:</span> ${info[key].not}</span></label>`).join("")}</div>`}
 function viewStart(){
+ const ready=canRegister(selectedLevel,consent);
  return`<h1>🧾 Einkäufe einfach per Kassenbon verfolgen</h1>
  <p class="muted">Foto machen, Positionen prüfen, automatisch sortiert bekommen. Dies ist ein <b>Prototyp mit Demo-Daten</b>: Es werden keine echten Konten angelegt und nichts an einen Server gesendet.</p>
  <section class="card"><h2>Demo-Profil erstellen</h2>
   <label for="regName">Name</label><input id="regName" type="text" value="Bobby" autocomplete="name">
   <label for="regMail">E-Mail (nur Demo-Feld)</label><input id="regMail" type="email" value="bobby@demo.local" autocomplete="email">
   <label for="regPw">Passwort (nur Demo-Feld, wird nicht gespeichert)</label><input id="regPw" type="password" value="demo1234" autocomplete="new-password">
+  <h3>Wie viel darf der Admin sehen?</h3>
+  <p class="muted">Du entscheidest selbst. Die Angaben helfen, den Service zu verbessern und künftige Funktionen zu entwickeln. Deine eigene Ansicht bleibt immer vollständig. Du kannst die Stufe später jederzeit ändern.</p>
+  ${levelCards("adminLevel",selectedLevel,"register-level")}
   <div class="consent" id="consentBox"><input id="consent" type="checkbox" data-change="consent" ${consent?"checked":""}>
-   <label for="consent" style="margin:0"><b>Admin-Sichtbarkeit:</b> Der Admin kann mein Profil, meine Kassenbons und meine Einkäufe sehen, um die App zu verbessern. Ich stimme dem ausdrücklich zu.</label></div>
-  <p class="small muted" id="consentHint">${consent?"✅ Zustimmung gesetzt – du kannst eine Demo-Rolle öffnen.":"Ohne diese Zustimmung geht es nicht weiter."}</p>
+   <label for="consent" style="margin:0"><b>Ich stimme der gewählten Stufe zu.</b> Der Admin darf nur so viel sehen, wie oben bei meiner Auswahl steht.</label></div>
+  <p class="small muted" id="consentHint">${ready?"✅ Stufe gewählt und zugestimmt – du kannst starten.":selectedLevel?"Bitte noch der gewählten Stufe zustimmen.":"Bitte zuerst eine Stufe auswählen. Es ist nichts vorausgewählt."}</p>
+  <p class="small muted">Demo: Deine Auswahl wird für das gewählte Nutzerprofil übernommen. Voreingestellt sind Bobby = volle Details, Amina = teilweise Details, Clara = nur Gesamtstatistiken.</p>
   <div class="btnrow">
-   <button class="btn" data-action="enter" data-role="bobby" ${canRegister(consent)?"":"disabled"}>👤 Als Bobby starten</button>
-   <button class="btn secondary" data-action="enter" data-role="amina" ${canRegister(consent)?"":"disabled"}>👤 Als Amina starten</button>
-   <button class="btn ghost" data-action="enter" data-role="admin" ${canRegister(consent)?"":"disabled"}>🛡️ Als Admin Bobby ansehen</button>
+   <button class="btn" data-action="enter" data-role="bobby" ${ready?"":"disabled"}>👤 Als Bobby starten</button>
+   <button class="btn secondary" data-action="enter" data-role="amina" ${ready?"":"disabled"}>👤 Als Amina starten</button>
+   <button class="btn secondary" data-action="enter" data-role="clara" ${ready?"":"disabled"}>👤 Als Clara starten</button>
+   <button class="btn ghost" data-action="enter" data-role="admin" ${ready?"":"disabled"}>🛡️ Als Admin Bobby ansehen</button>
   </div></section>
  <section class="card"><h2>So funktioniert es</h2><p>📸 Bon fotografieren → ✅ Positionen prüfen → 🗂️ Kategorien und Budget sehen.</p>
  <button class="btn secondary" data-action="tour-start">▶️ Geführte Demo ansehen</button></section>`}
@@ -222,6 +317,9 @@ function viewDashboard(){
  const spent=profileTotal(data,p.id),scale=Math.max(p.budgetCents,spent,1);
  return`${roleBar()}<h1>Hallo, ${esc(p.name)} 👋</h1>
  <p class="muted">Dezember 2026 · Demo-Daten · Du siehst nur dein eigenes Profil.</p>
+ <div class="notice" id="levelNotice">${ADMIN_LEVELS[p.adminLevel].icon} <b>Admin-Einsicht: ${ADMIN_LEVELS[p.adminLevel].label}</b><br>
+ <span class="small">Du kannst jederzeit ändern, wie viel der Admin von dir sieht.</span>
+ <div class="btnrow"><button class="btn ghost" data-action="nav" data-view="settings">⚙️ Einsicht ändern</button></div></div>
  <section class="card" id="budgetCard"><div class="muted">Ausgegeben im Dezember</div><div class="big">${eur(spent)}</div>
   <div class="bar" role="img" aria-label="${eur(spent)} von ${eur(p.budgetCents)} Budget"><i style="width:${barPercent(spent,scale)}%"></i><span class="mark" style="left:${barPercent(p.budgetCents,scale)}%"></span></div>
   <div class="small muted">Budget: <b>${eur(p.budgetCents)}</b> · übrig: <b>${eur(p.budgetCents-spent)}</b> · ${(spent/p.budgetCents*100).toLocaleString("de-DE",{maximumFractionDigits:1})} % verbraucht</div>
@@ -235,23 +333,55 @@ function filteredReceipts(){
  if(filters.cat)list=list.filter(r=>r.items.some(i=>i.category===filters.cat));
  if(filters.q){const q=filters.q.toLowerCase();list=list.filter(r=>r.store.toLowerCase().includes(q)||r.items.some(i=>i.name.toLowerCase().includes(q)))}
  return list}
+function filteredAdminEntries(){
+ let list=adminReceiptEntries(data);
+ if(filters.store)list=list.filter(e=>e.receipt.store===filters.store);
+ if(filters.cat)list=list.filter(e=>e.level==="full"
+  ?e.receipt.items.some(i=>i.category===filters.cat)
+  :Object.prototype.hasOwnProperty.call(e.receipt.categoryTotals,filters.cat));
+ if(filters.q){const q=filters.q.toLowerCase();list=list.filter(e=>e.receipt.store.toLowerCase().includes(q)||
+  (e.level==="full"&&e.receipt.items.some(i=>i.name.toLowerCase().includes(q))))}
+ return list}
+function adminEntryCard(e){
+ const r=e.receipt;
+ if(e.level==="full")return receiptCard({...r,profileId:e.profileId},true);
+ return`<button class="receipt" data-action="admin-profile" data-id="${e.profileId}">
+  <span style="font-size:26px">🧩</span><span class="grow"><b>${esc(r.store)} · ${fmtDate(r.date)}</b>
+  <span class="muted small">${esc(e.ownerLabel)} · teilweise Details · ${r.itemCount} Positionen · keine Produktnamen</span></span>
+  <span class="amount">${eur(r.totalCents)}</span></button>`}
 function viewReceipts(){
+ if(role==="admin"){
+  const entries=adminReceiptEntries(data),stores=[...new Set(entries.map(e=>e.receipt.store))].sort(),list=filteredAdminEntries();
+  const anon=adminViewData(data).anonymousCount;
+  return`${roleBar()}<h1>🧾 Sichtbare Bons</h1>
+  <p class="muted">Nur Bons, deren Profile teilweise oder volle Details erlaubt haben. ${anon} Profil(e) mit „Nur Gesamtstatistiken“ erscheinen hier nicht.</p>
+  <div class="filters">
+   <input type="search" placeholder="🔎 Laden oder erlaubte Produkte suchen" value="${esc(filters.q)}" data-input="filter-q" aria-label="Suchen">
+   <select data-change="filter-cat" aria-label="Kategorie filtern"><option value="">Alle Kategorien</option>${CATEGORIES.map(c=>`<option ${filters.cat===c?"selected":""}>${c}</option>`).join("")}</select>
+   <select data-change="filter-store" aria-label="Laden filtern"><option value="">Alle Läden</option>${stores.map(s=>`<option ${filters.store===s?"selected":""}>${esc(s)}</option>`).join("")}</select>
+  </div>
+  ${list.map(adminEntryCard).join("")||'<section class="card">Keine sichtbaren Bons gefunden.</section>'}`}
  const all=visibleReceipts(data,role),stores=[...new Set(all.map(r=>r.store))].sort(),list=filteredReceipts();
- return`${roleBar()}<h1>${role==="admin"?"🧾 Alle Bons":"🧾 Meine Bons"}</h1>
- <p class="muted">${role==="admin"?"Admin-Ansicht: Bons aller Demo-Profile.":"Nur Bons aus deinem Profil."}</p>
+ return`${roleBar()}<h1>🧾 Meine Bons</h1>
+ <p class="muted">Nur Bons aus deinem Profil. Deine eigene Ansicht ist immer vollständig.</p>
  <div class="filters">
   <input type="search" placeholder="🔎 Produkt oder Laden suchen" value="${esc(filters.q)}" data-input="filter-q" aria-label="Suchen">
   <select data-change="filter-cat" aria-label="Kategorie filtern"><option value="">Alle Kategorien</option>${CATEGORIES.map(c=>`<option ${filters.cat===c?"selected":""}>${c}</option>`).join("")}</select>
   <select data-change="filter-store" aria-label="Laden filtern"><option value="">Alle Läden</option>${stores.map(s=>`<option ${filters.store===s?"selected":""}>${esc(s)}</option>`).join("")}</select>
  </div>
- ${list.map(r=>receiptCard(r,role==="admin")).join("")||'<section class="card">Keine Bons gefunden.</section>'}`}
+ ${list.map(r=>receiptCard(r,false)).join("")||'<section class="card">Keine Bons gefunden.</section>'}`}
 function viewReceiptDetail(){
  const r=data.receipts.find(x=>x.id===selectedReceipt);
  if(!r)return`<button class="back" data-action="nav" data-view="receipts">← Zurück</button><section class="card">Bon nicht gefunden.</section>`;
  const owner=profile(r.profileId),own=role!=="admin"&&r.profileId===role;
+ if(role==="admin"&&(!owner||owner.adminLevel!=="full")){
+  return`<button class="back" data-action="nav" data-view="admin">← Zurück zur Admin-Übersicht</button>
+  <section class="card"><h2>🔒 Details nicht freigegeben</h2>
+  <p>Dieses Profil erlaubt dem Admin keine Produktnamen, Einzelpositionen oder Bonfotos.</p></section>`}
+ const photo=r.photoUrl?`<p><img class="photo" src="${r.photoUrl}" alt="Kassenbon-Foto"></p>`:"";
  return`<button class="back" data-action="nav" data-view="${role==="admin"&&adminProfile?"admin-profile":"receipts"}">← Zurück</button>
  <h1>🧾 ${esc(r.store)}</h1><p class="muted">${fmtDate(r.date)} · Profil: ${esc(owner?owner.name:r.profileId)} · Demo-Daten</p>
- <section class="card"><table><tr><th>Position</th><th>Kategorie</th><th class="r">Betrag</th></tr>
+ <section class="card">${photo}<table><tr><th>Position</th><th>Kategorie</th><th class="r">Betrag</th></tr>
  ${r.items.map(i=>`<tr><td>${esc(i.name)}<br><span class="small muted">Menge: ${i.qty}</span></td><td>${CAT_ICON[i.category]||""} ${esc(i.category)}</td><td class="r">${eur(i.priceCents)}</td></tr>`).join("")}
  <tr><td colspan="2"><b>Gesamt</b></td><td class="r"><b>${eur(r.totalCents)}</b></td></tr></table>
  <p class="small muted">Positionssumme: ${eur(sumItems(r.items))} · Erkennung (Demo): ${r.recognized} Positionen, ${r.corrected} korrigiert.</p></section>
@@ -330,55 +460,98 @@ function statsLine(receipts){
  const s=recognitionStats(receipts);
  return`Erkennung (Demo): ${s.recognized} Positionen · ${s.corrected} korrigiert · Korrekturquote ${s.correctionRate.toLocaleString("de-DE",{maximumFractionDigits:1})} % · ohne Korrektur ${s.successRate.toLocaleString("de-DE",{maximumFractionDigits:1})} %`}
 function viewAdmin(){
- const all=data.receipts,items=all.reduce((s,r)=>s+r.items.length,0);
- const storeTotals={};for(const r of all)storeTotals[r.store]=(storeTotals[r.store]||0)+r.totalCents;
- const stores=Object.entries(storeTotals).sort((a,b)=>b[1]-a[1]);
+ const av=adminViewData(data),agg=av.aggregate;
+ const stores=Object.entries(agg.storeFrequency).sort((a,b)=>b[1]-a[1]);
  return`${roleBar()}<h1>🛡️ Admin-Übersicht</h1>
- <div class="notice"><b>Admin sieht alles:</b> alle Demo-Profile, Bons, Positionen und Statistiken. Nutzer haben dem bei der Registrierung ausdrücklich zugestimmt. Diese Ansicht verändert nichts.</div>
+ <div class="notice" id="adminNotice"><b>Du siehst nur, was jedes Profil erlaubt.</b> Profile mit „Nur Gesamtstatistiken“ erscheinen nicht als Person und ohne Einzelbons. Im Prototyp wird die Begrenzung in der App durchgesetzt; mit echten Konten muss sie später serverseitig in der Datenbank durchgesetzt werden.</div>
  <div class="grid2">
-  <div class="stat"><span class="muted">Profile</span><b>${data.profiles.length}</b></div>
-  <div class="stat"><span class="muted">Bons</span><b>${all.length}</b></div>
-  <div class="stat"><span class="muted">Positionen</span><b>${items}</b></div>
-  <div class="stat"><span class="muted">Gesamtausgaben</span><b>${eur(adminTotal(data))}</b></div>
+  <div class="stat"><span class="muted">📊 Nur Gesamtstatistiken</span><b>${av.countsByLevel.stats}</b></div>
+  <div class="stat"><span class="muted">🧩 Teilweise Details</span><b>${av.countsByLevel.partial}</b></div>
+  <div class="stat"><span class="muted">🔎 Volle Details</span><b>${av.countsByLevel.full}</b></div>
+  <div class="stat"><span class="muted">Sichtbare Ausgaben</span><b>${eur(av.visibleTotalCents)}</b><span class="small muted">nur teilweise + volle Profile</span></div>
  </div>
- <section class="card"><h2>📊 Erkennungsqualität</h2><p>${statsLine(all)}</p></section>
- <section class="card"><h2>👥 Profile</h2>
- ${data.profiles.map(p=>{const rs=profileReceipts(data,p.id);return`<button class="receipt" data-action="admin-profile" data-id="${p.id}">
-  <span style="font-size:26px">👤</span><span class="grow"><b>${esc(p.name)}</b><span class="muted small">${esc(p.email)} · ${rs.length} Bons · ${rs.reduce((s,r)=>s+r.items.length,0)} Positionen</span></span>
-  <span class="amount">${eur(profileTotal(data,p.id))}</span></button>`}).join("")}</section>
- <section class="card"><h2>🗂️ Häufige Kategorien (alle Profile)</h2>${categoryBlock(all)}</section>
- <section class="card"><h2>🏪 Läden (alle Profile)</h2>
- ${stores.map(([s,c])=>`<div class="cathead" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(s)}</span><b>${eur(c)}</b></div>`).join("")}</section>`}
+ <section class="card"><h2>📊 Gesamtstatistiken aller Nutzer</h2>
+ <p class="muted small">Zusammengefasst über alle ${agg.profileCount} Profile, auch „Nur Gesamtstatistiken“. Keine Namen, E-Mails, Einzelbons, Produktnamen oder Fotos.</p>
+ <div class="grid2">
+  <div class="stat"><span class="muted">Scans gesamt</span><b>${agg.scanCount}</b></div>
+  <div class="stat"><span class="muted">Erkannte Positionen</span><b>${agg.recognized}</b></div>
+  <div class="stat"><span class="muted">Korrekturen</span><b>${agg.corrected}</b></div>
+  <div class="stat"><span class="muted">Korrekturquote</span><b>${agg.correctionRate.toLocaleString("de-DE",{maximumFractionDigits:1})} %</b></div>
+ </div>
+ <h3>Kategorieanteile (alle Nutzer)</h3>${categoryShareBlock(agg.categoryShares)}
+ <h3>Ladenhäufigkeit (alle Nutzer)</h3>
+ ${stores.map(([s,n])=>`<div class="cathead" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(s)}</span><b>${n}×</b></div>`).join("")}</section>
+ <section class="card"><h2>👥 Sichtbare Profile</h2>
+ ${av.profiles.map(p=>`<button class="receipt" data-action="admin-profile" data-id="${p.id}">
+  <span style="font-size:26px">${p.level==="full"?"🔎":"🧩"}</span><span class="grow"><b>${esc(p.level==="full"?p.name:p.pseudonym)}</b>
+  <span class="muted small">${ADMIN_LEVELS[p.level].label}${p.level==="full"?" · "+esc(p.email):" · kein Name, keine E-Mail"} · ${p.receipts.length} Bons</span></span>
+  <span class="amount">${eur(p.totalCents)}</span></button>`).join("")}
+ ${av.anonymousCount?`<div class="notice">📊 <b>${av.anonymousCount} anonyme(s) Profil(e)</b> mit „Nur Gesamtstatistiken“ – kein Name, keine E-Mail, keine Beträge je Person, keine Einzelbons.</div>`:""}
+ </section>`}
 function viewAdminProfile(){
- const p=profile(adminProfile);if(!p)return viewAdmin();
- const rs=profileReceipts(data,p.id).slice().sort((a,b)=>b.date.localeCompare(a.date));
+ const p=adminProfileView(data,adminProfile);
+ if(!p)return`${roleBar()}<button class="back" data-action="nav" data-view="admin">← Zurück zur Admin-Übersicht</button>
+ <section class="card"><h2>📊 Nur Gesamtstatistiken</h2><p>Dieses Profil ist für den Admin nicht als Person sichtbar. Es fließt nur in die zusammengefassten Kennzahlen ein.</p></section>`;
+ if(p.level==="partial"){
+  const rs=p.receipts;
+  return`<button class="back" data-action="nav" data-view="admin">← Zurück zur Admin-Übersicht</button>
+  <h1>🧩 ${esc(p.pseudonym)}</h1><p class="muted">Teilweise Details · kein Name, keine E-Mail, keine Produktnamen, keine Bonfotos · Ausgaben ${eur(p.totalCents)}</p>
+  <section class="card"><h2>📊 Erkennung</h2><p>${statsLine(rs)}</p></section>
+  <h2>🧾 Bons als Zusammenfassung</h2>
+  ${rs.map(r=>`<details open><summary>${esc(r.store)} · ${fmtDate(r.date)} · ${eur(r.totalCents)}</summary>
+   <p class="small muted">${r.itemCount} Positionen · Erkennung: ${r.recognized} Positionen, ${r.corrected} korrigiert</p>
+   <table>${Object.entries(r.categoryTotals).sort((a,b)=>b[1]-a[1]).map(([cat,cents])=>`<tr><td>${CAT_ICON[cat]||""} ${esc(cat)}</td><td class="r">${eur(cents)}</td></tr>`).join("")}</table>
+   </details>`).join("")}`}
+ const rs=p.receipts;
  return`<button class="back" data-action="nav" data-view="admin">← Zurück zur Admin-Übersicht</button>
- <h1>👤 ${esc(p.name)}</h1><p class="muted">${esc(p.email)} · Budget ${eur(p.budgetCents)} · Ausgaben ${eur(profileTotal(data,p.id))}</p>
+ <h1>🔎 ${esc(p.name)}</h1><p class="muted">Volle Details · ${esc(p.email)} · Budget ${eur(p.budgetCents)} · Ausgaben ${eur(p.totalCents)}</p>
  <section class="card"><h2>📊 Erkennung</h2><p>${statsLine(rs)}</p></section>
- <section class="card"><h2>🗂️ Kategorien</h2>${categoryBlock(rs)}</section>
+ <section class="card"><h2>🗂️ Kategorien</h2>${categoryBlock(rs.map(r=>({...r,items:r.items})))}</section>
  <h2>🧾 Bons und Positionen</h2>
  ${rs.map(r=>`<details><summary>${esc(r.store)} · ${fmtDate(r.date)} · ${eur(r.totalCents)}</summary>
+  ${r.photoUrl?`<p><img class="photo" src="${r.photoUrl}" alt="Kassenbon-Foto"></p>`:""}
   <table>${r.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.category)}</td><td class="r">${eur(i.priceCents)}</td></tr>`).join("")}</table>
   <button class="btn ghost" data-action="open-receipt" data-id="${r.id}">Bon-Detail ansehen</button></details>`).join("")}`}
+function adminPreviewText(level){
+ if(level==="stats")return"Der Admin sieht dich nicht als Profil. Nur zusammengefasste Zahlen aller Nutzer, z. B. Scan-Anzahl, Korrekturquote, Kategorieanteile und Ladenhäufigkeit.";
+ if(level==="partial")return"Der Admin sieht ein Profil ohne Namen mit Laden, Datum, Bonbetrag, Kategoriesummen und Erkennungsfehlern. Keine Produktnamen und keine Fotos.";
+ return"Der Admin sieht deinen Namen, deine E-Mail, Bons, Produktnamen, Mengen, Preise, Kategorien und Bonfotos."}
+function viewSettings(){
+ const p=currentProfile(),selected=pendingLevel||p.adminLevel;
+ return`${roleBar()}<button class="back" data-action="nav" data-view="dashboard">← Zurück</button>
+ <h1>⚙️ Einstellungen</h1>
+ <section class="card" id="settingsCard"><h2>Wie viel darf der Admin sehen?</h2>
+ <p class="muted">Aktuell: <b>${ADMIN_LEVELS[p.adminLevel].icon} ${ADMIN_LEVELS[p.adminLevel].label}</b>. Deine eigene Ansicht bleibt immer vollständig. Die Stufe begrenzt nur die Admin-Sicht und hilft, den Service zu verbessern und künftige Funktionen zu entwickeln.</p>
+ ${levelCards("settingsLevel",selected,"settings-level")}
+ <div class="notice"><b>Vorschau der Admin-Sicht:</b><br>${adminPreviewText(selected)}</div>
+ <div class="btnrow"><button class="btn" data-action="settings-save" ${selected===p.adminLevel?"disabled":""}>Stufe übernehmen</button></div>
+ <p class="small muted">Weniger Details wirken sofort, auch für schon vorhandene Demo-Daten. Mehr Details brauchen eine extra Bestätigung.</p></section>`}
 function viewMore(){
  return`${roleBar()}<h1>☰ Mehr</h1>
- <section class="card"><h2>▶️ Demo</h2><p class="muted">Die Tour zeigt Registrierung, Budget, Bon-Prüfung und Admin-Ansicht. Sie speichert keine echten Daten.</p>
+ <section class="card"><h2>▶️ Demo</h2><p class="muted">Die Tour zeigt Stufenwahl, Budget, Bon-Prüfung, Einstellungen und die begrenzte Admin-Ansicht. Sie speichert keine echten Daten.</p>
  <button class="btn secondary" data-action="tour-start">Geführte Demo starten</button></section>
+ <section class="card"><h2>⚙️ Admin-Einsicht</h2><p class="muted">Aktuell für dein Profil: <b>${ADMIN_LEVELS[currentProfile().adminLevel].label}</b>.</p>
+ <button class="btn secondary" data-action="nav" data-view="settings">Einsicht ansehen oder ändern</button></section>
  <section class="card"><h2>ℹ️ Prototyp-Stand</h2>
- <p>✅ Demo-Profile, Kategorien, Prüfansicht, Admin-Übersicht und lokale Speicherung auf diesem Gerät.</p>
+ <p>✅ Drei Demo-Profile mit je einer Einsichtsstufe, Kategorien, Prüfansicht, begrenzte Admin-Übersicht und lokale Speicherung auf diesem Gerät.</p>
  <p>🧪 Noch simuliert: echte Konten, Datenbank, echte OCR-Erkennung und geräteübergreifende Synchronisierung.</p>
  <div class="btnrow two"><button class="btn ghost" data-action="export">⬇️ Demo-Daten exportieren</button>
  <button class="btn ghost" data-action="reset-demo">↩️ Demo zurücksetzen</button></div></section>
  <section class="card"><h2>Version &amp; Verlauf</h2>
- <details open><summary>v0.1.0 – Erster Prototyp</summary><ul>
+ <details open><summary>v0.2.0 – Du entscheidest über Admin-Einsicht</summary><ul>
+ <li>Drei Stufen: nur Gesamtstatistiken, teilweise Details oder volle Details</li>
+ <li>Keine Vorauswahl bei der Registrierung, Stufe jederzeit änderbar</li>
+ <li>Admin sieht je Profil nur die erlaubte Detailtiefe</li>
+ <li>Drittes Demo-Profil nur für Gesamtstatistiken</li></ul></details>
+ <details><summary>v0.1.0 – Erster Prototyp</summary><ul>
  <li>Demo-Registrierung mit klarer Admin-Sichtbarkeit und Pflicht-Zustimmung</li>
  <li>Zwei Nutzerprofile und Admin-Ansicht mit allen Bons und Positionen</li>
  <li>Foto-Vorschau, simulierte Erkennung und Prüfansicht mit Kontrollsumme</li>
  <li>Automatische Kategorien, Korrekturen werden gemerkt</li>
  <li>Geführte Demo und „Das ist neu“</li></ul></details>
- <p class="small muted">App-Version 0.1.0 · Prüf-Link-Parameter ?v=1 ist nur gegen alte Browser-Zwischenspeicher.</p></section>`}
+ <p class="small muted">App-Version 0.2.0 · Prüf-Link-Parameter ?v=2 ist nur gegen alte Browser-Zwischenspeicher.</p></section>`}
 function render(){
- const views={start:viewStart,dashboard:viewDashboard,receipts:viewReceipts,detail:viewReceiptDetail,add:viewAdd,review:viewReview,manual:viewManual,admin:viewAdmin,"admin-profile":viewAdminProfile,more:viewMore};
+ const views={start:viewStart,dashboard:viewDashboard,receipts:viewReceipts,detail:viewReceiptDetail,add:viewAdd,review:viewReview,manual:viewManual,admin:viewAdmin,"admin-profile":viewAdminProfile,settings:viewSettings,more:viewMore};
  $("#app").innerHTML=(views[view]||viewDashboard)()+bottomNav();
  if(tourStep>=0)renderTour()}
 function showLayer(html){$("#layer").innerHTML=html}
@@ -386,22 +559,23 @@ function closeLayer(){$("#layer").innerHTML=""}
 function whatsNew(){
  if(localStorage.getItem("kassenbon-seen-version")===APP_VERSION)return;
  showLayer(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Das ist neu"><div class="sheet">
- <h2>✨ Das ist neu in v0.1.0</h2>
- <ul><li>🧾 Erster Kassenbon-Prototyp mit Demo-Profilen</li>
- <li>📸 Foto-Vorschau und simulierte Erkennung mit Prüfansicht</li>
- <li>🗂️ Automatische Kategorien und Budget-Übersicht</li>
- <li>🛡️ Admin sieht alle Profile, Bons und Positionen</li></ul>
+ <h2>✨ Das ist neu in v0.2.0</h2>
+ <ul><li>📊 Du wählst selbst: nur Gesamtstatistiken, teilweise Details oder volle Details für den Admin</li>
+ <li>⚙️ Stufe jederzeit in den Einstellungen ändern – weniger Details wirken sofort</li>
+ <li>🛡️ Admin sieht je Profil nur die erlaubte Detailtiefe</li>
+ <li>👥 Drittes Demo-Profil, das nur in Gesamtstatistiken einfließt</li></ul>
  <div class="btnrow"><button class="btn" data-action="whatsnew-demo">▶️ Demo ansehen</button>
  <button class="btn ghost" data-action="whatsnew-close">Verstanden</button></div></div></div>`)}
 function markSeen(){try{localStorage.setItem("kassenbon-seen-version",APP_VERSION)}catch(e){}}
 const TOUR=[
- {title:"1. Registrierung & Admin-Sichtbarkeit",text:"Hier steht offen, dass der Admin Profil, Bons und Einkäufe sehen kann. Ohne Häkchen geht es nicht weiter. Tippe das Häkchen gern an.",setup:()=>{entered=false;view="start"},target:"#consentBox"},
- {title:"2. Dein Budget",text:"Als Nutzer siehst du nur dein eigenes Profil, deine Ausgaben und wie viel Budget übrig ist. Der Balken ist exakt proportional.",setup:()=>{entered=true;role="bobby";view="dashboard"},target:"#budgetCard"},
- {title:"3. Bon hinzufügen",text:"Tippe auf „Kassenbon hinzufügen“ oder auf Weiter. Im Prototyp ist die Erkennung simuliert, das Foto bleibt auf dem Gerät.",setup:()=>{entered=true;role="bobby";view="dashboard"},target:"#addBtn"},
- {title:"4. Demo-Bon testen",text:"Ohne Foto kannst du den Demo-Bon starten. Tippe den markierten Knopf an oder nutze Weiter.",setup:()=>{entered=true;role="bobby";view="add"},target:"#demoScanBtn"},
- {title:"5. Unsichere Position prüfen",text:"„TK-GEM MIX“ ist unsicher markiert. Kategorie ändern, Preis korrigieren und Kontrollsumme beachten. In der Demo wird nichts gespeichert, solange du nicht bestätigst.",setup:()=>{entered=true;role="bobby";if(!draft)makeDraft(false);view="review"},target:"#uncertainItem"},
- {title:"6. Admin sieht alles",text:"Als Admin Bobby siehst du alle Demo-Profile, Bons, Positionen, Summen und Erkennungsquoten – aber du veränderst hier nichts unbemerkt.",setup:()=>{entered=true;role="admin";view="admin"},target:"#app .notice"},
- {title:"7. Fertig",text:"Das ist der Prototyp. Echte Konten, Datenbank und echte OCR kommen erst in der nächsten Stufe.",setup:()=>{entered=true;role="bobby";view="more"},target:"#app .card"}];
+ {title:"1. Du wählst die Admin-Einsicht",text:"Bei der Registrierung ist nichts vorausgewählt. Du entscheidest: nur Gesamtstatistiken, teilweise Details oder volle Details. Tippe gern eine Stufe an.",setup:()=>{entered=false;view="start"},target:"#levelChoice"},
+ {title:"2. Dein Budget",text:"Als Nutzer siehst du immer dein vollständiges eigenes Profil, deine Ausgaben und wie viel Budget übrig ist. Der Balken ist exakt proportional.",setup:()=>{entered=true;role="bobby";view="dashboard"},target:"#budgetCard"},
+ {title:"3. Einsicht jederzeit ändern",text:"In den Einstellungen kannst du die Stufe ändern. Weniger Details wirken sofort auf die Admin-Ansicht, auch für vorhandene Daten.",setup:()=>{entered=true;role="amina";pendingLevel=null;view="settings"},target:"#settingsCard"},
+ {title:"4. Bon hinzufügen",text:"Tippe auf „Kassenbon hinzufügen“ oder auf Weiter. Im Prototyp ist die Erkennung simuliert, das Foto bleibt auf dem Gerät.",setup:()=>{entered=true;role="bobby";view="dashboard"},target:"#addBtn"},
+ {title:"5. Demo-Bon testen",text:"Ohne Foto kannst du den Demo-Bon starten. Tippe den markierten Knopf an oder nutze Weiter.",setup:()=>{entered=true;role="bobby";view="add"},target:"#demoScanBtn"},
+ {title:"6. Unsichere Position prüfen",text:"„TK-GEM MIX“ ist unsicher markiert. Kategorie ändern, Preis korrigieren und Kontrollsumme beachten. In der Demo wird nichts gespeichert, solange du nicht bestätigst.",setup:()=>{entered=true;role="bobby";if(!draft)makeDraft(false);view="review"},target:"#uncertainItem"},
+ {title:"7. Admin sieht nur Erlaubtes",text:"Als Admin siehst du volle Details nur bei Profilen, die das erlaubt haben. Teilweise Profile bleiben ohne Namen und Produkte, Statistik-Profile erscheinen gar nicht als Person.",setup:()=>{entered=true;role="admin";view="admin"},target:"#adminNotice"},
+ {title:"8. Fertig",text:"Das ist der Prototyp. Echte Konten, Datenbank mit serverseitiger Durchsetzung und echte OCR kommen erst in der nächsten Stufe.",setup:()=>{entered=true;role="bobby";view="more"},target:"#app .card"}];
 function startTour(){markSeen();closeLayer();tourStep=0;applyTour()}
 function applyTour(){const step=TOUR[tourStep];if(!step){tourStep=-1;render();return}step.setup();render()}
 function renderTour(){
@@ -434,14 +608,29 @@ function saveDraft(){
   if(i.category!==i.originalCategory){corrected++;learned[normalizeName(i.name)]=i.category}}
  saveLearned();
  data.receipts.push({id:"r"+Date.now(),profileId:p.id,store:draft.store||"Unbekannter Laden",date:draft.date,totalCents:draft.totalCents,
-  recognized:draft.items.length,corrected,items:draft.items.map(({name,qty,priceCents,category})=>({name,qty,priceCents,category}))});
+  recognized:draft.items.length,corrected,photoUrl:draft.withPhoto?photoUrl:null,items:draft.items.map(({name,qty,priceCents,category})=>({name,qty,priceCents,category}))});
  saveData();draft=null;photoUrl=null;view="receipts";render();
  toast(corrected?`Bon gespeichert. ${corrected} Kategorie-Korrektur(en) gemerkt.`:"Bon gespeichert.")}
 document.addEventListener("click",e=>{
  const el=e.target.closest("[data-action]");if(!el)return;
  const a=el.dataset.action;
  if(a==="theme")setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
- else if(a==="enter"){if(!canRegister(consent))return;role=el.dataset.role;entered=true;view=role==="admin"?"admin":"dashboard";render()}
+ else if(a==="enter"){if(!canRegister(selectedLevel,consent))return;role=el.dataset.role;
+   if(role!=="admin"){applyAdminLevel(data,role,selectedLevel,true);saveData()}
+   entered=true;view=role==="admin"?"admin":"dashboard";render()}
+ else if(a==="settings-save"){
+   const p=currentProfile(),next=pendingLevel||p.adminLevel;
+   if(next===p.adminLevel)return;
+   if(needsUpgradeConfirmation(p.adminLevel,next)){
+    showLayer(`<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><h2>⚠️ Mehr Details freigeben?</h2>
+    <p>Du wechselst zu <b>${ADMIN_LEVELS[next].label}</b>. Dadurch werden auch deine schon vorhandenen Demo-Daten in dieser Detailtiefe für den Admin sichtbar.</p>
+    <p class="muted">${adminPreviewText(next)}</p>
+    <div class="btnrow"><button class="btn" data-action="settings-confirm">Ja, mehr Details erlauben</button>
+    <button class="btn ghost" data-action="toast-close">Abbrechen</button></div></div></div>`);return}
+   applyAdminLevel(data,p.id,next,false);saveData();pendingLevel=null;render();toast("Weniger Details aktiv – Admin-Sicht sofort begrenzt.")}
+ else if(a==="settings-confirm"){
+   const p=currentProfile(),next=pendingLevel||p.adminLevel;
+   applyAdminLevel(data,p.id,next,true);saveData();pendingLevel=null;closeLayer();render();toast("Neue Stufe gespeichert.")}
  else if(a==="nav"){view=el.dataset.view;if(view==="dashboard"&&role==="admin")role="bobby";render();window.scrollTo(0,0)}
  else if(a==="open-receipt"){selectedReceipt=el.dataset.id;view="detail";render()}
  else if(a==="admin-profile"){adminProfile=el.dataset.id;view="admin-profile";render()}
@@ -481,15 +670,18 @@ document.addEventListener("click",e=>{
  else if(a==="tour-next"){if(tourStep>=TOUR.length-1)endTour();else{tourStep++;applyTour()}}
  else if(a==="tour-prev"){if(tourStep>0){tourStep--;applyTour()}}
  else if(a==="tour-close")endTour();
- else if(a==="reset-demo"){data=seedData();learned={};saveData();saveLearned();draft=null;photoUrl=null;view=role==="admin"?"admin":"dashboard";render();toast("Demo-Daten zurückgesetzt.")}
+ else if(a==="reset-demo"){data=seedData();learned={};pendingLevel=null;saveData();saveLearned();draft=null;photoUrl=null;view=role==="admin"?"admin":"dashboard";render();toast("Demo-Daten zurückgesetzt.")}
  else if(a==="export"){
-   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+   const exportData=role==="admin"?adminViewData(data):{profile:currentProfile(),receipts:profileReceipts(data,currentProfile().id)};
+   const blob=new Blob([JSON.stringify(exportData,null,2)],{type:"application/json"});
    const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="kassenbon-demo-daten.json";link.click();URL.revokeObjectURL(link.href)}
 });
 document.addEventListener("change",e=>{
  const el=e.target.closest("[data-change]");if(!el)return;const a=el.dataset.change;
  if(a==="consent"){consent=el.checked;render()}
- else if(a==="role"){role=el.value;view=role==="admin"?"admin":"dashboard";render()}
+ else if(a==="register-level"){selectedLevel=el.value;render()}
+ else if(a==="settings-level"){pendingLevel=el.value;render()}
+ else if(a==="role"){role=el.value;pendingLevel=null;view=role==="admin"?"admin":"dashboard";render()}
  else if(a==="filter-cat"){filters.cat=el.value;render()}
  else if(a==="filter-store"){filters.store=el.value;render()}
  else if(a==="photo"){
