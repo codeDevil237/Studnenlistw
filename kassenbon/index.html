@@ -85,6 +85,10 @@ nav.bottom button{min-height:56px;border:0;border-radius:12px;background:transpa
 nav.bottom button.active{background:linear-gradient(165deg,var(--display2),var(--display));color:var(--mint);box-shadow:inset 0 0 14px rgba(0,0,0,.6)}
 .back{min-height:48px;border:0;background:transparent;color:var(--accent2);font-weight:750;padding:8px 0;font-size:16px}
 [data-theme="dark"] .back{color:var(--accent)}
+.navbar{position:sticky;top:64px;z-index:30;display:flex;gap:10px;align-items:center;margin:12px 0 2px}
+.backbtn,.forwardbtn{min-height:52px;border:2px solid var(--line);border-radius:14px;background:var(--metal);color:var(--text);font-weight:850;font-size:17px;padding:10px 16px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.backbtn{flex:0 0 auto}.forwardbtn{margin-left:auto}.backbtn:disabled,.forwardbtn:disabled{opacity:.45}
+.navhint{font-size:13px;color:var(--muted)}
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:14px}
 .sheet{background:var(--card);color:var(--text);border-radius:20px;padding:20px;width:100%;max-width:540px;max-height:88dvh;overflow:auto}
 .tour{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:45;max-width:556px;margin:0 auto;background:var(--card);border:2px solid var(--accent);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
@@ -118,7 +122,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 <body>
 <header><div class="hbar">
   <div class="logo" aria-hidden="true">🧾</div>
-  <div class="htitle"><b>Kassenbon-App</b><span>OCR-Prüfstand · Demo-Profile · v0.4.0</span></div>
+  <div class="htitle"><b>Kassenbon-App</b><span>OCR-Prüfstand · Demo-Profile · v0.5.0</span></div>
   <span class="badge">DEMO</span>
   <button class="iconbtn" data-action="theme" aria-label="Hell oder Dunkel umschalten">◐</button>
 </div></header>
@@ -126,7 +130,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 <div id="layer"></div>
 <script data-core>
 "use strict";
-const APP_VERSION="0.4.0";
+const APP_VERSION="0.5.0";
 const CATEGORIES=["Grundnahrungsmittel","Obst & Gemüse","Protein","Milchprodukte","Getränke","Snacks & Süßes","Haushalt & Drogerie","Pfand & Rabatt","Sonstiges"];
 const ADMIN_LEVELS={
  stats:{rank:1,label:"Nur Gesamtstatistiken",icon:"📊"},
@@ -469,13 +473,35 @@ function validateSavedConsent(value,profiles){
  const consentedAt=typeof value.consentedAt==="string"&&!Number.isNaN(Date.parse(value.consentedAt))?value.consentedAt:null;
  if(!consentedAt)return null;
  return{profileId,role,level:value.level,consentedAt,version:typeof value.version==="string"?value.version:""}}
+function sameNavEntry(a,b){return !!a&&!!b&&a.view===b.view&&a.role===b.role&&a.selectedReceipt===b.selectedReceipt&&a.adminProfile===b.adminProfile}
+function createNavState(entry){return{entries:[{...entry}],index:0}}
+function navPush(state,entry){
+ const clean={view:entry.view,role:entry.role,selectedReceipt:entry.selectedReceipt??null,adminProfile:entry.adminProfile??null};
+ if(sameNavEntry(state.entries[state.index],clean))return state;
+ state.entries=state.entries.slice(0,state.index+1);state.entries.push(clean);
+ if(state.entries.length>50)state.entries.splice(0,state.entries.length-50);
+ state.index=state.entries.length-1;return state}
+function navReplace(state,entry){
+ state.entries[state.index]={view:entry.view,role:entry.role,selectedReceipt:entry.selectedReceipt??null,adminProfile:entry.adminProfile??null};return state}
+function navBack(state){if(state.index>0)state.index--;return state.entries[state.index]}
+function navForward(state){if(state.index<state.entries.length-1)state.index++;return state.entries[state.index]}
+function navCanBack(state){return state.index>0}
+function navCanForward(state){return state.index<state.entries.length-1}
+function swipeDirection(input){
+ const dx=input.dx||0,dy=input.dy||0,startX=input.startX,width=input.width||0;
+ if(input.blocked)return null;
+ if(!Number.isFinite(startX)||width<=0)return null;
+ if(startX<28||startX>width-28)return null;
+ if(Math.abs(dx)<64)return null;
+ if(Math.abs(dx)<Math.abs(dy)*1.6)return null;
+ return dx>0?"back":"forward"}
 function isStandaloneDisplay(standaloneMedia,iosStandalone){return standaloneMedia===true||iosStandalone===true}
 function installPlatform(userAgent){
  const ua=String(userAgent||"").toLowerCase();
  if(/iphone|ipad|ipod/.test(ua))return"ios";
  if(/android/.test(ua))return"android";
  return"other"}
-if(typeof module!=="undefined"&&module.exports){module.exports={APP_VERSION,CATEGORIES,ADMIN_LEVELS,seedData,demoScanItems,DEMO_SCAN_TOTAL_CENTS,sumItems,profileReceipts,profileTotal,adminTotal,categoryTotals,visibleReceipts,isAdminLevel,canRegister,levelRank,needsUpgradeConfirmation,applyAdminLevel,adminProfileView,aggregateStats,adminViewData,adminReceiptEntries,controlStatus,barPercent,normalizeName,categorize,categorizeDetailed,productKey,foldText,parseReceiptText,parseScore,chooseBestParse,countCorrections,mergeParses,mergeSecondPass,similarName,snapshotItems,recognitionStats,validateSavedConsent,isStandaloneDisplay,installPlatform}}
+if(typeof module!=="undefined"&&module.exports){module.exports={APP_VERSION,CATEGORIES,ADMIN_LEVELS,seedData,demoScanItems,DEMO_SCAN_TOTAL_CENTS,sumItems,profileReceipts,profileTotal,adminTotal,categoryTotals,visibleReceipts,isAdminLevel,canRegister,levelRank,needsUpgradeConfirmation,applyAdminLevel,adminProfileView,aggregateStats,adminViewData,adminReceiptEntries,controlStatus,barPercent,normalizeName,categorize,categorizeDetailed,productKey,foldText,parseReceiptText,parseScore,chooseBestParse,countCorrections,mergeParses,mergeSecondPass,similarName,snapshotItems,recognitionStats,validateSavedConsent,isStandaloneDisplay,installPlatform,createNavState,navPush,navReplace,navBack,navForward,navCanBack,navCanForward,swipeDirection}}
 </script>
 <script>
 "use strict";
@@ -534,6 +560,58 @@ if(savedConsent){
 }else{
  try{localStorage.removeItem(CONSENT_KEY)}catch(e){}
 }
+const VIEW_LABELS={start:"Start",dashboard:"Übersicht",receipts:"Bons",detail:"Bon-Detail",add:"Bon hinzufügen",crop:"Zuschnitt",ocr:"Erkennung",review:"Prüfen",manual:"Manuell",admin:"Admin","admin-profile":"Admin-Profil",settings:"Einstellungen",more:"Mehr"};
+const SUBVIEWS=new Set(["detail","crop","ocr","review","manual","admin-profile","settings"]);
+function currentEntry(){return{view,role,selectedReceipt,adminProfile}}
+let navState=createNavState(currentEntry()),historyIndex=0;
+function syncHistory(replace){
+ try{
+  if(!window.history||!window.history.pushState)return;
+  const state={kbNav:navState.index};
+  if(replace)window.history.replaceState(state,"");else window.history.pushState(state,"");
+  historyIndex=navState.index;
+ }catch(e){}}
+function applyEntry(entry){
+ if(!entry)return;
+ view=entry.view;role=entry.role;selectedReceipt=entry.selectedReceipt;adminProfile=entry.adminProfile;
+ pendingLevel=null;render();try{window.scrollTo(0,0)}catch(e){}}
+function navigate(nextView,replace){
+ view=nextView;
+ if(replace)navReplace(navState,currentEntry());else navPush(navState,currentEntry());
+ syncHistory(!!replace);render();try{window.scrollTo(0,0)}catch(e){}}
+function resetNav(nextView){
+ view=nextView;navState=createNavState(currentEntry());syncHistory(true);render();try{window.scrollTo(0,0)}catch(e){}}
+function fallbackView(){
+ if(view==="detail")return role==="admin"&&adminProfile?"admin-profile":"receipts";
+ if(view==="admin-profile")return"admin";
+ if(["crop","ocr","review","manual"].includes(view))return"add";
+ return role==="admin"?"admin":"dashboard"}
+function layerOpen(){const l=document.querySelector("#layer");return !!(l&&l.innerHTML.includes("overlay"))}
+function goBack(){
+ if(tourStep>=0){endTour();return}
+ if(layerOpen()){closeLayer();return}
+ if(view==="ocr"&&busy){ocrCancelled=true;if(ocrWorker){ocrWorker.terminate().catch(()=>{});ocrWorker=null}return}
+ if(navCanBack(navState)){
+  if(window.history&&window.history.back&&historyIndex===navState.index&&navState.index>0){window.history.back();return}
+  applyEntry(navBack(navState));syncHistory(true);return}
+ if(SUBVIEWS.has(view))navigate(fallbackView(),true)}
+function goForward(){
+ if(tourStep>=0||layerOpen()||busy)return;
+ if(!navCanForward(navState))return;
+ if(window.history&&window.history.forward&&historyIndex===navState.index){window.history.forward();return}
+ applyEntry(navForward(navState));syncHistory(true)}
+function navBar(){
+ if(!entered||tourStep>=0)return"";
+ const canBack=navCanBack(navState),canForward=navCanForward(navState),sub=SUBVIEWS.has(view);
+ if(!canBack&&!canForward&&!sub)return"";
+ const prev=canBack?navState.entries[navState.index-1]:null;
+ const next=canForward?navState.entries[navState.index+1]:null;
+ return`<div class="navbar" aria-label="Navigation">
+ ${canBack||sub?`<button class="backbtn" id="backBtn" data-action="go-back" aria-label="Zurück${prev?" zu "+VIEW_LABELS[prev.view]:""}">← Zurück</button>`:""}
+ ${prev?`<span class="navhint">zu ${VIEW_LABELS[prev.view]||prev.view}</span>`:""}
+ ${canForward?`<button class="forwardbtn" id="forwardBtn" data-action="go-forward" aria-label="Vorwärts zu ${VIEW_LABELS[next.view]}">Vorwärts →</button>`:""}
+ </div>`}
+syncHistory(true);
 function saveConsentForRole(nextRole){
  const profileId=nextRole==="admin"?"bobby":nextRole,p=profile(profileId);
  if(!p)return false;
@@ -568,12 +646,13 @@ function installCard(){
 function showIntro(){
  showLayer(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Kurze Einführung"><div class="sheet">
  <h2>🧾 So einfach geht es</h2>
- <p class="muted">Vier Schritte – mehr musst du nicht wissen.</p>
+ <p class="muted">Fünf Schritte – mehr musst du nicht wissen.</p>
  <div class="introsteps">
   <div class="introstep"><span class="num">1</span><span><b>📸 Bon fotografieren</b>Foto machen oder aus der Galerie wählen. Die Erkennung läuft auf deinem Handy.</span></div>
   <div class="introstep"><span class="num">2</span><span><b>✅ Positionen prüfen</b>Unsichere Zeilen sind markiert. Korrigieren, bis die Kontrollsumme stimmt.</span></div>
   <div class="introstep"><span class="num">3</span><span><b>🗂️ Budget &amp; Statistiken sehen</b>Die App sortiert alles in Kategorien und zeigt deine Ausgaben.</span></div>
   <div class="introstep"><span class="num">4</span><span><b>🛡️ Admin-Stufe selbst wählen</b>Du entscheidest einmal, wie viel der Admin sehen darf. Später jederzeit änderbar.</span></div>
+  <div class="introstep"><span class="num">5</span><span><b>⬅️ Zurück und Wischen</b>Der große Zurück-Knopf ist immer oben links. Du kannst auch in der Mitte des Bildschirms nach rechts wischen für zurück und nach links für vorwärts – nicht vom Rand wischen.</span></div>
  </div>
  <div class="btnrow"><button class="btn" data-action="intro-close">Los geht’s</button>
  <button class="btn ghost" data-action="intro-skip">Überspringen</button></div>
@@ -713,15 +792,13 @@ function viewReceipts(){
  ${list.map(r=>receiptCard(r,false)).join("")||'<section class="card">Keine Bons gefunden.</section>'}`}
 function viewReceiptDetail(){
  const r=data.receipts.find(x=>x.id===selectedReceipt);
- if(!r)return`<button class="back" data-action="nav" data-view="receipts">← Zurück</button><section class="card">Bon nicht gefunden.</section>`;
+ if(!r)return`<section class="card">Bon nicht gefunden.</section>`;
  const owner=profile(r.profileId),own=role!=="admin"&&r.profileId===role;
  if(role==="admin"&&(!owner||owner.adminLevel!=="full")){
-  return`<button class="back" data-action="nav" data-view="admin">← Zurück zur Admin-Übersicht</button>
-  <section class="card"><h2>🔒 Details nicht freigegeben</h2>
+  return`  <section class="card"><h2>🔒 Details nicht freigegeben</h2>
   <p>Dieses Profil erlaubt dem Admin keine Produktnamen, Einzelpositionen oder Bonfotos.</p></section>`}
  const photo=r.photoUrl?`<p><img class="photo" src="${r.photoUrl}" alt="Kassenbon-Foto"></p>`:"";
- return`<button class="back" data-action="nav" data-view="${role==="admin"&&adminProfile?"admin-profile":"receipts"}">← Zurück</button>
- <h1>🧾 ${esc(r.store)}</h1><p class="muted">${fmtDate(r.date)} · Profil: ${esc(owner?owner.name:r.profileId)} · Demo-Daten</p>
+ return` <h1>🧾 ${esc(r.store)}</h1><p class="muted">${fmtDate(r.date)} · Profil: ${esc(owner?owner.name:r.profileId)} · Demo-Daten</p>
  <section class="card">${photo}<table><tr><th>Position</th><th>Kategorie</th><th class="r">Betrag</th></tr>
  ${r.items.map(i=>`<tr><td>${esc(i.name)}<br><span class="small muted">Menge: ${i.qty}</span></td><td>${CAT_ICON[i.category]||""} ${esc(i.category)}</td><td class="r">${eur(i.priceCents)}</td></tr>`).join("")}
  <tr><td colspan="2"><b>Gesamt</b></td><td class="r"><b>${eur(r.totalCents)}</b></td></tr></table>
@@ -734,8 +811,7 @@ function viewAdd(){
  const photoList=photos.length?photos.map((p,i)=>`<div class="thumbbar"><img src="${p.dataUrl}" alt="Bonfoto Teil ${i+1}">
   <span style="flex:1"><b>Foto ${i+1}</b><br><span class="small muted">bereit für Zuschnitt</span></span>
   <button class="btn ghost" style="width:auto" data-action="photo-remove" data-idx="${i}">Entfernen</button></div>`).join(""):"";
- return`<button class="back" data-action="nav" data-view="dashboard">← Zurück</button>
- <h1>📸 Kassenbon hinzufügen</h1>
+ return` <h1>📸 Kassenbon hinzufügen</h1>
  <div class="display"><span class="muted">LOKALE ERKENNUNG · KEIN UPLOAD</span><br>
  <b>Foto bleibt auf diesem Handy.</b><br><span class="muted">Beim ersten Scan lädt die App ca. 6 MB Erkennungs-Dateien von unserem eigenen Speicher. Danach geht es schneller.</span></div>
  ${saved&&!draft?`<div class="notice"><b>💾 Entwurf gefunden</b> vom ${new Date(saved.savedAt).toLocaleString("de-DE")}.<br>
@@ -762,8 +838,7 @@ function viewAdd(){
 function viewCrop(){
  if(!photos.length)return viewAdd();
  const p=photos[0];
- return`<button class="back" data-action="nav" data-view="add">← Zurück</button>
- <h1>✂️ Zuschnitt prüfen</h1>
+ return` <h1>✂️ Zuschnitt prüfen</h1>
  <p class="muted">Schiebe die Ränder so, dass nur der Bon im grünen Rahmen ist. Hintergrund stört die Erkennung am meisten. Gilt für alle ${photos.length} Foto(s).</p>
  <div class="cropwrap"><img src="${p.dataUrl}" alt="Bonfoto mit Zuschnitt-Rahmen" style="transform:rotate(${rotation}deg)">
  <div class="cropframe" style="left:${crop.l}%;right:${crop.r}%;top:${crop.t}%;bottom:${crop.b}%"></div></div>
@@ -843,7 +918,7 @@ function loadOcrScript(){
 async function runOcr(){
  if(busy||!photos.length)return;
  busy=true;ocrCancelled=false;const started=Date.now();
- ocrState={status:"Erkennung wird vorbereitet …",progress:0,elapsed:0};view="ocr";render();
+ ocrState={status:"Erkennung wird vorbereitet …",progress:0,elapsed:0};navigate("ocr");
  const tick=setInterval(()=>{if(ocrState){ocrState.elapsed=Math.round((Date.now()-started)/1000);
   const el=document.querySelector(".display");if(el&&view==="ocr")render()}},1000);
  try{
@@ -887,12 +962,12 @@ async function runOcr(){
     diffBeforeCents:merged.diffCents,confidence:null}};
   photoUrl=storedPhoto;
   persistDraft();
-  view="review";render();
+  navigate("review",true);
   toast(merged.diffCents===0?"Erkennung fertig – Kontrollsumme stimmt. Bitte trotzdem prüfen.":
    "Erkennung fertig – bitte unsichere Positionen und Kontrollsumme prüfen.");
  }catch(e){
-  if(ocrCancelled||String(e&&e.message)==="cancelled"){view="crop";render();toast("Erkennung abgebrochen. Foto ist noch da.")}
-  else{view="crop";render();
+  if(ocrCancelled||String(e&&e.message)==="cancelled"){navigate("crop",true);toast("Erkennung abgebrochen. Foto ist noch da.")}
+  else{navigate("crop",true);
    showLayer(`<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><h2>⚠️ Erkennung nicht möglich</h2>
    <p>${esc(e&&e.message?e.message:String(e))}</p>
    <p class="muted">Dein Foto wurde nicht hochgeladen. Du kannst es erneut versuchen oder den Bon manuell eingeben.</p>
@@ -917,7 +992,7 @@ function makeDraft(withPhoto){
   originalMeta:{store:"Penny",date:"2026-12-29",totalCents:DEMO_SCAN_TOTAL_CENTS},
   ocrMeta:{seconds:0,passes:0,photos:0,addedFromSecond:0,priceAlternatives:0,diffBeforeCents:0}};
  persistDraft();
- view="review";render()}
+ navigate("review")}
 function paperText(){
  if(!draft)return"";
  const lines=[draft.store.toUpperCase(),"Demo-Kassenbon",fmtDate(draft.date),""];
@@ -933,8 +1008,7 @@ function viewReview(){
  const st=controlStatus(draft.items,draft.totalCents);
  const corr=draftCorrections(),meta=draft.ocrMeta||{};
  const uncertainCount=draft.items.filter(i=>i.uncertain).length;
- return`<button class="back" data-action="nav" data-view="add">← Zurück</button>
- <h1>✅ Erkennung prüfen</h1>
+ return` <h1>✅ Erkennung prüfen</h1>
  <p class="muted">${draft.source==="ocr"?"Lokale Erkennung auf diesem Handy – nichts wurde hochgeladen.":"Simulierter Demo-Bon."}
  Bitte jede Position prüfen. Erst nach deiner Bestätigung wird gespeichert. Der Entwurf ist auf dem Gerät gesichert.</p>
  ${draft.withPhoto&&photoUrl?`<div class="thumbbar"><img src="${photoUrl}" alt="Bonfoto klein">
@@ -984,8 +1058,7 @@ function controlHtml(st){
 function viewManual(){
  if(!manualItems)manualItems=[{name:"",priceCents:0,category:"Grundnahrungsmittel"}];
  const total=sumItems(manualItems);
- return`<button class="back" data-action="nav" data-view="add">← Zurück</button>
- <h1>✍️ Bon manuell eingeben</h1><p class="muted">Rückfallweg, wenn ein Foto nicht lesbar ist. Demo-Daten, nur auf diesem Gerät.</p>
+ return` <h1>✍️ Bon manuell eingeben</h1><p class="muted">Rückfallweg, wenn ein Foto nicht lesbar ist. Demo-Daten, nur auf diesem Gerät.</p>
  <section class="card"><label>Laden</label><input id="manualStore" type="text" placeholder="z. B. ALDI">
  <label>Datum</label><input id="manualDate" type="date" value="${new Date().toISOString().slice(0,10)}">
  ${manualItems.map((i,idx)=>`<div class="itemrow"><div class="itemgrid">
@@ -1030,12 +1103,10 @@ function viewAdmin(){
  </section>`}
 function viewAdminProfile(){
  const p=adminProfileView(data,adminProfile);
- if(!p)return`${roleBar()}<button class="back" data-action="nav" data-view="admin">← Zurück zur Admin-Übersicht</button>
- <section class="card"><h2>📊 Nur Gesamtstatistiken</h2><p>Dieses Profil ist für den Admin nicht als Person sichtbar. Es fließt nur in die zusammengefassten Kennzahlen ein.</p></section>`;
+ if(!p)return`${roleBar()} <section class="card"><h2>📊 Nur Gesamtstatistiken</h2><p>Dieses Profil ist für den Admin nicht als Person sichtbar. Es fließt nur in die zusammengefassten Kennzahlen ein.</p></section>`;
  if(p.level==="partial"){
   const rs=p.receipts;
-  return`<button class="back" data-action="nav" data-view="admin">← Zurück zur Admin-Übersicht</button>
-  <h1>🧩 ${esc(p.pseudonym)}</h1><p class="muted">Teilweise Details · kein Name, keine E-Mail, keine Produktnamen, keine Bonfotos · Ausgaben ${eur(p.totalCents)}</p>
+  return`  <h1>🧩 ${esc(p.pseudonym)}</h1><p class="muted">Teilweise Details · kein Name, keine E-Mail, keine Produktnamen, keine Bonfotos · Ausgaben ${eur(p.totalCents)}</p>
   <section class="card"><h2>📊 Erkennung</h2><p>${statsLine(rs)}</p></section>
   <h2>🧾 Bons als Zusammenfassung</h2>
   ${rs.map(r=>`<details open><summary>${esc(r.store)} · ${fmtDate(r.date)} · ${eur(r.totalCents)}</summary>
@@ -1043,8 +1114,7 @@ function viewAdminProfile(){
    <table>${Object.entries(r.categoryTotals).sort((a,b)=>b[1]-a[1]).map(([cat,cents])=>`<tr><td>${CAT_ICON[cat]||""} ${esc(cat)}</td><td class="r">${eur(cents)}</td></tr>`).join("")}</table>
    </details>`).join("")}`}
  const rs=p.receipts;
- return`<button class="back" data-action="nav" data-view="admin">← Zurück zur Admin-Übersicht</button>
- <h1>🔎 ${esc(p.name)}</h1><p class="muted">Volle Details · ${esc(p.email)} · Budget ${eur(p.budgetCents)} · Ausgaben ${eur(p.totalCents)}</p>
+ return` <h1>🔎 ${esc(p.name)}</h1><p class="muted">Volle Details · ${esc(p.email)} · Budget ${eur(p.budgetCents)} · Ausgaben ${eur(p.totalCents)}</p>
  <section class="card"><h2>📊 Erkennung</h2><p>${statsLine(rs)}</p></section>
  <section class="card"><h2>🗂️ Kategorien</h2>${categoryBlock(rs.map(r=>({...r,items:r.items})))}</section>
  <h2>🧾 Bons und Positionen</h2>
@@ -1058,8 +1128,7 @@ function adminPreviewText(level){
  return"Der Admin sieht deinen Namen, deine E-Mail, Bons, Produktnamen, Mengen, Preise, Kategorien und Bonfotos."}
 function viewSettings(){
  const p=currentProfile(),selected=pendingLevel||p.adminLevel;
- return`${roleBar()}<button class="back" data-action="nav" data-view="dashboard">← Zurück</button>
- <h1>⚙️ Einstellungen</h1>
+ return`${roleBar()} <h1>⚙️ Einstellungen</h1>
  <section class="card" id="settingsCard"><h2>Wie viel darf der Admin sehen?</h2>
  <p class="muted">Aktuell: <b>${ADMIN_LEVELS[p.adminLevel].icon} ${ADMIN_LEVELS[p.adminLevel].label}</b>. Deine eigene Ansicht bleibt immer vollständig. Die Stufe begrenzt nur die Admin-Sicht und hilft, den Service zu verbessern und künftige Funktionen zu entwickeln.</p>
  ${levelCards("settingsLevel",selected,"settings-level")}
@@ -1079,7 +1148,7 @@ function viewSettings(){
  <button class="btn secondary" data-action="intro-open">Kurze Einführung öffnen</button></section>`}
 function viewMore(){
  return`${roleBar()}<h1>☰ Mehr</h1>
- <section class="card"><h2>🧭 Einführung &amp; Demo</h2><p class="muted">Erst die vier Schritte, dann die Tour mit Stufenwahl, Budget, Bon-Prüfung, Einstellungen und begrenzter Admin-Ansicht. Sie speichert keine echten Daten.</p>
+ <section class="card"><h2>🧭 Einführung &amp; Demo</h2><p class="muted">Erst die fünf Schritte, dann die Tour mit Stufenwahl, Budget, Bon-Prüfung, Einstellungen und begrenzter Admin-Ansicht. Sie speichert keine echten Daten.</p>
  <div class="btnrow"><button class="btn secondary" data-action="intro-open">Kurze Einführung öffnen</button>
  <button class="btn ghost" data-action="tour-start">Geführte Demo starten</button></div></section>
  ${installCard()}
@@ -1092,7 +1161,12 @@ function viewMore(){
  <div class="btnrow two"><button class="btn ghost" data-action="export">⬇️ Demo-Daten exportieren</button>
  <button class="btn ghost" data-action="reset-demo">↩️ Demo zurücksetzen</button></div></section>
  <section class="card"><h2>Version &amp; Verlauf</h2>
- <details open><summary>v0.4.0 – Einmal zustimmen, direkt starten, App installieren</summary><ul>
+ <details open><summary>v0.5.0 – Zurück-Knopf und Wischen</summary><ul>
+ <li>Großer Zurück-Knopf immer oben links in Unteransichten</li>
+ <li>Zurück führt zur vorherigen Ebene, Vorwärts wieder zur nächsten</li>
+ <li>In der Bildschirmmitte wischen: rechts zurück, links vorwärts</li>
+ <li>Nicht vom Rand wischen, damit nichts aus Versehen passiert</li></ul></details>
+ <details><summary>v0.4.0 – Einmal zustimmen, direkt starten, App installieren</summary><ul>
  <li>Zustimmung und Admin-Stufe werden gemerkt – keine Abfrage bei jedem Start</li>
  <li>Kurze Einführung in vier Schritten, überspringbar und später wieder zu öffnen</li>
  <li>App auf den Startbildschirm installieren, auf Android möglichst mit einem Tipp</li>
@@ -1115,10 +1189,10 @@ function viewMore(){
  <li>Foto-Vorschau, simulierte Erkennung und Prüfansicht mit Kontrollsumme</li>
  <li>Automatische Kategorien, Korrekturen werden gemerkt</li>
  <li>Geführte Demo und „Das ist neu“</li></ul></details>
- <p class="small muted">App-Version 0.4.0 · Prüf-Link-Parameter ?v=4 ist nur gegen alte Browser-Zwischenspeicher.</p></section>`}
+ <p class="small muted">App-Version 0.5.0 · Prüf-Link-Parameter ?v=5 ist nur gegen alte Browser-Zwischenspeicher.</p></section>`}
 function render(){
  const views={start:viewStart,dashboard:viewDashboard,receipts:viewReceipts,detail:viewReceiptDetail,add:viewAdd,crop:viewCrop,ocr:viewOcr,review:viewReview,manual:viewManual,admin:viewAdmin,"admin-profile":viewAdminProfile,settings:viewSettings,more:viewMore};
- $("#app").innerHTML=(views[view]||viewDashboard)()+bottomNav();
+ $("#app").innerHTML=navBar()+(views[view]||viewDashboard)()+bottomNav();
  if(tourStep>=0)renderTour()}
 function showLayer(html){$("#layer").innerHTML=html}
 function closeLayer(){$("#layer").innerHTML=""}
@@ -1126,12 +1200,12 @@ function whatsNew(){
  if(!savedConsent)return;
  try{if(localStorage.getItem("kassenbon-seen-version")===APP_VERSION)return}catch(e){}
  showLayer(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Das ist neu"><div class="sheet">
- <h2>✨ Das ist neu in v0.4.0</h2>
+ <h2>✨ Das ist neu in v0.5.0</h2>
  <div class="display"><span class="muted">KASSEN-DISPLAY</span><br><b style="font-size:24px">SUMME&nbsp;&nbsp;14,61 €</b></div>
- <ul><li>✅ <b>Einmal zustimmen genügt</b> – die App startet direkt in deinem Profil</li>
- <li>🧭 <b>Kurze Einführung</b> in vier Schritten, jederzeit unter „Mehr“</li>
- <li>📲 <b>App installieren</b> – auf Android möglichst mit einem Tipp auf den Startbildschirm</li>
- <li>🎛️ Kassen-Styles Mint, Bernstein und Schwarz-Weiß bleiben wählbar</li></ul>
+ <ul><li>⬅️ <b>Großer Zurück-Knopf</b> immer oben links in Unteransichten</li>
+ <li>👉 <b>Nach rechts wischen</b> in der Bildschirmmitte geht zurück</li>
+ <li>👈 <b>Nach links wischen</b> geht wieder vorwärts, wenn du gerade zurück warst</li>
+ <li>🛡️ <b>Nicht vom Rand wischen</b> – Randberührungen lösen nichts aus</li></ul>
  <div class="btnrow"><button class="btn" data-action="whatsnew-demo">▶️ Demo ansehen</button>
  <button class="btn ghost" data-action="whatsnew-close">Verstanden</button></div></div></div>`)}
 function markSeen(){try{localStorage.setItem("kassenbon-seen-version",APP_VERSION)}catch(e){}}
@@ -1145,7 +1219,8 @@ const TOUR=[
  {title:"7. Unsichere Position prüfen",text:"Unsichere Positionen sind gelb markiert. Kategorie ändern, Preis korrigieren und Kontrollsumme beachten. Erst deine Bestätigung speichert.",setup:()=>{entered=true;role="bobby";if(!draft)makeDraft(false);view="review"},target:"#uncertainItem"},
  {title:"8. Admin sieht nur Erlaubtes",text:"Als Admin siehst du volle Details nur bei Profilen, die das erlaubt haben. Teilweise Profile bleiben ohne Namen und Produkte, Statistik-Profile erscheinen gar nicht als Person.",setup:()=>{entered=true;role="admin";view="admin"},target:"#adminNotice"},
  {title:"9. App installieren",text:"Auf Android erscheint möglichst ein großer Installieren-Knopf. Sonst zeigt die Karte die wenigen Schritte für Android Chrome oder iPhone Safari. Danach öffnet das Symbol die App direkt.",setup:()=>{entered=true;role="bobby";view="more"},target:"#installCard"},
- {title:"10. Fertig",text:"Das ist der OCR-Prüfstand. Echte Konten und Datenbank kommen erst, wenn die Erkennung auf echten Bons gut genug ist.",setup:()=>{entered=true;role="bobby";view="more"},target:"#app .card"}];
+ {title:"10. Zurück und Wischen",text:"Der große Zurück-Knopf ist immer oben links. In der Mitte des Bildschirms nach rechts wischen geht zurück, nach links wieder vorwärts. Nicht vom Rand wischen, damit nichts aus Versehen passiert.",setup:()=>{entered=true;role="bobby";view="settings"},target:"#backBtn"},
+ {title:"11. Fertig",text:"Das ist der OCR-Prüfstand. Echte Konten und Datenbank kommen erst, wenn die Erkennung auf echten Bons gut genug ist.",setup:()=>{entered=true;role="bobby";view="more"},target:"#app .card"}];
 function startTour(){markSeen();closeLayer();tourStep=0;applyTour()}
 function applyTour(){const step=TOUR[tourStep];if(!step){tourStep=-1;render();return}step.setup();render()}
 function renderTour(){
@@ -1162,9 +1237,8 @@ function renderTour(){
 function endTour(){
  tourStep=-1;const box=$("#tourBox");if(box)box.remove();
  document.querySelectorAll(".highlight").forEach(e=>e.classList.remove("highlight"));
- if(savedConsent){role=savedConsent.role;entered=true;view=role==="admin"?"admin":"dashboard"}
- else{entered=false;role="bobby";view="start"}
- render()}
+ if(savedConsent){role=savedConsent.role;entered=true;resetNav(role==="admin"?"admin":"dashboard")}
+ else{entered=false;role="bobby";resetNav("start")}}
 function toast(msg,undo){
  clearTimeout(toastTimer);
  showLayer(`<div class="toast"><span style="flex:1">${esc(msg)}</span>${undo?'<button data-action="undo-delete">↩️ Rückgängig</button>':""}<button data-action="toast-close" aria-label="Schließen">✕</button></div>`);
@@ -1195,7 +1269,7 @@ function saveDraft(){
   <p class="muted">Dein Entwurf bleibt erhalten. Lösche ggf. alte Demo-Bons oder setze die Demo zurück und versuche es erneut.</p>
   <div class="btnrow"><button class="btn" data-action="toast-close">Verstanden</button></div></div></div>`);
   return}
- discardDraft();view="receipts";render();
+ discardDraft();navigate("receipts",true);
  toast(corr.total?`Bon gespeichert. ${corr.total} Korrektur(en) gezählt und gemerkt.`:"Bon gespeichert – keine Korrekturen nötig.")}
 document.addEventListener("click",e=>{
  const el=e.target.closest("[data-action]");if(!el)return;
@@ -1215,7 +1289,7 @@ document.addEventListener("click",e=>{
  else if(a==="enter"){if(!canRegister(selectedLevel,consent))return;role=el.dataset.role;
    if(role!=="admin"){applyAdminLevel(data,role,selectedLevel,true);saveData()}
    saveConsentForRole(role);markIntroSeen();
-   entered=true;view=role==="admin"?"admin":"dashboard";render()}
+   entered=true;resetNav(role==="admin"?"admin":"dashboard")}
  else if(a==="settings-save"){
    const p=currentProfile(),next=pendingLevel||p.adminLevel;
    if(next===p.adminLevel)return;
@@ -1229,9 +1303,11 @@ document.addEventListener("click",e=>{
  else if(a==="settings-confirm"){
    const p=currentProfile(),next=pendingLevel||p.adminLevel;
    applyAdminLevel(data,p.id,next,true);saveData();updateSavedConsentLevel(p.id,next);pendingLevel=null;closeLayer();render();toast("Neue Stufe gespeichert.")}
- else if(a==="nav"){view=el.dataset.view;if(view==="dashboard"&&role==="admin")role="bobby";render();window.scrollTo(0,0)}
- else if(a==="open-receipt"){selectedReceipt=el.dataset.id;view="detail";render()}
- else if(a==="admin-profile"){adminProfile=el.dataset.id;view="admin-profile";render()}
+ else if(a==="go-back")goBack();
+ else if(a==="go-forward")goForward();
+ else if(a==="nav"){const next=el.dataset.view;if(next==="dashboard"&&role==="admin")role="bobby";navigate(next)}
+ else if(a==="open-receipt"){selectedReceipt=el.dataset.id;navigate("detail")}
+ else if(a==="admin-profile"){adminProfile=el.dataset.id;navigate("admin-profile")}
  else if(a==="demo-scan"){
    if(busy)return;busy=true;render();
    setTimeout(()=>{busy=false;makeDraft(false)},400)}
@@ -1251,14 +1327,14 @@ document.addEventListener("click",e=>{
  else if(a==="alt-price"){
    const i=draft.items[Number(el.dataset.idx)];i.priceCents=i.altPriceCents;i.altPriceCents=null;i.uncertain=false;persistDraft();render()}
  else if(a==="draft-resume"){
-   const s=loadSavedDraft();if(s){draft=s.draft;photoUrl=s.photoUrl;photos=s.photos||[];view="review";render()}}
+   const s=loadSavedDraft();if(s){draft=s.draft;photoUrl=s.photoUrl;photos=s.photos||[];navigate("review")}}
  else if(a==="draft-discard"){
    showLayer(`<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><h2>Entwurf verwerfen?</h2>
    <p>Der gesicherte Entwurf mit Foto und Positionen wird gelöscht.</p>
    <div class="btnrow"><button class="btn danger" data-action="draft-discard-confirm">Ja, verwerfen</button>
    <button class="btn ghost" data-action="toast-close">Abbrechen</button></div></div></div>`)}
- else if(a==="draft-discard-confirm"){discardDraft();closeLayer();view="add";render();toast("Entwurf verworfen.")}
- else if(a==="manual-open"){manualItems=null;view="manual";render()}
+ else if(a==="draft-discard-confirm"){discardDraft();closeLayer();navigate("add",true);toast("Entwurf verworfen.")}
+ else if(a==="manual-open"){manualItems=null;closeLayer();navigate("manual")}
  else if(a==="manual-add"){manualItems.push({name:"",priceCents:0,category:"Grundnahrungsmittel"});render()}
  else if(a==="manual-save"){
    const store=$("#manualStore").value.trim(),date=$("#manualDate").value;
@@ -1267,7 +1343,7 @@ document.addEventListener("click",e=>{
    for(const i of items){learned[foldText(store)+"|"+productKey(i.name)]=i.category;learned[productKey(i.name)]=i.category}saveLearned();
    data.receipts.push({id:"r"+Date.now(),profileId:currentProfile().id,store,date,totalCents:sumItems(items),recognized:0,corrected:0,items});
    if(!saveData()){data.receipts.pop();toast(storageError||"Speichern fehlgeschlagen.");return}
-   manualItems=null;view="receipts";render();toast("Manueller Bon gespeichert.")}
+   manualItems=null;navigate("receipts",true);toast("Manueller Bon gespeichert.")}
  else if(a==="item-add"){draft.items.push({name:"Neue Position",qty:1,unit:"Stk",unitPriceCents:null,priceCents:0,category:"Sonstiges",originalCategory:"Sonstiges",uncertain:false});persistDraft();render()}
  else if(a==="item-delete"){draft.items.splice(Number(el.dataset.idx),1);persistDraft();render()}
  else if(a==="draft-save")saveDraft();
@@ -1280,7 +1356,7 @@ document.addEventListener("click",e=>{
    <button class="btn ghost" data-action="toast-close">Abbrechen</button></div></div></div>`)}
  else if(a==="delete-confirm"){
    const idx=data.receipts.findIndex(x=>x.id===el.dataset.id);if(idx<0)return;
-   deletedBackup={receipt:data.receipts[idx],index:idx};data.receipts.splice(idx,1);saveData();view="receipts";render();
+   deletedBackup={receipt:data.receipts[idx],index:idx};data.receipts.splice(idx,1);saveData();navigate("receipts",true);
    toast("Bon gelöscht.",true)}
  else if(a==="undo-delete"){
    if(deletedBackup){data.receipts.splice(Math.min(deletedBackup.index,data.receipts.length),0,deletedBackup.receipt);deletedBackup=null;saveData();render()}
@@ -1301,13 +1377,13 @@ document.addEventListener("click",e=>{
    resetBackup={data:JSON.parse(JSON.stringify(data)),learned:{...learned},consent:savedConsent?{...savedConsent}:null,role,entered};
    data=seedData();learned={};pendingLevel=null;discardDraft();saveData();saveLearned();clearSavedConsent();
    try{localStorage.removeItem(INTRO_KEY)}catch(e){}
-   consent=false;selectedLevel=null;entered=false;role="bobby";view="start";render();
+   consent=false;selectedLevel=null;entered=false;role="bobby";resetNav("start");
    showLayer(`<div class="toast"><span style="flex:1">Demo-Daten zurückgesetzt.</span>
    <button data-action="reset-undo">↩️ Rückgängig</button><button data-action="toast-close" aria-label="Schließen">✕</button></div>`)}
  else if(a==="reset-undo"){
    if(resetBackup){data=resetBackup.data;learned=resetBackup.learned;savedConsent=resetBackup.consent;role=resetBackup.role||"bobby";entered=!!resetBackup.entered;resetBackup=null;saveData();saveLearned();
     if(savedConsent)safeSet(CONSENT_KEY,JSON.stringify(savedConsent));
-    view=entered?(role==="admin"?"admin":"dashboard"):"start";render()}
+    resetNav(entered?(role==="admin"?"admin":"dashboard"):"start")}
    closeLayer();toast("Vorherige Demo-Daten wiederhergestellt.")}
  else if(a==="export"){
    const exportData=role==="admin"?adminViewData(data):{profile:currentProfile(),receipts:profileReceipts(data,currentProfile().id)};
@@ -1319,7 +1395,7 @@ document.addEventListener("change",e=>{
  if(a==="consent"){consent=el.checked;render()}
  else if(a==="register-level"){selectedLevel=el.value;render()}
  else if(a==="settings-level"){pendingLevel=el.value;render()}
- else if(a==="role"){role=el.value;pendingLevel=null;saveConsentForRole(role);view=role==="admin"?"admin":"dashboard";render()}
+ else if(a==="role"){role=el.value;pendingLevel=null;saveConsentForRole(role);resetNav(role==="admin"?"admin":"dashboard")}
  else if(a==="filter-cat"){filters.cat=el.value;render()}
  else if(a==="filter-store"){filters.store=el.value;render()}
  else if(a==="photo"){
@@ -1359,6 +1435,33 @@ function refreshControl(){
  if(box)box.innerHTML=controlHtml(st);
  if(btn)btn.disabled=!st.ok;
  persistDraft()}
+window.addEventListener("popstate",e=>{
+ const idx=e&&e.state&&Number.isInteger(e.state.kbNav)?e.state.kbNav:null;
+ if(tourStep>=0||layerOpen()){
+  if(tourStep>=0)endTour();else closeLayer();
+  try{if(window.history&&window.history.forward)window.history.forward()}catch(err){}
+  return}
+ if(idx===null){
+  if(navCanBack(navState)){applyEntry(navBack(navState));syncHistory(true)}
+  return}
+ const clamped=Math.max(0,Math.min(idx,navState.entries.length-1));
+ navState.index=clamped;historyIndex=clamped;applyEntry(navState.entries[clamped])});
+let swipeStart=null;
+document.addEventListener("touchstart",e=>{
+ const t=e.touches&&e.touches[0];if(!t){swipeStart=null;return}
+ const target=e.target;
+ const blocked=!!(tourStep>=0||busy||layerOpen()||
+  (target&&target.closest&&target.closest("input,select,textarea,button,a,label,.cropwrap,.overlay,.sheet,.tour,.toast,nav.bottom,header,[data-no-swipe]")));
+ swipeStart={x:t.clientX,y:t.clientY,blocked};
+},{passive:true});
+document.addEventListener("touchend",e=>{
+ if(!swipeStart)return;
+ const t=e.changedTouches&&e.changedTouches[0];const start=swipeStart;swipeStart=null;
+ if(!t)return;
+ const width=window.innerWidth||document.documentElement.clientWidth||0;
+ const dir=swipeDirection({dx:t.clientX-start.x,dy:t.clientY-start.y,startX:start.x,width,blocked:start.blocked});
+ if(dir==="back")goBack();else if(dir==="forward")goForward();
+},{passive:true});
 window.addEventListener("beforeinstallprompt",e=>{
  e.preventDefault();deferredInstallPrompt=e;
  if(["start","dashboard","settings","more"].includes(view))render()});
