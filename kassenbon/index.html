@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#06231b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kassenbon">
 <title>Kassenbon-App – Prototyp</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <style>
 :root{--bg:#cfd6d2;--card:#f4f1e6;--text:#14201a;--muted:#4c5a52;--line:#9fb0a6;--accent:#0e7a4d;--accent2:#0a5c3a;--soft:#dff3e4;--warn:#8a5200;--warnbg:#fff0cf;--danger:#a51f18;--dangerbg:#fdecea;--shadow:0 10px 26px rgba(10,35,25,.25),inset 0 1px 0 rgba(255,255,255,.7);--input:#fffdf4;--display:#06231b;--display2:#0a3527;--mint:#7dffc4;--mintdim:#3ecf8e;--metal:linear-gradient(165deg,#e8ecea,#c3ccc7 45%,#dde3df 70%,#aebbb3)}
 [data-theme="dark"]{--bg:#07120e;--card:#10201a;--text:#eafff2;--muted:#a9c8b6;--line:#2b4a3c;--accent:#3ecf8e;--accent2:#7dffc4;--soft:#123527;--warn:#ffd27a;--warnbg:#3d2f12;--danger:#ff9a94;--dangerbg:#40201e;--shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(125,255,196,.12);--input:#0a1a13;--display:#04170f;--display2:#07271b;--mint:#7dffc4;--mintdim:#3ecf8e;--metal:linear-gradient(165deg,#22352c,#131f19 45%,#1d2f26 70%,#0d1712)}
@@ -100,13 +108,17 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 .prev-mint{background:linear-gradient(165deg,#0a3527,#06231b);color:#7dffc4}
 .prev-amber{background:linear-gradient(165deg,#3a2408,#241503);color:#ffc46b}
 .prev-bw{background:#000;color:#fff}
+.introsteps{display:grid;gap:12px;margin:16px 0}.introstep{display:flex;gap:14px;align-items:flex-start;background:var(--soft);border:1.5px solid var(--line);border-radius:16px;padding:14px;font-size:17px}
+.introstep .num{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(165deg,var(--display2),var(--display));color:var(--mint);font-family:ui-monospace,Menlo,monospace;font-weight:900;font-size:20px;border:2px solid #000}
+.introstep b{display:block;font-size:18px}.installsteps{font-size:17px;line-height:1.55;padding-left:26px}.installsteps li{margin:8px 0}
+.installcard{border:2px solid var(--accent)}.installcard .btn{font-size:18px}
 @media(min-width:640px){.filters{grid-template-columns:1fr 1fr 1fr}.reviewgrid{display:grid;grid-template-columns:1fr 1.2fr;gap:14px;align-items:start}}
 </style>
 </head>
 <body>
 <header><div class="hbar">
   <div class="logo" aria-hidden="true">🧾</div>
-  <div class="htitle"><b>Kassenbon-App</b><span>OCR-Prüfstand · Demo-Profile · v0.3.0</span></div>
+  <div class="htitle"><b>Kassenbon-App</b><span>OCR-Prüfstand · Demo-Profile · v0.4.0</span></div>
   <span class="badge">DEMO</span>
   <button class="iconbtn" data-action="theme" aria-label="Hell oder Dunkel umschalten">◐</button>
 </div></header>
@@ -114,7 +126,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 <div id="layer"></div>
 <script data-core>
 "use strict";
-const APP_VERSION="0.3.0";
+const APP_VERSION="0.4.0";
 const CATEGORIES=["Grundnahrungsmittel","Obst & Gemüse","Protein","Milchprodukte","Getränke","Snacks & Süßes","Haushalt & Drogerie","Pfand & Rabatt","Sonstiges"];
 const ADMIN_LEVELS={
  stats:{rank:1,label:"Nur Gesamtstatistiken",icon:"📊"},
@@ -447,7 +459,23 @@ function mergeSecondPass(primary,secondary){
  primary.diffCents=primary.totalCents===null?null:primary.sumCents-primary.totalCents;
  return{added:taken,priceAlternatives}}
 
-if(typeof module!=="undefined"&&module.exports){module.exports={APP_VERSION,CATEGORIES,ADMIN_LEVELS,seedData,demoScanItems,DEMO_SCAN_TOTAL_CENTS,sumItems,profileReceipts,profileTotal,adminTotal,categoryTotals,visibleReceipts,isAdminLevel,canRegister,levelRank,needsUpgradeConfirmation,applyAdminLevel,adminProfileView,aggregateStats,adminViewData,adminReceiptEntries,controlStatus,barPercent,normalizeName,categorize,categorizeDetailed,productKey,foldText,parseReceiptText,parseScore,chooseBestParse,countCorrections,mergeParses,mergeSecondPass,similarName,snapshotItems,recognitionStats}}
+function validateSavedConsent(value,profiles){
+ if(!value||typeof value!=="object"||Array.isArray(value))return null;
+ const profileId=typeof value.profileId==="string"?value.profileId:"";
+ const role=value.role;
+ if(!Array.isArray(profiles)||!profiles.some(p=>p&&p.id===profileId))return null;
+ if(role!=="admin"&&role!==profileId)return null;
+ if(!isAdminLevel(value.level))return null;
+ const consentedAt=typeof value.consentedAt==="string"&&!Number.isNaN(Date.parse(value.consentedAt))?value.consentedAt:null;
+ if(!consentedAt)return null;
+ return{profileId,role,level:value.level,consentedAt,version:typeof value.version==="string"?value.version:""}}
+function isStandaloneDisplay(standaloneMedia,iosStandalone){return standaloneMedia===true||iosStandalone===true}
+function installPlatform(userAgent){
+ const ua=String(userAgent||"").toLowerCase();
+ if(/iphone|ipad|ipod/.test(ua))return"ios";
+ if(/android/.test(ua))return"android";
+ return"other"}
+if(typeof module!=="undefined"&&module.exports){module.exports={APP_VERSION,CATEGORIES,ADMIN_LEVELS,seedData,demoScanItems,DEMO_SCAN_TOTAL_CENTS,sumItems,profileReceipts,profileTotal,adminTotal,categoryTotals,visibleReceipts,isAdminLevel,canRegister,levelRank,needsUpgradeConfirmation,applyAdminLevel,adminProfileView,aggregateStats,adminViewData,adminReceiptEntries,controlStatus,barPercent,normalizeName,categorize,categorizeDetailed,productKey,foldText,parseReceiptText,parseScore,chooseBestParse,countCorrections,mergeParses,mergeSecondPass,similarName,snapshotItems,recognitionStats,validateSavedConsent,isStandaloneDisplay,installPlatform}}
 </script>
 <script>
 "use strict";
@@ -495,6 +523,62 @@ let appStyle="mint";
 function setStyle(s){if(!APP_STYLES[s])s="mint";appStyle=s;document.documentElement.dataset.style=s;
  try{localStorage.setItem("kassenbon-style",s)}catch(e){}}
 setStyle(localStorage.getItem("kassenbon-style")||"mint");
+const CONSENT_KEY="kassenbon-consent-v1",INTRO_KEY="kassenbon-intro-seen-v1";
+let savedConsent=null;
+try{savedConsent=validateSavedConsent(JSON.parse(localStorage.getItem(CONSENT_KEY)),data.profiles)}catch(e){savedConsent=null}
+if(savedConsent){
+ const p=profile(savedConsent.profileId);
+ if(p&&p.adminLevel!==savedConsent.level){p.adminLevel=savedConsent.level;saveData()}
+ role=savedConsent.role;entered=true;view=role==="admin"?"admin":"dashboard";
+ selectedLevel=savedConsent.level;consent=true;
+}else{
+ try{localStorage.removeItem(CONSENT_KEY)}catch(e){}
+}
+function saveConsentForRole(nextRole){
+ const profileId=nextRole==="admin"?"bobby":nextRole,p=profile(profileId);
+ if(!p)return false;
+ savedConsent={profileId,role:nextRole,level:p.adminLevel,consentedAt:new Date().toISOString(),version:APP_VERSION};
+ return safeSet(CONSENT_KEY,JSON.stringify(savedConsent))}
+function updateSavedConsentLevel(profileId,level){
+ if(!savedConsent||savedConsent.profileId!==profileId||!isAdminLevel(level))return;
+ savedConsent={...savedConsent,level,consentedAt:new Date().toISOString(),version:APP_VERSION};
+ safeSet(CONSENT_KEY,JSON.stringify(savedConsent))}
+function clearSavedConsent(){savedConsent=null;try{localStorage.removeItem(CONSENT_KEY)}catch(e){}}
+function introSeen(){try{return !!localStorage.getItem(INTRO_KEY)}catch(e){return false}}
+function markIntroSeen(){try{localStorage.setItem(INTRO_KEY,APP_VERSION)}catch(e){}}
+let deferredInstallPrompt=null,installDone=false;
+function isStandalone(){
+ try{return isStandaloneDisplay(matchMedia("(display-mode: standalone)").matches,window.navigator&&window.navigator.standalone===true)}catch(e){return false}}
+function installCard(){
+ if(installDone||isStandalone())return`<section class="card installcard" id="installCard"><h2>✅ App ist installiert</h2>
+ <p class="muted">Du öffnest die Kassenbon-App schon vom Startbildschirm. Kein Browser-Menü nötig.</p></section>`;
+ const platform=installPlatform(window.navigator?window.navigator.userAgent:"");
+ if(deferredInstallPrompt)return`<section class="card installcard" id="installCard"><h2>📲 App auf den Startbildschirm</h2>
+ <p class="muted">Ein Tipp genügt: Danach öffnet das App-Symbol die Kassenbon-App direkt, ohne Link zu suchen.</p>
+ <div class="btnrow"><button class="btn" data-action="install-app">📲 App installieren</button></div>
+ <p class="small muted">Dein Browser fragt danach noch einmal zur Bestätigung.</p></section>`;
+ const steps=platform==="ios"
+  ?`<ol class="installsteps"><li>Tippe unten in Safari auf <b>Teilen</b> (Quadrat mit Pfeil nach oben).</li><li>Scrolle zu <b>„Zum Home-Bildschirm“</b> und tippe darauf.</li><li>Tippe oben rechts auf <b>„Hinzufügen“</b>.</li></ol>`
+  :platform==="android"
+  ?`<ol class="installsteps"><li>Tippe in Chrome oben rechts auf <b>⋮</b>.</li><li>Tippe auf <b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b>.</li><li>Bestätige mit <b>„Installieren“</b> beziehungsweise <b>„Hinzufügen“</b>.</li></ol>`
+  :`<ol class="installsteps"><li>Öffne das Browser-Menü.</li><li>Wähle <b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b>, falls angeboten.</li><li>Bestätige die Installation.</li></ol>`;
+ return`<section class="card installcard" id="installCard"><h2>📲 App auf den Startbildschirm</h2>
+ <p class="muted">So öffnet ein Tipp auf das App-Symbol direkt die Kassenbon-App. Dein Browser bietet hier gerade keinen Ein-Tipp-Knopf an, deshalb die kurze Anleitung:</p>
+ ${steps}</section>`}
+function showIntro(){
+ showLayer(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Kurze Einführung"><div class="sheet">
+ <h2>🧾 So einfach geht es</h2>
+ <p class="muted">Vier Schritte – mehr musst du nicht wissen.</p>
+ <div class="introsteps">
+  <div class="introstep"><span class="num">1</span><span><b>📸 Bon fotografieren</b>Foto machen oder aus der Galerie wählen. Die Erkennung läuft auf deinem Handy.</span></div>
+  <div class="introstep"><span class="num">2</span><span><b>✅ Positionen prüfen</b>Unsichere Zeilen sind markiert. Korrigieren, bis die Kontrollsumme stimmt.</span></div>
+  <div class="introstep"><span class="num">3</span><span><b>🗂️ Budget &amp; Statistiken sehen</b>Die App sortiert alles in Kategorien und zeigt deine Ausgaben.</span></div>
+  <div class="introstep"><span class="num">4</span><span><b>🛡️ Admin-Stufe selbst wählen</b>Du entscheidest einmal, wie viel der Admin sehen darf. Später jederzeit änderbar.</span></div>
+ </div>
+ <div class="btnrow"><button class="btn" data-action="intro-close">Los geht’s</button>
+ <button class="btn ghost" data-action="intro-skip">Überspringen</button></div>
+ <p class="small muted">Die Einführung kannst du später unter „Mehr“ wieder öffnen.</p>
+ </div></div>`)}
 function roleBar(){
  if(!entered)return"";
  return`<div class="rolebar"><label for="roleSel" style="margin:0">Demo-Rolle</label>
@@ -563,7 +647,9 @@ function viewStart(){
    <button class="btn ghost" data-action="enter" data-role="admin" ${ready?"":"disabled"}>🛡️ Als Admin Bobby ansehen</button>
   </div></section>
  <section class="card"><h2>So funktioniert es</h2><p>📸 Bon fotografieren → ✅ Positionen prüfen → 🗂️ Kategorien und Budget sehen.</p>
- <button class="btn secondary" data-action="tour-start">▶️ Geführte Demo ansehen</button></section>`}
+ <div class="btnrow"><button class="btn secondary" data-action="intro-open">🧭 Kurze Einführung ansehen</button>
+ <button class="btn ghost" data-action="tour-start">▶️ Geführte Demo ansehen</button></div></section>
+ ${installCard()}`}
 function viewDashboard(){
  const p=currentProfile(),receipts=profileReceipts(data,p.id).slice().sort((a,b)=>b.date.localeCompare(a.date));
  const spent=profileTotal(data,p.id),scale=Math.max(p.budgetCents,spent,1);
@@ -578,6 +664,7 @@ function viewDashboard(){
   <div class="bar" role="img" aria-label="${eur(spent)} von ${eur(p.budgetCents)} Budget"><i style="width:${barPercent(spent,scale)}%"></i><span class="mark" style="left:${barPercent(p.budgetCents,scale)}%"></span></div>
   <div class="small muted">Budget: <b>${eur(p.budgetCents)}</b> · übrig: <b>${eur(p.budgetCents-spent)}</b> · ${(spent/p.budgetCents*100).toLocaleString("de-DE",{maximumFractionDigits:1})} % verbraucht</div>
   <div class="btnrow"><button class="btn" id="addBtn" data-action="nav" data-view="add">📸 Kassenbon hinzufügen</button></div></section>
+ ${installCard()}
  <section class="card"><h2>🗂️ Kategorien</h2>${categoryBlock(receipts)}</section>
  <section class="card"><h2>🧾 Letzte Bons</h2>${receipts.slice(0,3).map(r=>receiptCard(r,false)).join("")||'<p class="muted">Noch keine Bons.</p>'}
  <button class="btn ghost" data-action="nav" data-view="receipts">Alle meine Bons ansehen</button></section>`}
@@ -986,11 +1073,16 @@ function viewSettings(){
   <span class="prev prev-${key}">SUMME<br>14,61 €</span><b>${appStyle===key?"✅ ":""}${label}</b></button>`).join("")}
  </div>
  <div class="display"><span class="muted">DISPLAY-VORSCHAU</span><br><b style="font-size:26px">SUMME&nbsp;&nbsp;14,61 €</b><br><span class="muted">Mint, Bernstein oder Schwarz-Weiß – Warnungen stehen immer auch als Text da.</span></div>
- </section>`}
+ </section>
+ ${installCard()}
+ <section class="card"><h2>🧭 Einführung</h2><p class="muted">Die vier Schritte noch einmal in Ruhe ansehen.</p>
+ <button class="btn secondary" data-action="intro-open">Kurze Einführung öffnen</button></section>`}
 function viewMore(){
  return`${roleBar()}<h1>☰ Mehr</h1>
- <section class="card"><h2>▶️ Demo</h2><p class="muted">Die Tour zeigt Stufenwahl, Budget, Bon-Prüfung, Einstellungen und die begrenzte Admin-Ansicht. Sie speichert keine echten Daten.</p>
- <button class="btn secondary" data-action="tour-start">Geführte Demo starten</button></section>
+ <section class="card"><h2>🧭 Einführung &amp; Demo</h2><p class="muted">Erst die vier Schritte, dann die Tour mit Stufenwahl, Budget, Bon-Prüfung, Einstellungen und begrenzter Admin-Ansicht. Sie speichert keine echten Daten.</p>
+ <div class="btnrow"><button class="btn secondary" data-action="intro-open">Kurze Einführung öffnen</button>
+ <button class="btn ghost" data-action="tour-start">Geführte Demo starten</button></div></section>
+ ${installCard()}
  <section class="card"><h2>⚙️ Admin-Einsicht</h2><p class="muted">Aktuell für dein Profil: <b>${ADMIN_LEVELS[currentProfile().adminLevel].label}</b>.</p>
  <button class="btn secondary" data-action="nav" data-view="settings">Einsicht ansehen oder ändern</button></section>
  <section class="card"><h2>ℹ️ Prototyp-Stand</h2>
@@ -1000,7 +1092,12 @@ function viewMore(){
  <div class="btnrow two"><button class="btn ghost" data-action="export">⬇️ Demo-Daten exportieren</button>
  <button class="btn ghost" data-action="reset-demo">↩️ Demo zurücksetzen</button></div></section>
  <section class="card"><h2>Version &amp; Verlauf</h2>
- <details open><summary>v0.3.0 – Lokaler OCR-Prüfstand im Kassen-Style</summary><ul>
+ <details open><summary>v0.4.0 – Einmal zustimmen, direkt starten, App installieren</summary><ul>
+ <li>Zustimmung und Admin-Stufe werden gemerkt – keine Abfrage bei jedem Start</li>
+ <li>Kurze Einführung in vier Schritten, überspringbar und später wieder zu öffnen</li>
+ <li>App auf den Startbildschirm installieren, auf Android möglichst mit einem Tipp</li>
+ <li>Neues App-Symbol im Mint-Kassen-Style</li></ul></details>
+ <details><summary>v0.3.0 – Lokaler OCR-Prüfstand im Kassen-Style</summary><ul>
  <li>Echte Texterkennung auf dem Handy, Foto wird nicht hochgeladen</li>
  <li>Kamera/Galerie, Zuschnitt-Hilfe, Drehen, mehrere Fotos für lange Bons</li>
  <li>Zweiter Durchlauf, wenn die Kontrollsumme nicht stimmt</li>
@@ -1018,7 +1115,7 @@ function viewMore(){
  <li>Foto-Vorschau, simulierte Erkennung und Prüfansicht mit Kontrollsumme</li>
  <li>Automatische Kategorien, Korrekturen werden gemerkt</li>
  <li>Geführte Demo und „Das ist neu“</li></ul></details>
- <p class="small muted">App-Version 0.3.0 · Prüf-Link-Parameter ?v=3 ist nur gegen alte Browser-Zwischenspeicher.</p></section>`}
+ <p class="small muted">App-Version 0.4.0 · Prüf-Link-Parameter ?v=4 ist nur gegen alte Browser-Zwischenspeicher.</p></section>`}
 function render(){
  const views={start:viewStart,dashboard:viewDashboard,receipts:viewReceipts,detail:viewReceiptDetail,add:viewAdd,crop:viewCrop,ocr:viewOcr,review:viewReview,manual:viewManual,admin:viewAdmin,"admin-profile":viewAdminProfile,settings:viewSettings,more:viewMore};
  $("#app").innerHTML=(views[view]||viewDashboard)()+bottomNav();
@@ -1026,20 +1123,20 @@ function render(){
 function showLayer(html){$("#layer").innerHTML=html}
 function closeLayer(){$("#layer").innerHTML=""}
 function whatsNew(){
- if(localStorage.getItem("kassenbon-seen-version")===APP_VERSION)return;
+ if(!savedConsent)return;
+ try{if(localStorage.getItem("kassenbon-seen-version")===APP_VERSION)return}catch(e){}
  showLayer(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Das ist neu"><div class="sheet">
- <h2>✨ Das ist neu in v0.3.0</h2>
+ <h2>✨ Das ist neu in v0.4.0</h2>
  <div class="display"><span class="muted">KASSEN-DISPLAY</span><br><b style="font-size:24px">SUMME&nbsp;&nbsp;14,61 €</b></div>
- <ul><li>📸 <b>Echte Erkennung auf dem Handy</b> – dein Bonfoto wird nicht hochgeladen</li>
- <li>✂️ Zuschnitt-Hilfe, Drehen und mehrere Fotos für lange Bons</li>
- <li>🔁 Zweiter Durchlauf, wenn die Kontrollsumme nicht stimmt</li>
- <li>🗂️ Schlauere Kategorien, die aus deinen Korrekturen lernen</li>
- <li>🎛️ Neuer Kassen-Style: Mint, Bernstein oder Schwarz-Weiß in den Einstellungen wählbar</li></ul>
+ <ul><li>✅ <b>Einmal zustimmen genügt</b> – die App startet direkt in deinem Profil</li>
+ <li>🧭 <b>Kurze Einführung</b> in vier Schritten, jederzeit unter „Mehr“</li>
+ <li>📲 <b>App installieren</b> – auf Android möglichst mit einem Tipp auf den Startbildschirm</li>
+ <li>🎛️ Kassen-Styles Mint, Bernstein und Schwarz-Weiß bleiben wählbar</li></ul>
  <div class="btnrow"><button class="btn" data-action="whatsnew-demo">▶️ Demo ansehen</button>
  <button class="btn ghost" data-action="whatsnew-close">Verstanden</button></div></div></div>`)}
 function markSeen(){try{localStorage.setItem("kassenbon-seen-version",APP_VERSION)}catch(e){}}
 const TOUR=[
- {title:"1. Du wählst die Admin-Einsicht",text:"Bei der Registrierung ist nichts vorausgewählt. Du entscheidest: nur Gesamtstatistiken, teilweise Details oder volle Details. Tippe gern eine Stufe an.",setup:()=>{entered=false;view="start"},target:"#levelChoice"},
+ {title:"1. Kurze Einführung, dann Stufe wählen",text:"Zuerst erklärt die Einführung vier Schritte. Bei der Registrierung ist nichts vorausgewählt: nur Gesamtstatistiken, teilweise Details oder volle Details. Einmal zustimmen genügt, danach startet die App direkt.",setup:()=>{entered=false;view="start"},target:"#levelChoice"},
  {title:"2. Dein Kassen-Display",text:"Budget und Summen stehen wie auf einer Kassenmaschine im mintgrünen Display. Der Balken ist exakt proportional.",setup:()=>{entered=true;role="bobby";view="dashboard"},target:"#budgetCard"},
  {title:"3. Kassen-Style wählen",text:"Mint, Bernstein oder Schwarz-Weiß: Tippe eine Kachel an, der Style wechselt sofort und bleibt gespeichert. Das verändert keine Daten.",setup:()=>{entered=true;role="bobby";pendingLevel=null;view="settings"},target:"#styleCard"},
  {title:"4. Einsicht jederzeit ändern",text:"Hier kannst du auch die Admin-Stufe ändern. Weniger Details wirken sofort, auch für vorhandene Daten.",setup:()=>{entered=true;role="amina";pendingLevel=null;view="settings"},target:"#settingsCard"},
@@ -1047,7 +1144,8 @@ const TOUR=[
  {title:"6. Demo-Bon testen",text:"Ohne Foto kannst du den Demo-Bon starten. Tippe den markierten Knopf an oder nutze Weiter.",setup:()=>{entered=true;role="bobby";view="add"},target:"#demoScanBtn"},
  {title:"7. Unsichere Position prüfen",text:"Unsichere Positionen sind gelb markiert. Kategorie ändern, Preis korrigieren und Kontrollsumme beachten. Erst deine Bestätigung speichert.",setup:()=>{entered=true;role="bobby";if(!draft)makeDraft(false);view="review"},target:"#uncertainItem"},
  {title:"8. Admin sieht nur Erlaubtes",text:"Als Admin siehst du volle Details nur bei Profilen, die das erlaubt haben. Teilweise Profile bleiben ohne Namen und Produkte, Statistik-Profile erscheinen gar nicht als Person.",setup:()=>{entered=true;role="admin";view="admin"},target:"#adminNotice"},
- {title:"9. Fertig",text:"Das ist der OCR-Prüfstand. Echte Konten und Datenbank kommen erst, wenn die Erkennung auf echten Bons gut genug ist.",setup:()=>{entered=true;role="bobby";view="more"},target:"#app .card"}];
+ {title:"9. App installieren",text:"Auf Android erscheint möglichst ein großer Installieren-Knopf. Sonst zeigt die Karte die wenigen Schritte für Android Chrome oder iPhone Safari. Danach öffnet das Symbol die App direkt.",setup:()=>{entered=true;role="bobby";view="more"},target:"#installCard"},
+ {title:"10. Fertig",text:"Das ist der OCR-Prüfstand. Echte Konten und Datenbank kommen erst, wenn die Erkennung auf echten Bons gut genug ist.",setup:()=>{entered=true;role="bobby";view="more"},target:"#app .card"}];
 function startTour(){markSeen();closeLayer();tourStep=0;applyTour()}
 function applyTour(){const step=TOUR[tourStep];if(!step){tourStep=-1;render();return}step.setup();render()}
 function renderTour(){
@@ -1064,7 +1162,9 @@ function renderTour(){
 function endTour(){
  tourStep=-1;const box=$("#tourBox");if(box)box.remove();
  document.querySelectorAll(".highlight").forEach(e=>e.classList.remove("highlight"));
- if(!entered)view="start";render()}
+ if(savedConsent){role=savedConsent.role;entered=true;view=role==="admin"?"admin":"dashboard"}
+ else{entered=false;role="bobby";view="start"}
+ render()}
 function toast(msg,undo){
  clearTimeout(toastTimer);
  showLayer(`<div class="toast"><span style="flex:1">${esc(msg)}</span>${undo?'<button data-action="undo-delete">↩️ Rückgängig</button>':""}<button data-action="toast-close" aria-label="Schließen">✕</button></div>`);
@@ -1102,8 +1202,19 @@ document.addEventListener("click",e=>{
  const a=el.dataset.action;
  if(a==="theme")setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
  else if(a==="style"){setStyle(el.dataset.style);render();toast("Style übernommen: "+APP_STYLES[appStyle])}
+ else if(a==="intro-open"){showIntro()}
+ else if(a==="intro-close"||a==="intro-skip"){markIntroSeen();closeLayer()}
+ else if(a==="install-app"){
+   if(!deferredInstallPrompt){render();toast("Dein Browser bietet gerade keinen Installations-Knopf an. Die Anleitung auf der Karte hilft weiter.");return}
+   const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;
+   promptEvent.prompt();
+   Promise.resolve(promptEvent.userChoice).then(choice=>{
+     if(choice&&choice.outcome==="accepted"){installDone=true;toast("App wird installiert. Danach findest du sie auf dem Startbildschirm.")}
+     else toast("Installation abgebrochen. Du kannst es später wieder versuchen.");
+     render()}).catch(()=>{render();toast("Installation konnte nicht gestartet werden. Bitte Browser-Menü nutzen.")})}
  else if(a==="enter"){if(!canRegister(selectedLevel,consent))return;role=el.dataset.role;
    if(role!=="admin"){applyAdminLevel(data,role,selectedLevel,true);saveData()}
+   saveConsentForRole(role);markIntroSeen();
    entered=true;view=role==="admin"?"admin":"dashboard";render()}
  else if(a==="settings-save"){
    const p=currentProfile(),next=pendingLevel||p.adminLevel;
@@ -1114,10 +1225,10 @@ document.addEventListener("click",e=>{
     <p class="muted">${adminPreviewText(next)}</p>
     <div class="btnrow"><button class="btn" data-action="settings-confirm">Ja, mehr Details erlauben</button>
     <button class="btn ghost" data-action="toast-close">Abbrechen</button></div></div></div>`);return}
-   applyAdminLevel(data,p.id,next,false);saveData();pendingLevel=null;render();toast("Weniger Details aktiv – Admin-Sicht sofort begrenzt.")}
+   applyAdminLevel(data,p.id,next,false);saveData();updateSavedConsentLevel(p.id,next);pendingLevel=null;render();toast("Weniger Details aktiv – Admin-Sicht sofort begrenzt.")}
  else if(a==="settings-confirm"){
    const p=currentProfile(),next=pendingLevel||p.adminLevel;
-   applyAdminLevel(data,p.id,next,true);saveData();pendingLevel=null;closeLayer();render();toast("Neue Stufe gespeichert.")}
+   applyAdminLevel(data,p.id,next,true);saveData();updateSavedConsentLevel(p.id,next);pendingLevel=null;closeLayer();render();toast("Neue Stufe gespeichert.")}
  else if(a==="nav"){view=el.dataset.view;if(view==="dashboard"&&role==="admin")role="bobby";render();window.scrollTo(0,0)}
  else if(a==="open-receipt"){selectedReceipt=el.dataset.id;view="detail";render()}
  else if(a==="admin-profile"){adminProfile=el.dataset.id;view="admin-profile";render()}
@@ -1187,13 +1298,16 @@ document.addEventListener("click",e=>{
    <div class="btnrow"><button class="btn danger" data-action="reset-confirm">Ja, Demo zurücksetzen</button>
    <button class="btn ghost" data-action="toast-close">Abbrechen</button></div></div></div>`)}
  else if(a==="reset-confirm"){
-   resetBackup={data:JSON.parse(JSON.stringify(data)),learned:{...learned}};
-   data=seedData();learned={};pendingLevel=null;discardDraft();saveData();saveLearned();
-   view=role==="admin"?"admin":"dashboard";render();
+   resetBackup={data:JSON.parse(JSON.stringify(data)),learned:{...learned},consent:savedConsent?{...savedConsent}:null,role,entered};
+   data=seedData();learned={};pendingLevel=null;discardDraft();saveData();saveLearned();clearSavedConsent();
+   try{localStorage.removeItem(INTRO_KEY)}catch(e){}
+   consent=false;selectedLevel=null;entered=false;role="bobby";view="start";render();
    showLayer(`<div class="toast"><span style="flex:1">Demo-Daten zurückgesetzt.</span>
    <button data-action="reset-undo">↩️ Rückgängig</button><button data-action="toast-close" aria-label="Schließen">✕</button></div>`)}
  else if(a==="reset-undo"){
-   if(resetBackup){data=resetBackup.data;learned=resetBackup.learned;resetBackup=null;saveData();saveLearned();render()}
+   if(resetBackup){data=resetBackup.data;learned=resetBackup.learned;savedConsent=resetBackup.consent;role=resetBackup.role||"bobby";entered=!!resetBackup.entered;resetBackup=null;saveData();saveLearned();
+    if(savedConsent)safeSet(CONSENT_KEY,JSON.stringify(savedConsent));
+    view=entered?(role==="admin"?"admin":"dashboard"):"start";render()}
    closeLayer();toast("Vorherige Demo-Daten wiederhergestellt.")}
  else if(a==="export"){
    const exportData=role==="admin"?adminViewData(data):{profile:currentProfile(),receipts:profileReceipts(data,currentProfile().id)};
@@ -1205,7 +1319,7 @@ document.addEventListener("change",e=>{
  if(a==="consent"){consent=el.checked;render()}
  else if(a==="register-level"){selectedLevel=el.value;render()}
  else if(a==="settings-level"){pendingLevel=el.value;render()}
- else if(a==="role"){role=el.value;pendingLevel=null;view=role==="admin"?"admin":"dashboard";render()}
+ else if(a==="role"){role=el.value;pendingLevel=null;saveConsentForRole(role);view=role==="admin"?"admin":"dashboard";render()}
  else if(a==="filter-cat"){filters.cat=el.value;render()}
  else if(a==="filter-store"){filters.store=el.value;render()}
  else if(a==="photo"){
@@ -1245,7 +1359,16 @@ function refreshControl(){
  if(box)box.innerHTML=controlHtml(st);
  if(btn)btn.disabled=!st.ok;
  persistDraft()}
-render();whatsNew();
+window.addEventListener("beforeinstallprompt",e=>{
+ e.preventDefault();deferredInstallPrompt=e;
+ if(["start","dashboard","settings","more"].includes(view))render()});
+window.addEventListener("appinstalled",()=>{
+ installDone=true;deferredInstallPrompt=null;render();toast("✅ App installiert – du findest sie jetzt auf dem Startbildschirm.")});
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("sw.js").then(reg=>reg.update()).catch(()=>{})})}
+render();
+if(!savedConsent&&!introSeen())showIntro();else whatsNew();
 </script>
 </body>
 </html>
