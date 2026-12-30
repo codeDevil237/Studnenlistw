@@ -1,5 +1,5 @@
 "use strict";
-const CACHE="kassenbon-shell-v0.5.0";
+const CACHE="kassenbon-shell-v0.5.1";
 const SHELL=[
  "./",
  "index.html",
