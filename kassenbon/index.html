@@ -6,23 +6,43 @@
 <meta name="color-scheme" content="light dark">
 <title>Kassenbon-App – Prototyp</title>
 <style>
-:root{--bg:#f4f6f3;--card:#fff;--text:#17211a;--muted:#5d6b60;--line:#d9e1d8;--accent:#16794c;--accent2:#0d5c39;--soft:#e3f2e8;--warn:#9a5b00;--warnbg:#fff2d6;--danger:#b3261e;--dangerbg:#fdecea;--shadow:0 8px 28px rgba(20,50,30,.12);--input:#fff}
-[data-theme="dark"]{--bg:#101511;--card:#1b221c;--text:#eef5ee;--muted:#b4c2b5;--line:#354238;--accent:#43c47e;--accent2:#2ea866;--soft:#21382a;--warn:#ffd27a;--warnbg:#3d2f12;--danger:#ff9a94;--dangerbg:#40201e;--shadow:0 8px 28px rgba(0,0,0,.35);--input:#141a15}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.45}
+:root{--bg:#cfd6d2;--card:#f4f1e6;--text:#14201a;--muted:#4c5a52;--line:#9fb0a6;--accent:#0e7a4d;--accent2:#0a5c3a;--soft:#dff3e4;--warn:#8a5200;--warnbg:#fff0cf;--danger:#a51f18;--dangerbg:#fdecea;--shadow:0 10px 26px rgba(10,35,25,.25),inset 0 1px 0 rgba(255,255,255,.7);--input:#fffdf4;--display:#06231b;--display2:#0a3527;--mint:#7dffc4;--mintdim:#3ecf8e;--metal:linear-gradient(165deg,#e8ecea,#c3ccc7 45%,#dde3df 70%,#aebbb3)}
+[data-theme="dark"]{--bg:#07120e;--card:#10201a;--text:#eafff2;--muted:#a9c8b6;--line:#2b4a3c;--accent:#3ecf8e;--accent2:#7dffc4;--soft:#123527;--warn:#ffd27a;--warnbg:#3d2f12;--danger:#ff9a94;--dangerbg:#40201e;--shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(125,255,196,.12);--input:#0a1a13;--display:#04170f;--display2:#07271b;--mint:#7dffc4;--mintdim:#3ecf8e;--metal:linear-gradient(165deg,#22352c,#131f19 45%,#1d2f26 70%,#0d1712)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);font-size:16px;line-height:1.45;
+background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),linear-gradient(170deg,var(--bg),var(--bg) 60%,color-mix(in srgb,var(--bg) 72%,#000));background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
 .wrap{max-width:580px;margin:0 auto;padding:0 14px 110px}
-header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--display2),var(--display));border-bottom:3px solid #000;box-shadow:0 4px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(125,255,196,.25);color:var(--mint)}
+header .htitle span{color:#9fe8c2}header .badge{background:transparent;border:1.5px solid var(--mintdim);color:var(--mint)}
+header .iconbtn{background:var(--metal);border-color:#000;color:#10201a}
 .hbar{max-width:580px;margin:0 auto;padding:10px 14px;display:flex;gap:8px;align-items:center}
 .logo{font-size:26px}.htitle{flex:1;min-width:0}.htitle b{display:block;font-size:18px;line-height:1.15}.htitle span{font-size:12px;color:var(--muted)}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--accent2);font-size:12px;font-weight:700}
 [data-theme="dark"] .badge{color:var(--accent)}
 .iconbtn{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:var(--shadow)}
+.card{background:linear-gradient(175deg,color-mix(in srgb,var(--card) 88%,#fff),var(--card));border:2px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:var(--shadow)}
+.display{background:linear-gradient(165deg,var(--display2),var(--display));color:var(--mint);border:2px solid #000;border-radius:14px;padding:14px 16px;box-shadow:inset 0 0 24px rgba(0,0,0,.65),inset 0 1px 0 rgba(125,255,196,.3);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.display .muted{color:#9fe8c2}.display b{color:var(--mint)}
+.amount,.big,.stat b,.paper{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+.big{color:var(--mint);text-shadow:0 0 12px rgba(125,255,196,.45)}
+.progress{height:18px;background:#00000055;border:1.5px solid var(--mintdim);border-radius:999px;overflow:hidden;margin:10px 0}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--mintdim),var(--mint));transition:width .3s}
+.cropwrap{position:relative;border-radius:14px;overflow:hidden;border:2px solid var(--line);background:#000}
+.cropwrap img{width:100%;display:block}
+.cropframe{position:absolute;border:3px solid var(--mint);box-shadow:0 0 0 9999px rgba(0,0,0,.45);border-radius:6px;pointer-events:none}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+label.btn{cursor:pointer}
+.reviewbar{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:24;margin-top:14px}
+.thumbbar{position:sticky;top:64px;z-index:15;display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px;margin:10px 0;box-shadow:var(--shadow)}
+.thumbbar img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+details summary{min-height:48px;display:flex;align-items:center}
 h1{font-size:26px;margin:18px 0 6px}h2{font-size:20px;margin:4px 0 10px}h3{font-size:16px;margin:14px 0 8px}
 .muted{color:var(--muted)}.small{font-size:13px}.big{font-size:34px;font-weight:800;line-height:1.1}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:12px 16px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:750;text-decoration:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:12px 16px;border:2px solid #00000033;border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 82%,#fff),var(--accent));color:#fff;font-weight:750;text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
 [data-theme="dark"] .btn{color:#07130c}
-.btn.secondary{background:var(--card);color:var(--text);border:1.5px solid var(--accent)}
+.btn.secondary{background:var(--metal);color:var(--text);border:2px solid var(--line)}
 .btn.ghost{background:transparent;color:var(--accent2);border:1px solid var(--line)}
 [data-theme="dark"] .btn.ghost{color:var(--accent)}
 .btn.danger{background:var(--danger);color:#fff}.btnrow{display:grid;gap:10px;margin-top:12px}.btnrow.two{grid-template-columns:1fr 1fr}
@@ -49,12 +69,12 @@ input[type=text],input[type=email],input[type=password],input[type=date],input[t
 .itemgrid{display:grid;grid-template-columns:1fr 92px;gap:8px}.itemgrid .full{grid-column:1/-1}
 .chip{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:700}
 .chip.warn{background:var(--warnbg);color:var(--warn);border:1px solid var(--warn)}
-.paper{background:#fff;color:#222;border-radius:6px;padding:16px;font-family:ui-monospace,Menlo,monospace;font-size:13px;box-shadow:var(--shadow);white-space:pre-wrap;word-break:break-word}
+.paper{background:linear-gradient(180deg,#fffdf2,#f3ecd8);color:#222;border-radius:6px;padding:16px;font-family:ui-monospace,Menlo,monospace;font-size:13px;box-shadow:var(--shadow);white-space:pre-wrap;word-break:break-word}
 .photo{width:100%;max-height:420px;object-fit:contain;border-radius:14px;border:1px solid var(--line);background:var(--card)}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--metal);border-top:2px solid #00000044;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav.bottom .inner{max-width:580px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-nav.bottom button{min-height:54px;border:0;border-radius:12px;background:transparent;font-size:13px;font-weight:650}
-nav.bottom button.active{background:var(--soft);color:var(--accent2)}[data-theme="dark"] nav.bottom button.active{color:var(--accent)}
+nav.bottom button{min-height:56px;border:0;border-radius:12px;background:transparent;font-size:14px;font-weight:700;color:var(--text)}
+nav.bottom button.active{background:linear-gradient(165deg,var(--display2),var(--display));color:var(--mint);box-shadow:inset 0 0 14px rgba(0,0,0,.6)}
 .back{min-height:48px;border:0;background:transparent;color:var(--accent2);font-weight:750;padding:8px 0;font-size:16px}
 [data-theme="dark"] .back{color:var(--accent)}
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:14px}
@@ -67,13 +87,26 @@ details{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td.r,th.r{text-align:right;white-space:nowrap}
 .rolebar{display:flex;gap:8px;align-items:center;margin:12px 0}.rolebar select{flex:1}
 .filters{display:grid;gap:8px;margin:12px 0}
+[data-style="amber"]{--display:#241503;--display2:#3a2408;--mint:#ffc46b;--mintdim:#e09a2e;--accent:#a96f0d;--accent2:#7d5208;--soft:#f7e8c8}
+[data-style="amber"][data-theme="dark"]{--bg:#140d04;--card:#211809;--text:#fff3dd;--muted:#d8bd8f;--line:#57431f;--accent:#e09a2e;--accent2:#ffc46b;--soft:#38270d;--input:#1a1206;--display:#1a0f02;--display2:#2e1c05}
+[data-style="bw"]{--bg:#e8e8e8;--card:#ffffff;--text:#000;--muted:#333;--line:#555;--accent:#000;--accent2:#000;--soft:#eee;--warn:#000;--warnbg:#fff3b0;--danger:#000;--dangerbg:#ffd6d6;--input:#fff;--display:#000;--display2:#222;--mint:#fff;--mintdim:#ccc;--metal:linear-gradient(165deg,#fff,#d9d9d9 45%,#f2f2f2 70%,#c4c4c4)}
+[data-style="bw"][data-theme="dark"]{--bg:#000;--card:#111;--text:#fff;--muted:#ddd;--line:#888;--accent:#fff;--accent2:#fff;--soft:#222;--warn:#ffe27a;--warnbg:#333;--danger:#ffb3b3;--dangerbg:#3a0d0d;--input:#000;--display:#000;--display2:#1a1a1a;--mint:#fff;--mintdim:#bbb;--metal:linear-gradient(165deg,#2a2a2a,#111 45%,#222 70%,#000)}
+[data-style="bw"] .btn{color:#fff}[data-style="bw"][data-theme="dark"] .btn{color:#000}
+[data-style="bw"] .big{text-shadow:none}
+.stylegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.styletile{border:3px solid var(--line);border-radius:16px;padding:10px;background:var(--card);text-align:left;min-height:118px;width:100%}
+.styletile.selected{border-color:var(--accent);outline:3px solid var(--soft)}
+.styletile .prev{border-radius:10px;padding:10px 8px;font-family:ui-monospace,Menlo,monospace;font-weight:800;margin-bottom:8px;border:2px solid #00000055}
+.prev-mint{background:linear-gradient(165deg,#0a3527,#06231b);color:#7dffc4}
+.prev-amber{background:linear-gradient(165deg,#3a2408,#241503);color:#ffc46b}
+.prev-bw{background:#000;color:#fff}
 @media(min-width:640px){.filters{grid-template-columns:1fr 1fr 1fr}.reviewgrid{display:grid;grid-template-columns:1fr 1.2fr;gap:14px;align-items:start}}
 </style>
 </head>
 <body>
 <header><div class="hbar">
   <div class="logo" aria-hidden="true">🧾</div>
-  <div class="htitle"><b>Kassenbon-App</b><span>Prototyp · Demo-Daten · v0.2.0</span></div>
+  <div class="htitle"><b>Kassenbon-App</b><span>OCR-Prüfstand · Demo-Profile · v0.3.0</span></div>
   <span class="badge">DEMO</span>
   <button class="iconbtn" data-action="theme" aria-label="Hell oder Dunkel umschalten">◐</button>
 </div></header>
@@ -81,7 +114,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1p
 <div id="layer"></div>
 <script data-core>
 "use strict";
-const APP_VERSION="0.2.0";
+const APP_VERSION="0.3.0";
 const CATEGORIES=["Grundnahrungsmittel","Obst & Gemüse","Protein","Milchprodukte","Getränke","Snacks & Süßes","Haushalt & Drogerie","Pfand & Rabatt","Sonstiges"];
 const ADMIN_LEVELS={
  stats:{rank:1,label:"Nur Gesamtstatistiken",icon:"📊"},
@@ -191,26 +224,230 @@ function adminReceiptEntries(data){
  return out.sort((a,b)=>b.receipt.date.localeCompare(a.receipt.date))}
 function controlStatus(items,totalCents){const sum=sumItems(items);return{sumCents:sum,diffCents:sum-totalCents,ok:sum===totalCents&&items.length>0}}
 function barPercent(value,max){return max>0?(value/max*100):0}
-function normalizeName(name){return String(name||"").trim().toLowerCase().replace(/\s+/g," ")}
-function categorize(name,learned){
- const key=normalizeName(name);
- if(learned&&learned[key])return learned[key];
- const rules=[
-  [/pfand|rabatt|coupon|gutschein/,"Pfand & Rabatt"],
-  [/shampoo|zahnpasta|waschmittel|spülmittel|seife|deo|toilettenpapier|reiniger/,"Haushalt & Drogerie"],
-  [/cola|wasser|saft|tee|kaffee|haferdrink|limonade|bier/,"Getränke"],
-  [/schokolade|chips|müsliriegel|keks|gummibär|snack/,"Snacks & Süßes"],
-  [/milch|skyr|joghurt|käse|quark|butter|sahne/,"Milchprodukte"],
-  [/ei|eier|hähnchen|lachs|fisch|tofu|fleisch|wurst|thunfisch|sardinen/,"Protein"],
-  [/banane|apfel|äpfel|paprika|tomate|gurke|gemüse|salat|zwiebel|knoblauch|obst/,"Obst & Gemüse"],
-  [/reis|nudeln|haferflocken|brot|kartoffeln|mehl|linsen|bohnen|müsli/,"Grundnahrungsmittel"]];
- for(const[re,cat]of rules)if(re.test(key))return cat;
- return"Sonstiges"}
 function recognitionStats(receipts){
  const recognized=receipts.reduce((s,r)=>s+(r.recognized||0),0);
  const corrected=receipts.reduce((s,r)=>s+(r.corrected||0),0);
  return{recognized,corrected,correctionRate:recognized?corrected/recognized*100:0,successRate:recognized?(recognized-corrected)/recognized*100:0}}
-if(typeof module!=="undefined"&&module.exports){module.exports={APP_VERSION,CATEGORIES,ADMIN_LEVELS,seedData,demoScanItems,DEMO_SCAN_TOTAL_CENTS,sumItems,profileReceipts,profileTotal,adminTotal,categoryTotals,visibleReceipts,isAdminLevel,canRegister,levelRank,needsUpgradeConfirmation,applyAdminLevel,adminProfileView,aggregateStats,adminViewData,adminReceiptEntries,controlStatus,barPercent,normalizeName,categorize,recognitionStats}}
+// --- Kategorie-System 2.0 + Bon-Parser (v0.3.0) ---
+function foldText(s){return String(s||"").toLowerCase()
+ .replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+ .replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()}
+function normalizeName(name){return foldText(name)}
+function productKey(name){
+ const stop=new Set(["g","kg","ml","l","stk","stueck","packung","dose","flasche","beutel","x","ca","frisch","bio"]);
+ const toks=foldText(name).split(" ").filter(t=>t&&!stop.has(t)&&!/^\d+$/.test(t)&&!/^\d+(g|kg|ml|l)$/.test(t));
+ return toks.join(" ")}
+const CAT_RULES=[
+ ["Pfand & Rabatt",["pfand","pfandwert","leergut","rabatt","coupon","gutschein","preisvorteil","ersparnis","partner rabatt","sofortrabatt"]],
+ ["Haushalt & Drogerie",["lenor","somat","scomat","oral b","waschgel","waschmittel","weichspueler","spuelmittel","spuelmaschinentabs","shampoo","zahnpasta","zahnbuerste","seife","deo","deodorant","toilettenpapier","kuechenrolle","reiniger","allzweckreiniger","glasreiniger","badreiniger","balea","papiertaschentuecher","papiertasche","paptertasche","taschentuecher","trinkhalme","muellbeutel","alufolie","backpapier","servietten","handcreme","koerpercreme","sonnencreme","duschgel","rasierer","windeln","feuchttuecher","putzmittel","wc","brow","make up","lippenstift","nivea","dove","ajax","frosch","domestos","bref","persil","ariel","spee","finish","calgon","vanish"]],
+ ["Snacks & Süßes",["corny","riegel","schokolade","schokostreusel","milchschokostreusel","milchschokostr","salzstangen","chips","keks","kekse","gummibaer","gummibaerchen","storck","bonbon","praline","pralinen","nussriegel","muesliriegel","popcorn","erdnuesse","cashew","mandeln","haribo","milka","ritter sport","kinder","nutella riegel","waffeln","lebkuchen","spekulatius","dominosteine","marzipan","lakritz","fruchtgummi","kaugummi"]],
+ ["Getränke",["astra","bier","pils","weizenbier","cola","limonade","limon","mineralwasser","sprudel","wasser","saft","orangensaft","apfelsaft","tee","teekanne","kaffee","espresso","cappuccino","wein","rotwein","weisswein","sekt","prosecco","haferdrink","mandeldrink","sojadrink","limo","spezi","fanta","sprite","energy drink","eistee","kakao getraenk","multivitamin","smoothie","kefir drink","ayran","mate","ginger ale","tonic","bitter lemon","radler","alkoholfrei"]],
+ ["Milchprodukte",["vollmilch","milch","h milch","skyr","joghurt","kaese","quark","butter","sahne","spruehsahne","schlagsahne","frischkaese","mozzarella","dessertcreme","pudding","kefir","buttermilch","schmand","creme fraiche","gouda","emmentaler","camembert","feta","halloumi","mascarpone","ricotta","molke","eiweiss shake"]],
+ ["Protein",["eier","ei","haehnchen","haehnchenbrust","huhn","hackfleisch","hackf","leberwurst","wurst","bratwurst","schinken","salami","lachs","lachsfilet","fisch","fischstaebchen","thunfisch","tofu","fleisch","steak","schnitzel","cordon bleu","frikadelle","frikadellen","kasseler","pute","putenbrust","rind","rinderhack","schwein","schweinefilet","sardinen","makrele","hering","garnele","garnelen","tempeh","seitan","wiener","bockwurst","mettwurst","aufschnitt","mortadella","speck","bacon","döner","doener"]],
+ ["Obst & Gemüse",["wassermelone","melone","melonen","banane","bananen","apfel","aepfel","birne","birnen","paprika","tomate","tomaten","cocktailtomaten","gurke","gurken","salat","kopfsalat","eisbergsalat","zwiebel","zwiebeln","knoblauch","orange","orangen","zitrone","zitronen","karotte","karotten","moehre","moehren","brokkoli","spinat","tk gem","gemuesemix","gemüse","gemuese","zucchini","aubergine","champignons","pilze","lauch","sellerie","kohl","blumenkohl","rosenkohl","erbsen","bohnen gruen","mais","avocado","mango","ananas","kiwi","trauben","erdbeeren","himbeeren","blaubeeren","heidelbeeren","kirsche","kirschen","pfirsich","nektarine","pflaume","pflaumen","grapefruit","limette","ingwer","petersilie","schnittlauch","basilikum","minze","radieschen","rettich","rote bete","süßkartoffel","suesskartoffel","kürbis","kuerbis","spargel","fenchel","chinakohl","wirsing","antipasti"]],
+ ["Grundnahrungsmittel",["reis","nudeln","pasta","spaghetti","penne","haferflocken","brot","vollkornbrot","toastbrot","broetchen","kartoffel","kartoffeln","kartoffelspezialitaeten","mehl","zucker","salz","oel","olivenoel","sonnenblumenoel","essig","muesli","knorr fix","tomatennudel","nudeltopf","nudelto","nudel","suppe","eintopf","pizza","pommes","frites","cornflakes","honig","marmelade","nutella","aufstrich","linsen","kichererbsen","couscous","bulgur","quinoa","grieß","griess","paniermehl","backpulver","hefe","kakao","kaffeepulver","tomatenmark","passierte tomaten","kokosmilch","sosse","sauce","ketchup","mayonnaise","senf","gewürz","gewuerz","pfeffer","curry","paprikapulver","zimt","vanillezucker","puddingpulver","tortellini","ravioli","gnocchi","lasagne","fertiggericht","tiefkuehlpizza","tk pizza"]]
+];
+function categorizeDetailed(name,learned,store){
+ const key=productKey(name),folded=foldText(name);
+ if(learned){
+  if(store&&learned[foldText(store)+"|"+key])return{category:learned[foldText(store)+"|"+key],confident:true,reason:"gelernt (Laden)"};
+  if(learned[key])return{category:learned[key],confident:true,reason:"gelernt"};
+  const legacy=normalizeName(name);
+  if(learned[legacy])return{category:learned[legacy],confident:true,reason:"gelernt (alt)"}}
+ const padded=" "+folded+" ";
+ let best=null;
+ for(const[cat,words]of CAT_RULES){
+  for(const w of words){
+   const exact=padded.includes(" "+w+" ")||folded===w||folded.startsWith(w+" ")||folded.endsWith(" "+w);
+   const compound=w.length>=7&&folded.split(" ").some(t=>t.includes(w));
+   if((exact||compound)&&(!best||w.length>best.w.length||(exact&&!best.exact&&w.length>=best.w.length)))
+    best={cat,w,exact}}}
+ if(best)return{category:best.cat,confident:true,reason:"Wörterbuch: "+best.w};
+ const toks=folded.split(" ");
+ for(const[cat,words]of CAT_RULES){
+  for(const w of words){
+   if(w.length>=5&&!w.includes(" ")&&toks.some(t=>t.length>w.length&&t.includes(w)))
+    return{category:cat,confident:true,reason:"Wortteil: "+w}}}
+ return{category:"Sonstiges",confident:false,reason:"nicht erkannt"}}
+function categorize(name,learned,store){return categorizeDetailed(name,learned,store).category}
+const STORE_PATTERNS=[
+ ["ALDI",/\baldi\b|\balda\b/i],["REWE",/\brewe\b|\breve\b|\breme\b/i],
+ ["EDEKA",/\bedeka\b|\beedeka\b/i],["dm",/\bdm[- ]drogerie\b|\bdm\b/i],
+ ["Lidl",/\blidl\b/i],["Penny",/\bpenny\b/i],["Netto",/\bnetto\b/i],
+ ["Kaufland",/\bkaufland\b/i],["Rossmann",/\brossmann\b/i],["Norma",/\bnorma\b/i],
+ ["Famila",/\bfamila\b/i],["Globus",/\bglobus\b/i],["tegut",/\btegut\b/i],
+ ["HIT",/\bhit\b/i],["budni",/\bbudni\b/i],["Müller",/\bmüller\b|\bmueller\b/i],
+ ["Alnatura",/\balnatura\b/i],["denn's",/\bdenn'?s\b/i],["SPAR",/\bspar\b/i],
+ ["Billa",/\bbilla\b/i],["Hofer",/\bhofer\b/i],["Migros",/\bmigros\b/i],["Coop",/\bcoop\b/i],
+ ["Real",/\breal\b/i],["Combi",/\bcombi\b/i],["Marktkauf",/\bmarktkauf\b/i],
+ ["E center",/\be center\b/i],["Wasgau",/\bwasgau\b/i],["nahkauf",/\bnahkauf\b/i]];
+function moneyToCents(s){return Math.round(Number(String(s).replace(/\./g,"").replace(",","."))*100)}
+const MONEY_RE=/-?\d{1,3}(?:\.\d{3})*,\d{2}|-?\d+\.\d{2}/g;
+function parseReceiptText(text,learned){
+ const rawLines=String(text||"").split(/\r?\n/);
+ const lines=rawLines.map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean);
+ let store=null;
+ for(const[name,re]of STORE_PATTERNS)if(re.test(text)){store=name;break}
+ let date=null;
+ const dm=text.match(/\b(\d{2})[.\/](\d{2})[.\/](\d{4}|\d{2})\b/);
+ if(dm){let y=dm[3].length===2?"20"+dm[3]:dm[3];
+  const d=Number(dm[1]),m=Number(dm[2]);
+  if(d>=1&&d<=31&&m>=1&&m<=12)date=y+"-"+dm[2]+"-"+dm[1]}
+ let totalCents=null,totalSource=null,subtotalCents=null;
+ for(const line of lines){
+  const ms=[...line.matchAll(MONEY_RE)];if(!ms.length)continue;
+  const last=moneyToCents(ms[ms.length-1][0]);
+  if(/zwischensumme/i.test(line)){subtotalCents=last;continue}
+  if(/zu zahlen|zu zahlender betrag|zahlbetrag/i.test(line)){totalCents=last;totalSource="zu zahlen";break}
+  if(/^\s*(summe|gesamtbetrag|gesamt)\b/i.test(line)&&!/steuer|mwst|netto|brutto/i.test(line)){
+   if(totalSource!=="zu zahlen"){totalCents=last;totalSource="Summe"}}}
+ const skipRe=/^(summe|zwischensumme|geg\.?|geg:|rueckgeld|rückgeld|rückge1d|steuer|mwst|gesamtbetrag|gasan|visa|amex|mastercard|ec karte|girocard|anzahl|posten|partner-rabatte|zu zahlen|zu zahlender|eur$|a=|b=|az |bz |a 7%|b 7%|1=19|2=7|bon-?nr|markt\s*:|kasse\s*:|uid|payback|service|www\.|für sie da|fuer sie da|fragen|antworten|einkauf von|rabattfähige|rabattfaehige|erhalten|öffnungszeiten|oeffnungszeiten|mon\.-|mo - sa|danke|auf wiedersehen|ihre ersparnis|netto\s+mwst|brutto\s+netto)/i;
+ const headerRe=/landstraße|landstrasse|bahnhofplatz|straße|strasse|\bstr\.\s*\d|platz\s*\d|weg\s*\d|allee\s*\d|^\d{5}\s|tel\.|telefon|www\.|@|öffnungszeiten|oeffnungszeiten/i;
+ const items=[],unassigned=[];
+ let seenItem=false,passedTotal=false;
+ let pendingQty=null;
+ for(const line of lines){
+  const cleanLine=line.replace(/^[^A-Za-zÄÖÜäöü0-9]+/,"");
+  if(/zu zahlen|zu zahlender betrag|^summe\b|^gesamt/i.test(cleanLine))passedTotal=true;
+  if(skipRe.test(cleanLine)||/zu zahlen|zu zahlender betrag/i.test(line))continue;
+  if(/payback|punkte erhalten|service-?punkt|fragen\?|rewe\.de|für diesen einkauf|für ihren einkauf|noch keine|gleich hier|anmelden oder|steuer %|netto\s+steuer|ihre ersparnis/i.test(line))continue;
+  // Mengen-Detailzeile unter einer Position, z. B. "8x0,89€" oder "2X 1,09 €"
+  const qtyDetail=cleanLine.match(/^(?:[A-Za-z©®]\s+)?(?:\d+\s+)?x?\s*(\d+(?:[.,]\d+)?)\s*[xX]\s*(-?\d+[,.]\d{2,3})\s*€?\s*$/);
+  if(qtyDetail&&!/oral|stk/i.test(line)){
+   pendingQty={qty:Number(qtyDetail[1].replace(",",".")),
+    unitPriceCents:moneyToCents(qtyDetail[2].replace(".",",")),unit:"Stk"};continue}
+  const weightDetail=cleanLine.match(/^(\d+[.,]\d+)\s*kg\s*[xX]\s*(-?\d+[,.]\d{2,3})/i);
+  if(weightDetail){
+   pendingQty={qty:Number(weightDetail[1].replace(",",".")),
+    unitPriceCents:moneyToCents(weightDetail[2].replace(".",",")),unit:"kg"};continue}
+  if(/^\d+\s*stk\b/i.test(line))continue;
+  const ms=[...line.matchAll(MONEY_RE)];
+  const last=ms.length?ms[ms.length-1]:null;
+  const priceNearEnd=last&&(line.length-(last.index+last[0].length)<=8);
+  if(last&&priceNearEnd){
+   let name=line.slice(0,last.index).replace(/[€£|]+$/,"").trim();
+   let qty=1,unit="Stk",unitPriceCents=null;
+   const prefixQty=name.match(/^(\d+(?:[.,]\d+)?)\s*[xX]\s*(-?\d+[,.]\d{2})\s+(.+)$/);
+   if(prefixQty){qty=Number(prefixQty[1].replace(",","."));
+    unitPriceCents=moneyToCents(prefixQty[2].replace(".",","));
+    name=prefixQty[3].trim()}
+   else if(pendingQty){qty=pendingQty.qty;unit=pendingQty.unit;unitPriceCents=pendingQty.unitPriceCents}
+   pendingQty=null;
+   name=name.replace(/^[^A-Za-zÄÖÜäöü]+/,"")
+    .replace(/^(SE|EN|Si|N|3|5|8|x|©|®)\s+/,"")
+    .replace(/\s*[-.–]+\s*$/,"").replace(/\s+\.-0S$/i,"").replace(/\s+-0S$/i,"").trim();
+   const weightInName=name.match(/^(.+?)\s+(\d+[.,]\d+)\s*kg$/i);
+   if(weightInName){name=weightInName[1].trim();qty=Number(weightInName[2].replace(",","."));unit="kg"}
+   if(name.length<2||headerRe.test(name)){unassigned.push(line);continue}
+   if(/^(eur|summe|gesamt)$/i.test(name))continue;
+   const priceCents=moneyToCents(last[0]);
+   const cat=categorizeDetailed(name,learned,store);
+   items.push({name,qty,unit,unitPriceCents,priceCents,category:cat.category,
+    categoryConfident:cat.confident,uncertain:!cat.confident,rawLine:line,priceMissing:false});
+   seenItem=true;continue}
+  // Zeile ohne Preis: mögliche Position mit unlesbarem Preis sichtbar machen
+  const letters=line.replace(/[^A-Za-zÄÖÜäöü]/g,"");
+  if(!passedTotal&&letters.length>=4&&!headerRe.test(line)){
+   const name=line.replace(/^[^A-Za-zÄÖÜäöü]+/,"").replace(/^(SE|EN|Si|N|3|5|8|x|©|®)\s+/,"").replace(/\s+de$/,"").trim();
+   const cat0=categorizeDetailed(name,learned,store);
+   if(name.length>=3&&!/^(eur|summe|gesamt|partner)/i.test(name)&&(seenItem||cat0.confident)){
+    const cat=cat0;
+    items.push({name,qty:1,unit:"Stk",unitPriceCents:null,priceCents:0,category:cat.category,
+     categoryConfident:cat.confident,uncertain:true,rawLine:line,priceMissing:true});
+    continue}}
+  unassigned.push(line)}
+ const sumCents=sumItems(items);
+ const diffCents=totalCents===null?null:sumCents-totalCents;
+ return{store,date,totalCents,totalSource,subtotalCents,items,unassigned,sumCents,diffCents,rawText:String(text||"")}}
+function parseScore(p){
+ if(!p||!p.items.length)return -1e9;
+ let score=p.items.length*10;
+ if(p.store)score+=30;if(p.date)score+=20;if(p.totalCents!==null)score+=50;
+ if(p.diffCents!==null)score-=Math.min(400,Math.abs(p.diffCents));
+ if(p.diffCents===0)score+=200;
+ score-=p.items.filter(i=>i.priceMissing).length*25;
+ score-=p.items.filter(i=>!i.categoryConfident).length*3;
+ score-=Math.min(30,p.unassigned.length);
+ return score}
+function chooseBestParse(candidates){
+ let best=null,bestScore=-Infinity;
+ for(const c of candidates){const s=parseScore(c.parse);if(s>bestScore){bestScore=s;best=c}}
+ return best}
+function snapshotItems(items){return items.map(i=>({name:i.name,qty:i.qty,unit:i.unit||"Stk",
+ unitPriceCents:i.unitPriceCents??null,priceCents:i.priceCents,category:i.category}))}
+function countCorrections(original,current,origMeta,curMeta){
+ const c={name:0,price:0,qty:0,category:0,store:0,date:0,total:0,added:0,removed:0,total:0};
+ const n=Math.min(original.length,current.length);
+ for(let i=0;i<n;i++){
+  if(original[i].name!==current[i].name)c.name++;
+  if(original[i].priceCents!==current[i].priceCents)c.price++;
+  if(Number(original[i].qty)!==Number(current[i].qty))c.qty++;
+  if(original[i].category!==current[i].category)c.category++}
+ c.added=Math.max(0,current.length-original.length);
+ c.removed=Math.max(0,original.length-current.length);
+ if(origMeta&&curMeta){
+  if((origMeta.store||"")!==(curMeta.store||""))c.store=1;
+  if((origMeta.date||"")!==(curMeta.date||""))c.date=1;
+  if(origMeta.totalCents!==curMeta.totalCents)c.total=1}
+ c.total=c.name+c.price+c.qty+c.category+c.store+c.date+c.total+c.added+c.removed;
+ return c}
+function mergeParses(parts){
+ const items=[],unassigned=[];let store=null,date=null,totalCents=null,totalSource=null;
+ for(const p of parts){
+  if(!store&&p.store)store=p.store;
+  if(!date&&p.date)date=p.date;
+  if(p.totalCents!==null){totalCents=p.totalCents;totalSource=p.totalSource}
+  items.push(...p.items);unassigned.push(...p.unassigned)}
+ const sumCents=sumItems(items);
+ return{store,date,totalCents,totalSource,items,unassigned,sumCents,
+  diffCents:totalCents===null?null:sumCents-totalCents}}
+function editRatio(a,b){
+ const m=a.length,n=b.length;if(!m||!n)return 0;
+ const dp=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+ for(let j=0;j<=n;j++)dp[0][j]=j;
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)
+  dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return 1-dp[m][n]/Math.max(m,n)}
+function similarName(a,b){
+ const ka=productKey(a),kb=productKey(b);
+ if(!ka||!kb)return false;
+ if(ka===kb)return true;
+ const ta=new Set(ka.split(" ")),tb=new Set(kb.split(" "));
+ for(const t of ta)if(t.length>=6&&tb.has(t))return true;
+ return editRatio(ka,kb)>=0.72}
+// Zweiter OCR-Durchlauf: fehlende Positionen ergänzen, Preis-Alternativen merken.
+// Ergänzte Positionen sind immer "unsicher" und müssen vom Nutzer bestätigt werden.
+function mergeSecondPass(primary,secondary){
+ const added=[],priceAlternatives=[];
+ for(const cand of secondary.items){
+  if(primary.totalCents!==null&&cand.priceCents>primary.totalCents)continue;
+  const match=primary.items.find(i=>similarName(i.name,cand.name));
+  if(match){
+   if(cand.priceCents>0&&match.priceMissing){
+    match.priceCents=cand.priceCents;match.priceMissing=false;match.uncertain=true;
+    match.fromSecondPass=true;priceAlternatives.push({name:match.name,priceCents:cand.priceCents})}
+   else if(cand.priceCents>0&&cand.priceCents!==match.priceCents&&!match.altPriceCents){
+    match.altPriceCents=cand.priceCents;match.uncertain=true;
+    priceAlternatives.push({name:match.name,priceCents:cand.priceCents})}
+   continue}
+  if(cand.priceCents>0&&!cand.priceMissing&&cand.name.replace(/[^A-Za-zÄÖÜäöü]/g,"").length>=5)
+   added.push(cand)}
+ primary.sumCents=sumItems(primary.items);
+ primary.diffCents=primary.totalCents===null?null:primary.sumCents-primary.totalCents;
+ added.sort((x,y)=>(Number(y.categoryConfident)-Number(x.categoryConfident))||(y.name.length-x.name.length));
+ const taken=[];
+ if(primary.diffCents!==null&&primary.diffCents<0){
+  for(const cand of added){
+   if(primary.diffCents===0)break;
+   if(cand.priceCents<=-primary.diffCents){
+    const item={...cand,uncertain:true,fromSecondPass:true};
+    primary.items.push(item);taken.push(item);
+    primary.sumCents+=cand.priceCents;primary.diffCents=primary.sumCents-primary.totalCents}}}
+ primary.sumCents=sumItems(primary.items);
+ primary.diffCents=primary.totalCents===null?null:primary.sumCents-primary.totalCents;
+ return{added:taken,priceAlternatives}}
+
+if(typeof module!=="undefined"&&module.exports){module.exports={APP_VERSION,CATEGORIES,ADMIN_LEVELS,seedData,demoScanItems,DEMO_SCAN_TOTAL_CENTS,sumItems,profileReceipts,profileTotal,adminTotal,categoryTotals,visibleReceipts,isAdminLevel,canRegister,levelRank,needsUpgradeConfirmation,applyAdminLevel,adminProfileView,aggregateStats,adminViewData,adminReceiptEntries,controlStatus,barPercent,normalizeName,categorize,categorizeDetailed,productKey,foldText,parseReceiptText,parseScore,chooseBestParse,countCorrections,mergeParses,mergeSecondPass,similarName,snapshotItems,recognitionStats}}
 </script>
 <script>
 "use strict";
@@ -220,29 +457,44 @@ const plain=c=>(c/100).toFixed(2).replace(".",",");
 const parseEuro=v=>{const n=Number(String(v).replace(/\./g,"").replace(",","."));return Number.isFinite(n)?Math.round(n*100):NaN};
 const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const fmtDate=d=>{const p=String(d).split("-");return p.length===3?`${p[2]}.${p[1]}.${p[0]}`:d};
-let data;
+let data,storageError=null;
 try{data=JSON.parse(localStorage.getItem("kassenbon-proto-data-v1"))||seedData()}catch(e){data=seedData()}
 function migrateData(){
  if(!data||!Array.isArray(data.profiles)||!Array.isArray(data.receipts)){data=seedData();return}
- if((data.schema||1)>=2)return;
+ if((data.schema||1)>=3)return;
  const seed=seedData();
  for(const sp of seed.profiles){
   const p=data.profiles.find(x=>x.id===sp.id);
   if(p){if(!p.adminLevel)p.adminLevel=sp.adminLevel;if(!p.pseudonym)p.pseudonym=sp.pseudonym}
   else data.profiles.push(sp)}
  for(const sr of seed.receipts)if(!data.receipts.some(r=>r.id===sr.id))data.receipts.push(sr);
- data.schema=2;saveData()}
+ data.schema=3;saveData()}
 migrateData();
 let learned={};try{learned=JSON.parse(localStorage.getItem("kassenbon-learned-v1"))||{}}catch(e){}
 let role="bobby",entered=false,view="start",selectedReceipt=null,adminProfile=null,draft=null,photoUrl=null,manualItems=null;
+let photos=[],crop={l:4,r:4,t:2,b:2},rotation=0,ocrState=null,ocrWorker=null,ocrCancelled=false,resetBackup=null;
 let filters={q:"",cat:"",store:""};
 let consent=false,selectedLevel=null,pendingLevel=null,busy=false,tourStep=-1,deletedBackup=null,toastTimer=null;
-function saveData(){try{localStorage.setItem("kassenbon-proto-data-v1",JSON.stringify(data))}catch(e){}}
-function saveLearned(){try{localStorage.setItem("kassenbon-learned-v1",JSON.stringify(learned))}catch(e){}}
+function safeSet(key,value){try{localStorage.setItem(key,value);storageError=null;return true}
+ catch(e){storageError="Speichern auf diesem Gerät ist fehlgeschlagen (Speicher voll?). Bitte Foto kleiner machen oder alte Demo-Daten löschen.";return false}}
+function saveData(){return safeSet("kassenbon-proto-data-v1",JSON.stringify(data))}
+function saveLearned(){return safeSet("kassenbon-learned-v1",JSON.stringify(learned))}
+function persistDraft(){
+ if(!draft){try{localStorage.removeItem("kassenbon-draft-v1")}catch(e){}return true}
+ return safeSet("kassenbon-draft-v1",JSON.stringify({draft,photoUrl,photos:photos.map(p=>({dataUrl:p.dataUrl})),role,savedAt:Date.now()}))}
+function loadSavedDraft(){
+ try{const raw=localStorage.getItem("kassenbon-draft-v1");if(!raw)return null;
+  const s=JSON.parse(raw);return s&&s.draft&&Array.isArray(s.draft.items)?s:null}catch(e){return null}}
+function discardDraft(){draft=null;photoUrl=null;photos=[];persistDraft()}
 function profile(id){return data.profiles.find(p=>p.id===id)}
 function currentProfile(){return profile(role==="admin"?"bobby":role)}
 function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("kassenbon-theme",t)}catch(e){}}
 setTheme(localStorage.getItem("kassenbon-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+const APP_STYLES={mint:"Mintgrünes Kassen-Display",amber:"Bernstein-Display",bw:"Schwarz-Weiß, schlicht"};
+let appStyle="mint";
+function setStyle(s){if(!APP_STYLES[s])s="mint";appStyle=s;document.documentElement.dataset.style=s;
+ try{localStorage.setItem("kassenbon-style",s)}catch(e){}}
+setStyle(localStorage.getItem("kassenbon-style")||"mint");
 function roleBar(){
  if(!entered)return"";
  return`<div class="rolebar"><label for="roleSel" style="margin:0">Demo-Rolle</label>
@@ -315,12 +567,14 @@ function viewStart(){
 function viewDashboard(){
  const p=currentProfile(),receipts=profileReceipts(data,p.id).slice().sort((a,b)=>b.date.localeCompare(a.date));
  const spent=profileTotal(data,p.id),scale=Math.max(p.budgetCents,spent,1);
+ const savedDraft=loadSavedDraft();
  return`${roleBar()}<h1>Hallo, ${esc(p.name)} 👋</h1>
- <p class="muted">Dezember 2026 · Demo-Daten · Du siehst nur dein eigenes Profil.</p>
+ <p class="muted">Dezember 2026 · Demo-Profile auf diesem Gerät (noch keine echten Konten) · Du siehst nur dein eigenes Profil.</p>
+ ${savedDraft&&!draft?`<div class="notice"><b>💾 Entwurf gefunden.</b> <button class="btn secondary" data-action="draft-resume">Entwurf fortsetzen</button></div>`:""}
  <div class="notice" id="levelNotice">${ADMIN_LEVELS[p.adminLevel].icon} <b>Admin-Einsicht: ${ADMIN_LEVELS[p.adminLevel].label}</b><br>
  <span class="small">Du kannst jederzeit ändern, wie viel der Admin von dir sieht.</span>
  <div class="btnrow"><button class="btn ghost" data-action="nav" data-view="settings">⚙️ Einsicht ändern</button></div></div>
- <section class="card" id="budgetCard"><div class="muted">Ausgegeben im Dezember</div><div class="big">${eur(spent)}</div>
+ <section class="card" id="budgetCard"><div class="display"><span class="muted">AUSGEGEBEN IM DEZEMBER</span><div class="big">${eur(spent)}</div></div>
   <div class="bar" role="img" aria-label="${eur(spent)} von ${eur(p.budgetCents)} Budget"><i style="width:${barPercent(spent,scale)}%"></i><span class="mark" style="left:${barPercent(p.budgetCents,scale)}%"></span></div>
   <div class="small muted">Budget: <b>${eur(p.budgetCents)}</b> · übrig: <b>${eur(p.budgetCents-spent)}</b> · ${(spent/p.budgetCents*100).toLocaleString("de-DE",{maximumFractionDigits:1})} % verbraucht</div>
   <div class="btnrow"><button class="btn" id="addBtn" data-action="nav" data-view="add">📸 Kassenbon hinzufügen</button></div></section>
@@ -384,27 +638,198 @@ function viewReceiptDetail(){
  <section class="card">${photo}<table><tr><th>Position</th><th>Kategorie</th><th class="r">Betrag</th></tr>
  ${r.items.map(i=>`<tr><td>${esc(i.name)}<br><span class="small muted">Menge: ${i.qty}</span></td><td>${CAT_ICON[i.category]||""} ${esc(i.category)}</td><td class="r">${eur(i.priceCents)}</td></tr>`).join("")}
  <tr><td colspan="2"><b>Gesamt</b></td><td class="r"><b>${eur(r.totalCents)}</b></td></tr></table>
- <p class="small muted">Positionssumme: ${eur(sumItems(r.items))} · Erkennung (Demo): ${r.recognized} Positionen, ${r.corrected} korrigiert.</p></section>
+ <p class="small muted">Positionssumme: ${eur(sumItems(r.items))} · Erkennung: ${r.recognized} Positionen, ${r.corrected} Korrekturen.</p>
+ ${r.ocrMeta?`<div class="display"><span class="muted">PRÜFSTAND</span><br><b>${r.ocrMeta.seconds} s · ${r.ocrMeta.passes} Durchlauf/Durchläufe · ${r.ocrMeta.photos} Foto(s)</b><br>
+ <span class="muted">Differenz vorher ${r.ocrMeta.diffBeforeCents===null?"unbekannt":eur(r.ocrMeta.diffBeforeCents)} · nachher ${eur(r.ocrMeta.diffAfterCents||0)} · Korrekturen ${r.corrected}</span></div>`:""}</section>
  ${own?`<button class="btn danger" data-action="delete-ask" data-id="${r.id}">🗑️ Diesen Bon löschen</button>`:`<div class="notice">🛡️ Admin-Ansicht ist nur zum Ansehen und Auswerten. Hier wird nichts unbemerkt verändert.</div>`}`}
 function viewAdd(){
+ const saved=loadSavedDraft();
+ const photoList=photos.length?photos.map((p,i)=>`<div class="thumbbar"><img src="${p.dataUrl}" alt="Bonfoto Teil ${i+1}">
+  <span style="flex:1"><b>Foto ${i+1}</b><br><span class="small muted">bereit für Zuschnitt</span></span>
+  <button class="btn ghost" style="width:auto" data-action="photo-remove" data-idx="${i}">Entfernen</button></div>`).join(""):"";
  return`<button class="back" data-action="nav" data-view="dashboard">← Zurück</button>
  <h1>📸 Kassenbon hinzufügen</h1>
- <div class="notice"><b>Prototyp:</b> Die Erkennung ist simuliert. Dein Foto bleibt auf diesem Gerät und wird nicht gesendet; danach zeigen wir einen realistischen Demo-Bon zur Prüfung.</div>
+ <div class="display"><span class="muted">LOKALE ERKENNUNG · KEIN UPLOAD</span><br>
+ <b>Foto bleibt auf diesem Handy.</b><br><span class="muted">Beim ersten Scan lädt die App ca. 6 MB Erkennungs-Dateien von unserem eigenen Speicher. Danach geht es schneller.</span></div>
+ ${saved&&!draft?`<div class="notice"><b>💾 Entwurf gefunden</b> vom ${new Date(saved.savedAt).toLocaleString("de-DE")}.<br>
+  <div class="btnrow two"><button class="btn" data-action="draft-resume">Entwurf fortsetzen</button>
+  <button class="btn ghost" data-action="draft-discard">Entwurf verwerfen</button></div></div>`:""}
+ ${storageError?`<div class="alert">⚠️ ${esc(storageError)}</div>`:""}
  <section class="card"><h2>1. Foto aufnehmen oder auswählen</h2>
- <label for="photoInput">Kassenbon-Foto</label>
- <input id="photoInput" type="file" accept="image/*" capture="environment" data-change="photo">
- ${photoUrl?`<p><img class="photo" src="${photoUrl}" alt="Vorschau deines Kassenbon-Fotos"></p>`:`<p class="muted">Noch kein Foto ausgewählt.</p>`}
+ <p class="muted">Bon flach hinlegen, gerade von oben fotografieren, helles Licht, ganzer Bon im Bild. Bei langen Bons: mehrere Fotos von oben nach unten, mit etwas Überlappung.</p>
  <div class="btnrow">
-  <button class="btn" data-action="simulate" ${photoUrl&&!busy?"":"disabled"}>${busy?"⏳ Erkennung läuft …":"🔎 Erkennung simulieren"}</button>
+  <label class="btn" for="cameraInput">📷 Kamera öffnen</label>
+  <input class="sr-only" id="cameraInput" type="file" accept="image/*" capture="environment" data-change="photo">
+  <label class="btn secondary" for="galleryInput">🖼️ Aus Galerie wählen</label>
+  <input class="sr-only" id="galleryInput" type="file" accept="image/*" data-change="photo">
+ </div>
+ ${photoList}
+ ${photos.length?`<div class="btnrow"><button class="btn" data-action="nav" data-view="crop">✂️ Weiter: Zuschnitt prüfen</button></div>
+ <p class="small muted">Langer Bon? Einfach noch ein Foto hinzufügen, bevor du weitergehst.</p>`:""}
+ </section>
+ <section class="card"><h2>Ohne Foto</h2>
+ <div class="btnrow">
   <button class="btn secondary" id="demoScanBtn" data-action="demo-scan" ${busy?"disabled":""}>🧾 Demo-Bon ohne Foto testen</button>
   <button class="btn ghost" data-action="manual-open">✍️ Manuell eingeben</button>
  </div></section>`}
+function viewCrop(){
+ if(!photos.length)return viewAdd();
+ const p=photos[0];
+ return`<button class="back" data-action="nav" data-view="add">← Zurück</button>
+ <h1>✂️ Zuschnitt prüfen</h1>
+ <p class="muted">Schiebe die Ränder so, dass nur der Bon im grünen Rahmen ist. Hintergrund stört die Erkennung am meisten. Gilt für alle ${photos.length} Foto(s).</p>
+ <div class="cropwrap"><img src="${p.dataUrl}" alt="Bonfoto mit Zuschnitt-Rahmen" style="transform:rotate(${rotation}deg)">
+ <div class="cropframe" style="left:${crop.l}%;right:${crop.r}%;top:${crop.t}%;bottom:${crop.b}%"></div></div>
+ <label>Links wegschneiden: ${crop.l} %</label><input type="range" min="0" max="45" value="${crop.l}" data-input="crop-l">
+ <label>Rechts wegschneiden: ${crop.r} %</label><input type="range" min="0" max="45" value="${crop.r}" data-input="crop-r">
+ <label>Oben wegschneiden: ${crop.t} %</label><input type="range" min="0" max="45" value="${crop.t}" data-input="crop-t">
+ <label>Unten wegschneiden: ${crop.b} %</label><input type="range" min="0" max="45" value="${crop.b}" data-input="crop-b">
+ <div class="btnrow two">
+  <button class="btn secondary" data-action="crop-preset" data-preset="full">Ganzer Bon</button>
+  <button class="btn secondary" data-action="crop-preset" data-preset="tight">Enger zuschneiden</button>
+  <button class="btn secondary" data-action="rotate">↻ Drehen</button>
+  <button class="btn ghost" data-action="nav" data-view="add">Foto ändern</button>
+ </div>
+ <div class="btnrow"><button class="btn" id="ocrStartBtn" data-action="ocr-start" ${busy?"disabled":""}>🔎 Text erkennen (lokal)</button></div>
+ <p class="small muted">Die Erkennung läuft auf dem Handy und kann je nach Bon einige Sekunden dauern. Du kannst sie abbrechen.</p>`}
+function viewOcr(){
+ const s=ocrState||{status:"Vorbereitung",progress:0,elapsed:0};
+ return`<h1>🔎 Erkennung läuft</h1>
+ <div class="display" role="status"><span class="muted">KASSEN-DISPLAY</span><br>
+ <b style="font-size:22px">${esc(s.status)}</b><br>
+ <span class="muted">${Math.round(s.progress*100)} % · ${s.elapsed} s · Foto bleibt auf dem Handy</span>
+ <div class="progress"><i style="width:${Math.round(s.progress*100)}%"></i></div></div>
+ <div class="btnrow"><button class="btn danger" data-action="ocr-cancel">✕ Erkennung abbrechen</button>
+ <button class="btn ghost" data-action="manual-open">✍️ Stattdessen manuell eingeben</button></div>`}
+async function shrinkDataUrl(dataUrl,maxW,quality){
+ const img=await loadImage(dataUrl);
+ const scale=Math.min(1,maxW/img.naturalWidth);
+ if(scale>=1&&dataUrl.length<900000)return dataUrl;
+ const c=document.createElement("canvas");
+ c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+ c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+ return c.toDataURL("image/jpeg",quality)}
+function loadImage(dataUrl){return new Promise((res,rej)=>{const img=new Image();
+ img.onload=()=>res(img);img.onerror=()=>rej(new Error("Bild konnte nicht gelesen werden (HEIC?). Bitte als JPG/PNG auswählen oder neu fotografieren."));img.src=dataUrl})}
+async function processPhoto(dataUrl,forOcr){
+ const img=await loadImage(dataUrl);
+ const rad=rotation*Math.PI/180,swap=rotation%180!==0;
+ const full=document.createElement("canvas");
+ full.width=swap?img.naturalHeight:img.naturalWidth;full.height=swap?img.naturalWidth:img.naturalHeight;
+ const fx=full.getContext("2d");fx.translate(full.width/2,full.height/2);fx.rotate(rad);
+ fx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);
+ const x=Math.round(full.width*crop.l/100),y=Math.round(full.height*crop.t/100);
+ const w=Math.max(50,Math.round(full.width*(100-crop.l-crop.r)/100));
+ const h=Math.max(50,Math.round(full.height*(100-crop.t-crop.b)/100));
+ const maxW=forOcr?1600:900,scale=Math.min(1,maxW/w);
+ const out=document.createElement("canvas");out.width=Math.round(w*scale);out.height=Math.round(h*scale);
+ const ox=out.getContext("2d");ox.drawImage(full,x,y,w,h,0,0,out.width,out.height);
+ if(forOcr){ // Graustufen + Kontrast strecken
+  const id=ox.getImageData(0,0,out.width,out.height),d=id.data;
+  let lo=255,hi=0;const gray=new Uint8ClampedArray(out.width*out.height);
+  for(let i=0,j=0;i<d.length;i+=4,j++){const g=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);gray[j]=g;if(g<lo)lo=g;if(g>hi)hi=g}
+  const range=Math.max(1,hi-lo);
+  for(let i=0,j=0;i<d.length;i+=4,j++){const v=Math.max(0,Math.min(255,Math.round((gray[j]-lo)*255/range)));d[i]=d[i+1]=d[i+2]=v}
+  ox.putImageData(id,0,0)}
+ return out.toDataURL("image/jpeg",forOcr?.88:.72)}
+async function seedLanguageCache(){
+ // Sprachmodell liegt als Textdatei auf unserem eigenen Speicher (kein CDN).
+ // Es wird einmalig in den lokalen Tesseract-Cache gelegt.
+ const key="./deu.traineddata";
+ const db=await new Promise((res,rej)=>{const r=indexedDB.open("keyval-store");
+  r.onupgradeneeded=()=>r.result.createObjectStore("keyval");
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+ const existing=await new Promise((res,rej)=>{const q=db.transaction("keyval").objectStore("keyval").get(key);
+  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+ if(existing&&existing.length>1000000)return;
+ const resp=await fetch("ocr/lang/deu.traineddata.b64.txt");
+ if(!resp.ok)throw new Error("Sprachdatei konnte nicht geladen werden ("+resp.status+").");
+ const b64=(await resp.text()).replace(/\s+/g,"");
+ const bin=atob(b64),bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ await new Promise((res,rej)=>{const tx=db.transaction("keyval","readwrite");
+  tx.objectStore("keyval").put(bytes,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+function loadOcrScript(){
+ if(window.Tesseract)return Promise.resolve();
+ return new Promise((res,rej)=>{const s=document.createElement("script");
+  s.src="ocr/tesseract.min.js";s.onload=res;s.onerror=()=>rej(new Error("Erkennungs-Datei konnte nicht geladen werden."));document.head.appendChild(s)})}
+async function runOcr(){
+ if(busy||!photos.length)return;
+ busy=true;ocrCancelled=false;const started=Date.now();
+ ocrState={status:"Erkennung wird vorbereitet …",progress:0,elapsed:0};view="ocr";render();
+ const tick=setInterval(()=>{if(ocrState){ocrState.elapsed=Math.round((Date.now()-started)/1000);
+  const el=document.querySelector(".display");if(el&&view==="ocr")render()}},1000);
+ try{
+  await loadOcrScript();
+  ocrState.status="Deutsches Sprachmodell wird geladen …";render();
+  await seedLanguageCache();
+  const base=new URL(".",location.href).href;
+  ocrWorker=await Tesseract.createWorker("deu",1,{
+   workerPath:base+"ocr/worker.min.js",corePath:base+"ocr/core",
+   langPath:base+"ocr/lang",gzip:false,cacheMethod:"write",
+   logger:m=>{if(ocrState&&m.status){ocrState.status=ocrStatusText(m.status);
+    if(typeof m.progress==="number")ocrState.progress=m.progress;if(view==="ocr")render()}}});
+  const parts=[];let passes=0,addedFromSecond=0,priceAlternatives=0;
+  for(let pi=0;pi<photos.length;pi++){
+   if(ocrCancelled)throw new Error("cancelled");
+   ocrState.status="Foto "+(pi+1)+" von "+photos.length+": Text wird gelesen …";ocrState.progress=0;render();
+   const imgData=await processPhoto(photos[pi].dataUrl,true);
+   await ocrWorker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"});
+   const r1=await ocrWorker.recognize(imgData);passes++;
+   let parsed=parseReceiptText(r1.data.text,learned);
+   if(parsed.diffCents!==0&&!ocrCancelled){
+    ocrState.status="Kontrollsumme passt noch nicht – zweiter Durchlauf …";render();
+    await ocrWorker.setParameters({tessedit_pageseg_mode:"4",preserve_interword_spaces:"1"});
+    const r2=await ocrWorker.recognize(imgData);passes++;
+    const second=parseReceiptText(r2.data.text,learned);
+    const merged=mergeSecondPass(parsed,second);
+    addedFromSecond+=merged.added.length;priceAlternatives+=merged.priceAlternatives.length;
+    if(parseScore(second)>parseScore(parsed)+150&&second.diffCents===0)parsed=second}
+   parts.push(parsed)}
+  const merged=mergeParses(parts);
+  const storedPhoto=await processPhoto(photos[0].dataUrl,false);
+  const seconds=Math.round((Date.now()-started)/1000*10)/10;
+  draft={store:merged.store||"",date:merged.date||new Date().toISOString().slice(0,10),
+   totalCents:merged.totalCents===null?merged.sumCents:merged.totalCents,
+   totalMissing:merged.totalCents===null,
+   items:merged.items.map(i=>({...i,originalCategory:i.category})),
+   unassigned:merged.unassigned,withPhoto:true,source:"ocr",
+   original:snapshotItems(merged.items),
+   originalMeta:{store:merged.store||"",date:merged.date||"",totalCents:merged.totalCents===null?merged.sumCents:merged.totalCents},
+   ocrMeta:{seconds,passes,photos:photos.length,addedFromSecond,priceAlternatives,
+    diffBeforeCents:merged.diffCents,confidence:null}};
+  photoUrl=storedPhoto;
+  persistDraft();
+  view="review";render();
+  toast(merged.diffCents===0?"Erkennung fertig – Kontrollsumme stimmt. Bitte trotzdem prüfen.":
+   "Erkennung fertig – bitte unsichere Positionen und Kontrollsumme prüfen.");
+ }catch(e){
+  if(ocrCancelled||String(e&&e.message)==="cancelled"){view="crop";render();toast("Erkennung abgebrochen. Foto ist noch da.")}
+  else{view="crop";render();
+   showLayer(`<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><h2>⚠️ Erkennung nicht möglich</h2>
+   <p>${esc(e&&e.message?e.message:String(e))}</p>
+   <p class="muted">Dein Foto wurde nicht hochgeladen. Du kannst es erneut versuchen oder den Bon manuell eingeben.</p>
+   <div class="btnrow"><button class="btn" data-action="ocr-start">Erneut versuchen</button>
+   <button class="btn secondary" data-action="manual-open">✍️ Manuell eingeben</button>
+   <button class="btn ghost" data-action="toast-close">Schließen</button></div></div></div>`)}
+ }finally{
+  clearInterval(tick);busy=false;ocrState=null;
+  if(ocrWorker){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}}}
+function ocrStatusText(s){
+ return{"loading tesseract core":"Erkennungs-Kern wird geladen …",
+ "initializing tesseract":"Erkennung startet …",
+ "loading language traineddata":"Deutsches Sprachmodell wird geladen …",
+ "initializing api":"Erkennung startet …","recognizing text":"Text wird gelesen …"}[s]||s}
 function makeDraft(withPhoto){
  const items=demoScanItems().map(i=>{
   const learnedCat=learned[normalizeName(i.name)];
   const cat=learnedCat||i.category;
   return{...i,category:cat,originalCategory:cat,uncertain:i.name==="TK-GEM MIX"&&!learnedCat}});
- draft={store:"Penny",date:"2026-12-29",totalCents:DEMO_SCAN_TOTAL_CENTS,items,withPhoto:!!withPhoto};
+ draft={store:"Penny",date:"2026-12-29",totalCents:DEMO_SCAN_TOTAL_CENTS,items,withPhoto:!!withPhoto,source:"demo",
+  unassigned:[],original:snapshotItems(items),
+  originalMeta:{store:"Penny",date:"2026-12-29",totalCents:DEMO_SCAN_TOTAL_CENTS},
+  ocrMeta:{seconds:0,passes:0,photos:0,addedFromSecond:0,priceAlternatives:0,diffBeforeCents:0}};
+ persistDraft();
  view="review";render()}
 function paperText(){
  if(!draft)return"";
@@ -412,42 +837,70 @@ function paperText(){
  for(const i of draft.items)lines.push(`${i.name}  ${plain(i.priceCents)}`);
  lines.push("","SUMME  "+plain(draft.totalCents)+" €");
  return lines.join("\n")}
+function draftCorrections(){
+ if(!draft||!draft.original)return{total:0};
+ return countCorrections(draft.original,draft.items,draft.originalMeta,
+  {store:draft.store,date:draft.date,totalCents:draft.totalCents})}
 function viewReview(){
  if(!draft)return viewAdd();
  const st=controlStatus(draft.items,draft.totalCents);
+ const corr=draftCorrections(),meta=draft.ocrMeta||{};
+ const uncertainCount=draft.items.filter(i=>i.uncertain).length;
  return`<button class="back" data-action="nav" data-view="add">← Zurück</button>
  <h1>✅ Erkennung prüfen</h1>
- <p class="muted">Simulierte Erkennung im Prototyp. Bitte jede Position prüfen. Erst nach deiner Bestätigung wird gespeichert.</p>
- <div class="reviewgrid"><section class="card"><h2>${draft.withPhoto?"📸 Dein Foto":"🧾 Demo-Bon"}</h2>
- ${draft.withPhoto&&photoUrl?`<img class="photo" src="${photoUrl}" alt="Dein Kassenbon-Foto zur Kontrolle">`:`<div class="paper">${esc(paperText())}</div>`}
- <label>Laden</label><input type="text" value="${esc(draft.store)}" data-input="draft-store">
+ <p class="muted">${draft.source==="ocr"?"Lokale Erkennung auf diesem Handy – nichts wurde hochgeladen.":"Simulierter Demo-Bon."}
+ Bitte jede Position prüfen. Erst nach deiner Bestätigung wird gespeichert. Der Entwurf ist auf dem Gerät gesichert.</p>
+ ${draft.withPhoto&&photoUrl?`<div class="thumbbar"><img src="${photoUrl}" alt="Bonfoto klein">
+  <span style="flex:1"><b>📸 Dein Bonfoto</b><br><span class="small muted">Tippen zum Vergrößern</span></span>
+  <button class="btn secondary" style="width:auto" data-action="photo-zoom">Vergrößern</button></div>`:""}
+ <section class="display"><span class="muted">PRÜFSTAND-MESSUNG</span><br>
+ <b>Erkennung: ${meta.seconds?meta.seconds+" s":"Demo"} · Durchläufe: ${meta.passes||0} · Fotos: ${meta.photos||0}</b><br>
+ <span class="muted">Differenz vorher: ${meta.diffBeforeCents===null||meta.diffBeforeCents===undefined?"unbekannt":eur(meta.diffBeforeCents)} ·
+ Korrekturen bisher: ${corr.total} (Name ${corr.name||0}, Preis ${corr.price||0}, Menge ${corr.qty||0}, Kategorie ${corr.category||0})</span>
+ ${meta.addedFromSecond?`<br><span class="muted">⚠️ ${meta.addedFromSecond} Position(en) aus dem zweiten Durchlauf ergänzt – bitte besonders prüfen.</span>`:""}
+ </section>
+ ${uncertainCount?`<div class="notice">⚠️ <b>${uncertainCount} unsichere Position(en)</b> sind gelb markiert.
+ <button class="btn ghost" data-action="jump-uncertain">Zur ersten unsicheren Position</button></div>`:""}
+ ${draft.totalMissing?`<div class="alert">⚠️ <b>Bonbetrag nicht erkannt.</b> Bitte den Gesamtbetrag vom Bon eintragen, damit die Kontrollsumme prüfen kann.</div>`:""}
+ <section class="card"><h2>Bon-Kopfdaten</h2>
+ ${!draft.withPhoto?`<div class="paper">${esc(paperText())}</div>`:""}
+ <label>Laden</label><input type="text" value="${esc(draft.store)}" data-input="draft-store" placeholder="z. B. ALDI">
  <label>Datum</label><input type="date" value="${draft.date}" data-change="draft-date">
  <label>Bonbetrag in €</label><input type="text" inputmode="decimal" value="${plain(draft.totalCents)}" data-input="draft-total">
  </section>
- <section><h2>Positionen</h2><div id="draftItems">
- ${draft.items.map((i,idx)=>`<div class="itemrow ${i.uncertain?"uncertain":""}" ${idx===6?'id="uncertainItem"':""}>
-   ${i.uncertain?`<span class="chip warn">⚠️ Unsicher – bitte Kategorie prüfen</span>`:""}
+ <h2>Positionen</h2><div id="draftItems">
+ ${draft.items.map((i,idx)=>`<div class="itemrow ${i.uncertain?"uncertain":""}" ${i.uncertain?'data-uncertain="1"':""} ${idx===6?'id="uncertainItem"':""}>
+   ${i.uncertain?`<span class="chip warn">⚠️ Unsicher${i.priceMissing?" – Preis fehlt":i.fromSecondPass?" – aus 2. Durchlauf":" – bitte prüfen"}</span>`:""}
+   ${i.altPriceCents?`<div class="notice">Zweiter Durchlauf las <b>${eur(i.altPriceCents)}</b> statt ${eur(i.priceCents)}.
+    <button class="btn secondary" data-action="alt-price" data-idx="${idx}">Preis ${eur(i.altPriceCents)} übernehmen</button></div>`:""}
    <div class="itemgrid">
     <div class="full"><label>Produkt</label><input type="text" value="${esc(i.name)}" data-input="item-name" data-idx="${idx}"></div>
     <div><label>Menge</label><input type="number" min="0" step="0.001" value="${i.qty}" data-input="item-qty" data-idx="${idx}"></div>
-    <div><label>Betrag €</label><input type="text" inputmode="decimal" value="${plain(i.priceCents)}" data-input="item-price" data-idx="${idx}"></div>
+    <div><label>Einheit</label><select data-change="item-unit" data-idx="${idx}">${["Stk","kg","g","l","ml"].map(u=>`<option ${i.unit===u?"selected":""}>${u}</option>`).join("")}</select></div>
+    <div><label>Einzelpreis €</label><input type="text" inputmode="decimal" value="${i.unitPriceCents===null||i.unitPriceCents===undefined?"":plain(i.unitPriceCents)}" data-input="item-unitprice" data-idx="${idx}" placeholder="optional"></div>
+    <div><label>Zeilenbetrag €</label><input type="text" inputmode="decimal" value="${plain(i.priceCents)}" data-input="item-price" data-idx="${idx}"></div>
     <div class="full"><label>Kategorie</label><select data-change="item-cat" data-idx="${idx}">${CATEGORIES.map(c=>`<option ${i.category===c?"selected":""}>${c}</option>`).join("")}</select></div>
    </div>
    <button class="btn ghost" data-action="item-delete" data-idx="${idx}">🗑️ Position entfernen</button></div>`).join("")}
  </div>
  <button class="btn secondary" data-action="item-add">➕ Position hinzufügen</button>
- <div class="${st.ok?"okbox":"alert"}" id="controlBox"><b>Kontrollsumme: ${eur(st.sumCents)}</b><br>
- ${st.ok?"✅ Stimmt mit dem Bonbetrag überein.":`⚠️ Abweichung zum Bonbetrag: ${eur(st.diffCents)}. Bitte korrigieren – so wird nichts gespeichert.`}</div>
+ ${draft.unassigned&&draft.unassigned.length?`<details><summary>📄 Nicht zugeordnete erkannte Zeilen (${draft.unassigned.length})</summary>
+ <p class="small muted">Diese Zeilen wurden nicht als Positionen gespeichert. Falls eine Position fehlt, füge sie oben hinzu.</p>
+ <div class="paper">${esc(draft.unassigned.join("\n"))}</div></details>`:""}
+ <div class="reviewbar"><div class="display" id="controlBox">${controlHtml(st)}</div>
  <div class="btnrow"><button class="btn" id="saveDraftBtn" data-action="draft-save" ${st.ok?"":"disabled"}>✅ Stimmt so – Bon speichern</button>
- <button class="btn ghost" data-action="nav" data-view="add">Abbrechen</button></div>
- </section></div>`}
+ <button class="btn ghost" data-action="draft-discard">Entwurf verwerfen</button></div></div>`}
+function controlHtml(st){
+ return`<span class="muted">KONTROLLSUMME</span><br><b style="font-size:24px">${eur(st.sumCents)}</b>
+ <span class="muted"> / Bonbetrag ${eur(draft.totalCents)}</span><br>
+ ${st.ok?`<b>✅ Stimmt überein.</b>`:`<b>⚠️ Differenz: ${eur(st.diffCents)}</b><span class="muted"> – ${st.diffCents<0?"es fehlt noch etwas":"zu viel erfasst"}. So wird nichts gespeichert.</span>`}`}
 function viewManual(){
  if(!manualItems)manualItems=[{name:"",priceCents:0,category:"Grundnahrungsmittel"}];
  const total=sumItems(manualItems);
  return`<button class="back" data-action="nav" data-view="add">← Zurück</button>
  <h1>✍️ Bon manuell eingeben</h1><p class="muted">Rückfallweg, wenn ein Foto nicht lesbar ist. Demo-Daten, nur auf diesem Gerät.</p>
  <section class="card"><label>Laden</label><input id="manualStore" type="text" placeholder="z. B. ALDI">
- <label>Datum</label><input id="manualDate" type="date" value="2026-12-29">
+ <label>Datum</label><input id="manualDate" type="date" value="${new Date().toISOString().slice(0,10)}">
  ${manualItems.map((i,idx)=>`<div class="itemrow"><div class="itemgrid">
   <div class="full"><label>Produkt</label><input type="text" value="${esc(i.name)}" data-input="manual-name" data-idx="${idx}"></div>
   <div><label>Betrag €</label><input type="text" inputmode="decimal" value="${i.priceCents?plain(i.priceCents):""}" data-input="manual-price" data-idx="${idx}"></div>
@@ -525,7 +978,15 @@ function viewSettings(){
  ${levelCards("settingsLevel",selected,"settings-level")}
  <div class="notice"><b>Vorschau der Admin-Sicht:</b><br>${adminPreviewText(selected)}</div>
  <div class="btnrow"><button class="btn" data-action="settings-save" ${selected===p.adminLevel?"disabled":""}>Stufe übernehmen</button></div>
- <p class="small muted">Weniger Details wirken sofort, auch für schon vorhandene Demo-Daten. Mehr Details brauchen eine extra Bestätigung.</p></section>`}
+ <p class="small muted">Weniger Details wirken sofort, auch für schon vorhandene Demo-Daten. Mehr Details brauchen eine extra Bestätigung.</p></section>
+ <section class="card" id="styleCard"><h2>🎛️ Kassen-Style</h2>
+ <p class="muted">Wähle, wie deine Kassenmaschine aussieht. Die Wahl gilt sofort und bleibt auf diesem Gerät gespeichert.</p>
+ <div class="stylegrid" role="radiogroup" aria-label="Kassen-Style wählen">
+ ${Object.entries(APP_STYLES).map(([key,label])=>`<button class="styletile ${appStyle===key?"selected":""}" data-action="style" data-style="${key}" role="radio" aria-checked="${appStyle===key}">
+  <span class="prev prev-${key}">SUMME<br>14,61 €</span><b>${appStyle===key?"✅ ":""}${label}</b></button>`).join("")}
+ </div>
+ <div class="display"><span class="muted">DISPLAY-VORSCHAU</span><br><b style="font-size:26px">SUMME&nbsp;&nbsp;14,61 €</b><br><span class="muted">Mint, Bernstein oder Schwarz-Weiß – Warnungen stehen immer auch als Text da.</span></div>
+ </section>`}
 function viewMore(){
  return`${roleBar()}<h1>☰ Mehr</h1>
  <section class="card"><h2>▶️ Demo</h2><p class="muted">Die Tour zeigt Stufenwahl, Budget, Bon-Prüfung, Einstellungen und die begrenzte Admin-Ansicht. Sie speichert keine echten Daten.</p>
@@ -533,12 +994,20 @@ function viewMore(){
  <section class="card"><h2>⚙️ Admin-Einsicht</h2><p class="muted">Aktuell für dein Profil: <b>${ADMIN_LEVELS[currentProfile().adminLevel].label}</b>.</p>
  <button class="btn secondary" data-action="nav" data-view="settings">Einsicht ansehen oder ändern</button></section>
  <section class="card"><h2>ℹ️ Prototyp-Stand</h2>
- <p>✅ Drei Demo-Profile mit je einer Einsichtsstufe, Kategorien, Prüfansicht, begrenzte Admin-Übersicht und lokale Speicherung auf diesem Gerät.</p>
- <p>🧪 Noch simuliert: echte Konten, Datenbank, echte OCR-Erkennung und geräteübergreifende Synchronisierung.</p>
+ <p>✅ Echte lokale OCR auf dem Handy (kein Foto-Upload), Zuschnitt-Hilfe, zweiter Durchlauf bei falscher Kontrollsumme, Kategorie-System 2.0, Prüfstand-Messung, drei Demo-Profile mit je einer Einsichtsstufe und begrenzte Admin-Übersicht.</p>
+ <p>🧪 Noch Demo: Profile und Rechte gelten nur auf diesem Gerät. Echte Konten, Datenbank und Synchronisierung kommen erst nach dem OCR-Test.</p>
+ <p class="small muted">Erkennung: Tesseract.js 6.0.1 + deutsches Sprachmodell, Apache-2.0, von unserem eigenen Speicher geladen (kein CDN). Lizenztexte liegen im Ordner ocr/.</p>
  <div class="btnrow two"><button class="btn ghost" data-action="export">⬇️ Demo-Daten exportieren</button>
  <button class="btn ghost" data-action="reset-demo">↩️ Demo zurücksetzen</button></div></section>
  <section class="card"><h2>Version &amp; Verlauf</h2>
- <details open><summary>v0.2.0 – Du entscheidest über Admin-Einsicht</summary><ul>
+ <details open><summary>v0.3.0 – Lokaler OCR-Prüfstand im Kassen-Style</summary><ul>
+ <li>Echte Texterkennung auf dem Handy, Foto wird nicht hochgeladen</li>
+ <li>Kamera/Galerie, Zuschnitt-Hilfe, Drehen, mehrere Fotos für lange Bons</li>
+ <li>Zweiter Durchlauf, wenn die Kontrollsumme nicht stimmt</li>
+ <li>Kategorie-System 2.0 mit Wörterbuch und Lernen pro Laden</li>
+ <li>Prüfstand-Messung: Dauer, Durchläufe, Korrekturen, Differenz</li>
+ <li>Metallischer Kassen-Style: Mint, Bernstein oder Schwarz-Weiß wählbar</li></ul></details>
+ <details><summary>v0.2.0 – Du entscheidest über Admin-Einsicht</summary><ul>
  <li>Drei Stufen: nur Gesamtstatistiken, teilweise Details oder volle Details</li>
  <li>Keine Vorauswahl bei der Registrierung, Stufe jederzeit änderbar</li>
  <li>Admin sieht je Profil nur die erlaubte Detailtiefe</li>
@@ -549,9 +1018,9 @@ function viewMore(){
  <li>Foto-Vorschau, simulierte Erkennung und Prüfansicht mit Kontrollsumme</li>
  <li>Automatische Kategorien, Korrekturen werden gemerkt</li>
  <li>Geführte Demo und „Das ist neu“</li></ul></details>
- <p class="small muted">App-Version 0.2.0 · Prüf-Link-Parameter ?v=2 ist nur gegen alte Browser-Zwischenspeicher.</p></section>`}
+ <p class="small muted">App-Version 0.3.0 · Prüf-Link-Parameter ?v=3 ist nur gegen alte Browser-Zwischenspeicher.</p></section>`}
 function render(){
- const views={start:viewStart,dashboard:viewDashboard,receipts:viewReceipts,detail:viewReceiptDetail,add:viewAdd,review:viewReview,manual:viewManual,admin:viewAdmin,"admin-profile":viewAdminProfile,settings:viewSettings,more:viewMore};
+ const views={start:viewStart,dashboard:viewDashboard,receipts:viewReceipts,detail:viewReceiptDetail,add:viewAdd,crop:viewCrop,ocr:viewOcr,review:viewReview,manual:viewManual,admin:viewAdmin,"admin-profile":viewAdminProfile,settings:viewSettings,more:viewMore};
  $("#app").innerHTML=(views[view]||viewDashboard)()+bottomNav();
  if(tourStep>=0)renderTour()}
 function showLayer(html){$("#layer").innerHTML=html}
@@ -559,23 +1028,26 @@ function closeLayer(){$("#layer").innerHTML=""}
 function whatsNew(){
  if(localStorage.getItem("kassenbon-seen-version")===APP_VERSION)return;
  showLayer(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Das ist neu"><div class="sheet">
- <h2>✨ Das ist neu in v0.2.0</h2>
- <ul><li>📊 Du wählst selbst: nur Gesamtstatistiken, teilweise Details oder volle Details für den Admin</li>
- <li>⚙️ Stufe jederzeit in den Einstellungen ändern – weniger Details wirken sofort</li>
- <li>🛡️ Admin sieht je Profil nur die erlaubte Detailtiefe</li>
- <li>👥 Drittes Demo-Profil, das nur in Gesamtstatistiken einfließt</li></ul>
+ <h2>✨ Das ist neu in v0.3.0</h2>
+ <div class="display"><span class="muted">KASSEN-DISPLAY</span><br><b style="font-size:24px">SUMME&nbsp;&nbsp;14,61 €</b></div>
+ <ul><li>📸 <b>Echte Erkennung auf dem Handy</b> – dein Bonfoto wird nicht hochgeladen</li>
+ <li>✂️ Zuschnitt-Hilfe, Drehen und mehrere Fotos für lange Bons</li>
+ <li>🔁 Zweiter Durchlauf, wenn die Kontrollsumme nicht stimmt</li>
+ <li>🗂️ Schlauere Kategorien, die aus deinen Korrekturen lernen</li>
+ <li>🎛️ Neuer Kassen-Style: Mint, Bernstein oder Schwarz-Weiß in den Einstellungen wählbar</li></ul>
  <div class="btnrow"><button class="btn" data-action="whatsnew-demo">▶️ Demo ansehen</button>
  <button class="btn ghost" data-action="whatsnew-close">Verstanden</button></div></div></div>`)}
 function markSeen(){try{localStorage.setItem("kassenbon-seen-version",APP_VERSION)}catch(e){}}
 const TOUR=[
  {title:"1. Du wählst die Admin-Einsicht",text:"Bei der Registrierung ist nichts vorausgewählt. Du entscheidest: nur Gesamtstatistiken, teilweise Details oder volle Details. Tippe gern eine Stufe an.",setup:()=>{entered=false;view="start"},target:"#levelChoice"},
- {title:"2. Dein Budget",text:"Als Nutzer siehst du immer dein vollständiges eigenes Profil, deine Ausgaben und wie viel Budget übrig ist. Der Balken ist exakt proportional.",setup:()=>{entered=true;role="bobby";view="dashboard"},target:"#budgetCard"},
- {title:"3. Einsicht jederzeit ändern",text:"In den Einstellungen kannst du die Stufe ändern. Weniger Details wirken sofort auf die Admin-Ansicht, auch für vorhandene Daten.",setup:()=>{entered=true;role="amina";pendingLevel=null;view="settings"},target:"#settingsCard"},
- {title:"4. Bon hinzufügen",text:"Tippe auf „Kassenbon hinzufügen“ oder auf Weiter. Im Prototyp ist die Erkennung simuliert, das Foto bleibt auf dem Gerät.",setup:()=>{entered=true;role="bobby";view="dashboard"},target:"#addBtn"},
- {title:"5. Demo-Bon testen",text:"Ohne Foto kannst du den Demo-Bon starten. Tippe den markierten Knopf an oder nutze Weiter.",setup:()=>{entered=true;role="bobby";view="add"},target:"#demoScanBtn"},
- {title:"6. Unsichere Position prüfen",text:"„TK-GEM MIX“ ist unsicher markiert. Kategorie ändern, Preis korrigieren und Kontrollsumme beachten. In der Demo wird nichts gespeichert, solange du nicht bestätigst.",setup:()=>{entered=true;role="bobby";if(!draft)makeDraft(false);view="review"},target:"#uncertainItem"},
- {title:"7. Admin sieht nur Erlaubtes",text:"Als Admin siehst du volle Details nur bei Profilen, die das erlaubt haben. Teilweise Profile bleiben ohne Namen und Produkte, Statistik-Profile erscheinen gar nicht als Person.",setup:()=>{entered=true;role="admin";view="admin"},target:"#adminNotice"},
- {title:"8. Fertig",text:"Das ist der Prototyp. Echte Konten, Datenbank mit serverseitiger Durchsetzung und echte OCR kommen erst in der nächsten Stufe.",setup:()=>{entered=true;role="bobby";view="more"},target:"#app .card"}];
+ {title:"2. Dein Kassen-Display",text:"Budget und Summen stehen wie auf einer Kassenmaschine im mintgrünen Display. Der Balken ist exakt proportional.",setup:()=>{entered=true;role="bobby";view="dashboard"},target:"#budgetCard"},
+ {title:"3. Kassen-Style wählen",text:"Mint, Bernstein oder Schwarz-Weiß: Tippe eine Kachel an, der Style wechselt sofort und bleibt gespeichert. Das verändert keine Daten.",setup:()=>{entered=true;role="bobby";pendingLevel=null;view="settings"},target:"#styleCard"},
+ {title:"4. Einsicht jederzeit ändern",text:"Hier kannst du auch die Admin-Stufe ändern. Weniger Details wirken sofort, auch für vorhandene Daten.",setup:()=>{entered=true;role="amina";pendingLevel=null;view="settings"},target:"#settingsCard"},
+ {title:"5. Bon fotografieren",text:"Kamera oder Galerie, dann Zuschnitt prüfen. Die Erkennung läuft lokal auf dem Handy – das Foto wird nicht hochgeladen.",setup:()=>{entered=true;role="bobby";view="add"},target:"#demoScanBtn"},
+ {title:"6. Demo-Bon testen",text:"Ohne Foto kannst du den Demo-Bon starten. Tippe den markierten Knopf an oder nutze Weiter.",setup:()=>{entered=true;role="bobby";view="add"},target:"#demoScanBtn"},
+ {title:"7. Unsichere Position prüfen",text:"Unsichere Positionen sind gelb markiert. Kategorie ändern, Preis korrigieren und Kontrollsumme beachten. Erst deine Bestätigung speichert.",setup:()=>{entered=true;role="bobby";if(!draft)makeDraft(false);view="review"},target:"#uncertainItem"},
+ {title:"8. Admin sieht nur Erlaubtes",text:"Als Admin siehst du volle Details nur bei Profilen, die das erlaubt haben. Teilweise Profile bleiben ohne Namen und Produkte, Statistik-Profile erscheinen gar nicht als Person.",setup:()=>{entered=true;role="admin";view="admin"},target:"#adminNotice"},
+ {title:"9. Fertig",text:"Das ist der OCR-Prüfstand. Echte Konten und Datenbank kommen erst, wenn die Erkennung auf echten Bons gut genug ist.",setup:()=>{entered=true;role="bobby";view="more"},target:"#app .card"}];
 function startTour(){markSeen();closeLayer();tourStep=0;applyTour()}
 function applyTour(){const step=TOUR[tourStep];if(!step){tourStep=-1;render();return}step.setup();render()}
 function renderTour(){
@@ -602,19 +1074,34 @@ function saveDraft(){
  const st=controlStatus(draft.items,draft.totalCents);if(!st.ok)return;
  const p=currentProfile();
  const duplicate=data.receipts.some(r=>r.profileId===p.id&&r.store===draft.store&&r.date===draft.date&&r.totalCents===draft.totalCents&&r.items.map(i=>i.name).join("|")===draft.items.map(i=>i.name).join("|"));
- if(duplicate){toast("Dieser Bon ist schon gespeichert – kein Duplikat angelegt.");view="receipts";render();return}
- let corrected=0;
+ if(duplicate){toast("Dieser Bon ist schon gespeichert – kein Duplikat angelegt.");return}
+ const corr=draftCorrections();
  for(const i of draft.items){
-  if(i.category!==i.originalCategory){corrected++;learned[normalizeName(i.name)]=i.category}}
+  if(i.category!==i.originalCategory){
+   learned[foldText(draft.store)+"|"+productKey(i.name)]=i.category;
+   learned[productKey(i.name)]=i.category}}
  saveLearned();
- data.receipts.push({id:"r"+Date.now(),profileId:p.id,store:draft.store||"Unbekannter Laden",date:draft.date,totalCents:draft.totalCents,
-  recognized:draft.items.length,corrected,photoUrl:draft.withPhoto?photoUrl:null,items:draft.items.map(({name,qty,priceCents,category})=>({name,qty,priceCents,category}))});
- saveData();draft=null;photoUrl=null;view="receipts";render();
- toast(corrected?`Bon gespeichert. ${corrected} Kategorie-Korrektur(en) gemerkt.`:"Bon gespeichert.")}
+ const receipt={id:"r"+Date.now(),profileId:p.id,store:draft.store||"Unbekannter Laden",date:draft.date,
+  totalCents:draft.totalCents,recognized:draft.original?draft.original.length:draft.items.length,
+  corrected:corr.total,photoUrl:draft.withPhoto?photoUrl:null,
+  ocrMeta:draft.ocrMeta?{...draft.ocrMeta,corrections:corr,diffAfterCents:st.diffCents}:null,
+  items:draft.items.map(i=>({name:i.name,qty:i.qty,unit:i.unit||"Stk",
+   unitPriceCents:i.unitPriceCents??null,priceCents:i.priceCents,category:i.category}))};
+ data.receipts.push(receipt);
+ if(!saveData()){
+  data.receipts=data.receipts.filter(r=>r.id!==receipt.id);
+  showLayer(`<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><h2>⚠️ Nicht gespeichert</h2>
+  <p>${esc(storageError||"Speichern fehlgeschlagen.")}</p>
+  <p class="muted">Dein Entwurf bleibt erhalten. Lösche ggf. alte Demo-Bons oder setze die Demo zurück und versuche es erneut.</p>
+  <div class="btnrow"><button class="btn" data-action="toast-close">Verstanden</button></div></div></div>`);
+  return}
+ discardDraft();view="receipts";render();
+ toast(corr.total?`Bon gespeichert. ${corr.total} Korrektur(en) gezählt und gemerkt.`:"Bon gespeichert – keine Korrekturen nötig.")}
 document.addEventListener("click",e=>{
  const el=e.target.closest("[data-action]");if(!el)return;
  const a=el.dataset.action;
  if(a==="theme")setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+ else if(a==="style"){setStyle(el.dataset.style);render();toast("Style übernommen: "+APP_STYLES[appStyle])}
  else if(a==="enter"){if(!canRegister(selectedLevel,consent))return;role=el.dataset.role;
    if(role!=="admin"){applyAdminLevel(data,role,selectedLevel,true);saveData()}
    entered=true;view=role==="admin"?"admin":"dashboard";render()}
@@ -634,20 +1121,44 @@ document.addEventListener("click",e=>{
  else if(a==="nav"){view=el.dataset.view;if(view==="dashboard"&&role==="admin")role="bobby";render();window.scrollTo(0,0)}
  else if(a==="open-receipt"){selectedReceipt=el.dataset.id;view="detail";render()}
  else if(a==="admin-profile"){adminProfile=el.dataset.id;view="admin-profile";render()}
- else if(a==="simulate"||a==="demo-scan"){
+ else if(a==="demo-scan"){
    if(busy)return;busy=true;render();
-   setTimeout(()=>{busy=false;makeDraft(a==="simulate")},650)}
+   setTimeout(()=>{busy=false;makeDraft(false)},400)}
+ else if(a==="ocr-start"){closeLayer();runOcr()}
+ else if(a==="ocr-cancel"){ocrCancelled=true;if(ocrWorker){ocrWorker.terminate().catch(()=>{});ocrWorker=null}}
+ else if(a==="photo-remove"){photos.splice(Number(el.dataset.idx),1);render()}
+ else if(a==="rotate"){rotation=(rotation+90)%360;render()}
+ else if(a==="crop-preset"){
+   crop=el.dataset.preset==="tight"?{l:12,r:12,t:4,b:4}:{l:0,r:0,t:0,b:0};render()}
+ else if(a==="photo-zoom"){
+   showLayer(`<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><h2>📸 Bonfoto</h2>
+   <img class="photo" src="${photoUrl}" alt="Bonfoto groß">
+   <div class="btnrow"><button class="btn" data-action="toast-close">Schließen</button></div></div></div>`)}
+ else if(a==="jump-uncertain"){
+   const t=document.querySelector('[data-uncertain="1"]');
+   if(t)t.scrollIntoView({block:"center",behavior:"smooth"})}
+ else if(a==="alt-price"){
+   const i=draft.items[Number(el.dataset.idx)];i.priceCents=i.altPriceCents;i.altPriceCents=null;i.uncertain=false;persistDraft();render()}
+ else if(a==="draft-resume"){
+   const s=loadSavedDraft();if(s){draft=s.draft;photoUrl=s.photoUrl;photos=s.photos||[];view="review";render()}}
+ else if(a==="draft-discard"){
+   showLayer(`<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><h2>Entwurf verwerfen?</h2>
+   <p>Der gesicherte Entwurf mit Foto und Positionen wird gelöscht.</p>
+   <div class="btnrow"><button class="btn danger" data-action="draft-discard-confirm">Ja, verwerfen</button>
+   <button class="btn ghost" data-action="toast-close">Abbrechen</button></div></div></div>`)}
+ else if(a==="draft-discard-confirm"){discardDraft();closeLayer();view="add";render();toast("Entwurf verworfen.")}
  else if(a==="manual-open"){manualItems=null;view="manual";render()}
  else if(a==="manual-add"){manualItems.push({name:"",priceCents:0,category:"Grundnahrungsmittel"});render()}
  else if(a==="manual-save"){
    const store=$("#manualStore").value.trim(),date=$("#manualDate").value;
    const items=manualItems.filter(i=>i.name.trim()&&Number.isFinite(i.priceCents));
    if(!store||!date||!items.length){toast("Bitte Laden, Datum und mindestens eine Position ausfüllen.");return}
-   for(const i of items)learned[normalizeName(i.name)]=i.category;saveLearned();
+   for(const i of items){learned[foldText(store)+"|"+productKey(i.name)]=i.category;learned[productKey(i.name)]=i.category}saveLearned();
    data.receipts.push({id:"r"+Date.now(),profileId:currentProfile().id,store,date,totalCents:sumItems(items),recognized:0,corrected:0,items});
-   saveData();manualItems=null;view="receipts";render();toast("Manueller Bon gespeichert.")}
- else if(a==="item-add"){draft.items.push({name:"Neue Position",qty:1,priceCents:0,category:"Sonstiges",originalCategory:"Sonstiges",uncertain:false});render()}
- else if(a==="item-delete"){draft.items.splice(Number(el.dataset.idx),1);render()}
+   if(!saveData()){data.receipts.pop();toast(storageError||"Speichern fehlgeschlagen.");return}
+   manualItems=null;view="receipts";render();toast("Manueller Bon gespeichert.")}
+ else if(a==="item-add"){draft.items.push({name:"Neue Position",qty:1,unit:"Stk",unitPriceCents:null,priceCents:0,category:"Sonstiges",originalCategory:"Sonstiges",uncertain:false});persistDraft();render()}
+ else if(a==="item-delete"){draft.items.splice(Number(el.dataset.idx),1);persistDraft();render()}
  else if(a==="draft-save")saveDraft();
  else if(a==="delete-ask"){
    const r=data.receipts.find(x=>x.id===el.dataset.id);if(!r)return;
@@ -670,7 +1181,20 @@ document.addEventListener("click",e=>{
  else if(a==="tour-next"){if(tourStep>=TOUR.length-1)endTour();else{tourStep++;applyTour()}}
  else if(a==="tour-prev"){if(tourStep>0){tourStep--;applyTour()}}
  else if(a==="tour-close")endTour();
- else if(a==="reset-demo"){data=seedData();learned={};pendingLevel=null;saveData();saveLearned();draft=null;photoUrl=null;view=role==="admin"?"admin":"dashboard";render();toast("Demo-Daten zurückgesetzt.")}
+ else if(a==="reset-demo"){
+   showLayer(`<div class="overlay" role="dialog" aria-modal="true"><div class="sheet"><h2>↩️ Demo zurücksetzen?</h2>
+   <p>Alle Demo-Profile, Bons, gelernten Kategorien und der Entwurf werden auf den Anfang zurückgesetzt. Du kannst das danach kurz rückgängig machen.</p>
+   <div class="btnrow"><button class="btn danger" data-action="reset-confirm">Ja, Demo zurücksetzen</button>
+   <button class="btn ghost" data-action="toast-close">Abbrechen</button></div></div></div>`)}
+ else if(a==="reset-confirm"){
+   resetBackup={data:JSON.parse(JSON.stringify(data)),learned:{...learned}};
+   data=seedData();learned={};pendingLevel=null;discardDraft();saveData();saveLearned();
+   view=role==="admin"?"admin":"dashboard";render();
+   showLayer(`<div class="toast"><span style="flex:1">Demo-Daten zurückgesetzt.</span>
+   <button data-action="reset-undo">↩️ Rückgängig</button><button data-action="toast-close" aria-label="Schließen">✕</button></div>`)}
+ else if(a==="reset-undo"){
+   if(resetBackup){data=resetBackup.data;learned=resetBackup.learned;resetBackup=null;saveData();saveLearned();render()}
+   closeLayer();toast("Vorherige Demo-Daten wiederhergestellt.")}
  else if(a==="export"){
    const exportData=role==="admin"?adminViewData(data):{profile:currentProfile(),receipts:profileReceipts(data,currentProfile().id)};
    const blob=new Blob([JSON.stringify(exportData,null,2)],{type:"application/json"});
@@ -685,27 +1209,42 @@ document.addEventListener("change",e=>{
  else if(a==="filter-cat"){filters.cat=el.value;render()}
  else if(a==="filter-store"){filters.store=el.value;render()}
  else if(a==="photo"){
-   const file=el.files&&el.files[0];if(!file)return;
-   const reader=new FileReader();reader.onload=()=>{photoUrl=reader.result;render()};reader.readAsDataURL(file)}
- else if(a==="draft-date"){draft.date=el.value}
- else if(a==="item-cat"){const i=draft.items[Number(el.dataset.idx)];i.category=el.value;i.uncertain=false;render()}
+   const file=el.files&&el.files[0];el.value="";if(!file)return;
+   if(!file.type.startsWith("image/")){toast("Bitte ein Foto auswählen (JPG oder PNG).");return}
+   const reader=new FileReader();
+   reader.onload=async()=>{try{
+     const small=await shrinkDataUrl(reader.result,1400,.82);
+     photos.push({dataUrl:small});photoUrl=small;render();
+     toast("Foto "+photos.length+" übernommen. Weiter zum Zuschnitt oder noch ein Foto für lange Bons.")}
+    catch(e){toast("Foto konnte nicht gelesen werden. Bitte neu fotografieren oder JPG/PNG wählen.")}};
+   reader.onerror=()=>toast("Foto konnte nicht gelesen werden.");
+   reader.readAsDataURL(file)}
+ else if(a==="item-unit"){draft.items[Number(el.dataset.idx)].unit=el.value;persistDraft()}
+ else if(a==="draft-date"){draft.date=el.value;persistDraft()}
+ else if(a==="item-cat"){const i=draft.items[Number(el.dataset.idx)];i.category=el.value;i.uncertain=false;persistDraft();render()}
  else if(a==="manual-cat"){manualItems[Number(el.dataset.idx)].category=el.value}
 });
 document.addEventListener("input",e=>{
  const el=e.target.closest("[data-input]");if(!el)return;const a=el.dataset.input,idx=Number(el.dataset.idx);
  if(a==="filter-q"){filters.q=el.value;const pos=el.selectionStart;render();const n=document.querySelector('[data-input="filter-q"]');if(n){n.focus();n.setSelectionRange(pos,pos)}}
- else if(a==="draft-store")draft.store=el.value;
+ else if(a==="crop-l"){crop.l=Number(el.value);render()}
+ else if(a==="crop-r"){crop.r=Number(el.value);render()}
+ else if(a==="crop-t"){crop.t=Number(el.value);render()}
+ else if(a==="crop-b"){crop.b=Number(el.value);render()}
+ else if(a==="draft-store"){draft.store=el.value;persistDraft()}
  else if(a==="draft-total"){draft.totalCents=parseEuro(el.value);refreshControl()}
- else if(a==="item-name")draft.items[idx].name=el.value;
- else if(a==="item-qty")draft.items[idx].qty=Number(el.value)||0;
+ else if(a==="item-name"){draft.items[idx].name=el.value;persistDraft()}
+ else if(a==="item-qty"){draft.items[idx].qty=Number(el.value)||0;persistDraft()}
+ else if(a==="item-unitprice"){draft.items[idx].unitPriceCents=el.value?parseEuro(el.value):null;persistDraft()}
  else if(a==="item-price"){draft.items[idx].priceCents=parseEuro(el.value);refreshControl()}
  else if(a==="manual-name")manualItems[idx].name=el.value;
  else if(a==="manual-price")manualItems[idx].priceCents=parseEuro(el.value);
 });
 function refreshControl(){
  if(!draft)return;const st=controlStatus(draft.items,draft.totalCents),box=$("#controlBox"),btn=$("#saveDraftBtn");
- if(box){box.className=st.ok?"okbox":"alert";box.innerHTML=`<b>Kontrollsumme: ${eur(st.sumCents)}</b><br>${st.ok?"✅ Stimmt mit dem Bonbetrag überein.":`⚠️ Abweichung zum Bonbetrag: ${eur(st.diffCents)}. Bitte korrigieren – so wird nichts gespeichert.`}`}
- if(btn)btn.disabled=!st.ok}
+ if(box)box.innerHTML=controlHtml(st);
+ if(btn)btn.disabled=!st.ok;
+ persistDraft()}
 render();whatsNew();
 </script>
 </body>
