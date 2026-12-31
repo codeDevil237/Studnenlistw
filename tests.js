@@ -498,14 +498,73 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "1.10.2"'),"APP_VERSION 1.10.2");
+assert(app1102.includes('const APP_VERSION = "1.11.0"'),"APP_VERSION 1.11.0");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("1.10.2") && !index1102.includes("?v=32") && index1102.includes("?v=33"),
-  "index.html Version + Cache ?v=33");
-assert(app1102.includes('register("sw.js?v=33")'),"Service Worker ?v=33");
-assert(sw1102.includes('"stundenliste-v33"'),"Cache-Version v33");
+assert(index1102.includes("1.11.0") && !index1102.includes("?v=33") && index1102.includes("?v=34"),
+  "index.html Version + Cache ?v=34");
+assert(app1102.includes('register("sw.js?v=34")'),"Service Worker ?v=34");
+assert(sw1102.includes('"stundenliste-v34"'),"Cache-Version v34");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
+
+// 1.11.0: Militärzeiten ohne Doppelpunkt (Bobbys Screenshot, 17 Zeilen)
+const milLines=["05.12 0800-1330","07.12 2200-1000","08.12 2200-0600",
+  "10.12 0700-1800","11.12 1800-0130","12.12 0915-2100","13.12 0615-1500",
+  "14.12 1430-0600","15.12 2200-0630","16.12 2200-0600","19.12 1330-0130",
+  "20.12 1800-0600","23.12 2200-0600","27.12 0600-1330","28.12 2200-0600",
+  "29.12 2200-0600","30.12 2200-0600"];
+const mil=L.parseImport(milLines.join("\n"),2026,"Boris");
+assert.strictEqual(mil.entries.length,17,JSON.stringify(mil));
+assert.strictEqual(mil.errors.length,0);
+assert.deepStrictEqual([mil.entries[0].date,mil.entries[0].start,mil.entries[0].end],
+  ["2026-12-05","08:00","13:30"]);
+assert.deepStrictEqual([mil.entries[7].date,mil.entries[7].start,mil.entries[7].end],
+  ["2026-12-14","14:30","06:00"],"14.12 lange Schicht über Mitternacht");
+assert(mil.entries.every(e=>e.name==="Boris" && e.nameAssumed===true),
+  "Name aus Namensfeld übernommen und markiert");
+assert.strictEqual(L.interval(mil.entries[1]).durationMin,720,"2200-1000 = 12 Std.");
+// Ohne Namen überall: gezielte Namensfrage statt „nicht erkannt“
+const milNoName=L.parseImport(milLines.join("\n"),2026,"");
+assert.strictEqual(milNoName.entries.length,0);
+assert.strictEqual(milNoName.errors.length,0,JSON.stringify(milNoName));
+assert.strictEqual(milNoName.missingName.length,17);
+// Name als eigene Zeile: kein nameAssumed
+const milNamed=L.parseImport("Boris\n05.12 0800-1330",2026,"");
+assert.strictEqual(milNamed.entries.length,1);
+assert(!milNamed.entries[0].nameAssumed);
+// Ungültige Militärzeiten strikt ablehnen, nichts reparieren
+for (const bad of ["05.12 2460-1330","05.12 2200-2360","05.12 9999-1000",
+                   "05.12 08000-1330","05.12 0800-13300","05.12 2400-0600"]){
+  const r=L.parseImport(bad,2026,"Boris");
+  assert.strictEqual(r.entries.length,0,bad);
+  assert.strictEqual(r.errors.length,1,bad+" sichtbar als Fehler");
+}
+// Alte Formate unverändert (Regression)
+const reg=L.parseImport("Mario\nMontag 02.11/13.30-15.00\n01.11 22:00 - 06:30\n14.11 1900-0230",2026,"");
+assert.strictEqual(reg.entries.length,3,JSON.stringify(reg));
+assert.strictEqual(reg.entries[2].start,"19:00");
+console.log("Militärzeiten-Tests bestanden ✔");
+
+// 1.11.0: neue Texte in allen 7 Sprachen, Stichpunkte kompakt
+for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","help15","demoIntro"])
+  for (const lang of I18N.LANGS) {
+    const text=I18N.DICT[lang.code][key];
+    assert(text, lang.code+" "+key+" fehlt");
+    if (key==="cl1110" || key==="whatsNew1110") {
+      const bullets=text.split("\n").map(x=>x.trim()).filter(Boolean);
+      assert(bullets.length===4, lang.code+" "+key+": 4 Stichpunkte");
+      for (const b of bullets)
+        assert(b.length<=110, lang.code+" "+key+" Stichpunkt zu lang ("+b.length+"): "+b);
+    }
+  }
+const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
+assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
+assert(app1110.includes('changelogBullets("whatsNew1110")'),"Das ist neu 1.11.0");
+assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
+assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
+const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
+assert(versionen1110.includes("## 1.11.0 — 2026-12-31 (Prüf-Link ?v=34)"),"VERSIONEN.md 1.11.0");
+console.log("1.11.0-Tests bestanden ✔");

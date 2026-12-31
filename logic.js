@@ -165,23 +165,43 @@
     return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
   }
   const WEEKDAYS=/\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|mo|di|mi|do|fr|sa|so)\b\.?/gi;
+  // Import-Parser (1.11.0): „militärische“ Uhrzeiten ohne Doppelpunkt
+  // (0800-1330, 2200-1000) werden wie 08:00-13:30 gelesen. Ungültige
+  // Zeiten (2460, 2360, 9999, fünfstellig) bleiben Fehler und werden
+  // sichtbar gemeldet, nie still repariert. Zeilen ohne Namen nehmen
+  // den Namen aus dem Namensfeld / zuletzt benutzten Namen und sind
+  // mit nameAssumed markiert, damit die Vorschau ihn zeigen kann.
+  // Fehlt auch der, landen die Zeilen in missingName statt pauschal
+  // als „nicht erkannt“, damit die App gezielt nach dem Namen fragen
+  // kann.
   function parseImport(text, defaultYear, defaultName){
-    const entries=[], errors=[];
+    const entries=[], errors=[], missingName=[];
     let currentName=(defaultName||"").trim(), lastDate=null;
-    const rangeRe=/(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)\s*(?:-|–|—|bis)\s*(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)/g;
+    let nameAssumed=!!currentName;
+    const rangeRe=/(?<!\d)(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)\s*(?:-|–|—|bis)\s*(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)(?!\d)/g;
     for (const rawLine of String(text||"").split(/\n+/)){
       const line=rawLine.trim(); if(!line) continue;
       const matches=[...line.matchAll(rangeRe)];
       if(!matches.length){
         const dm=line.match(/(\d{1,2})\.(\d{1,2})\.?(?:(\d{4}|\d{2}))?(?!\d)/);
-        if(dm && line.replace(WEEKDAYS,"").replace(/[\d.\/\s-]/g,"")===""){
+        // Nur echte Datumszeile (Wochentag + Datum, keine weiteren
+        // Ziffern) – sonst würde z. B. „05.12 08000-1330“ hier
+        // still als Datum geschluckt.
+        if(dm && line.replace(WEEKDAYS,"").replace(dm[0],"").replace(/[.\/\s-]/g,"")===""){
           const year=dm[3] ? (+dm[3]<100 ? 2000+ +dm[3] : +dm[3]) : defaultYear;
           lastDate=year+"-"+String(+dm[2]).padStart(2,"0")+"-"+String(+dm[1]).padStart(2,"0");
           continue;
         }
+        // Sieht aus wie eine Zeitspanne, passt aber in kein Format
+        // (z. B. fünfstellig 08000-1330): sichtbar melden statt
+        // still zu schlucken.
+        if(/\d{3,}\s*[-–—]\s*\d|\d\s*[-–—]\s*\d{3,}/.test(line)){
+          if(!errors.includes(line)) errors.push(line);
+          continue;
+        }
         // Namenszeile: kurz, keine Ziffern (z. B. "Mario", "Halil Neu")
         const clean=line.replace(/^[-•·~]\s*/,"").trim();
-        if(!/\d/.test(clean) && clean.length<=40) currentName=clean;
+        if(!/\d/.test(clean) && clean.length<=40){ currentName=clean; nameAssumed=false; }
         continue;
       }
       let pos=0, lineOk=false;
@@ -201,13 +221,15 @@
         } else note=prefix;
         note=note.replace(WEEKDAYS,"").replace(/^[\s\/:.,-]+|[\s\/:.,-]+$/g,"").trim();
         const start=normTime(match[1]), end=normTime(match[2]);
-        if(!date||!start||!end||!currentName){ errors.push(line); continue; }
-        entries.push({name:currentName,date,start,end,note});
+        if(!date||!start||!end){ if(!errors.includes(line)) errors.push(line); continue; }
+        if(!currentName){ if(!missingName.includes(line)) missingName.push(line); continue; }
+        entries.push({name:currentName,date,start,end,note,
+          ...(nameAssumed?{nameAssumed:true}:{})});
         lineOk=true;
       }
-      if(!lineOk && !errors.includes(line)) errors.push(line);
+      if(!lineOk && !errors.includes(line) && !missingName.includes(line)) errors.push(line);
     }
-    return {entries, errors};
+    return {entries, errors, missingName};
   }
   // Offene Zeiten an einem Tag innerhalb eines Fensters (Minuten, Ende darf 1440 sein)
   function uncovered(entries, date, winStart, winEnd){

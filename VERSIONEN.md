@@ -8,6 +8,24 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 1.11.0 — 2026-12-31 (Prüf-Link ?v=34)
+- Militärzeiten ohne Doppelpunkt gehen jetzt
+- z. B. 05.12 0800-1330 = 08:00–13:30
+- Name fehlt? App fragt gezielt nach
+- Übernommener Name steht in der Vorschau
+- Hintergrund: Bobbys Screenshot mit 17 Zeilen wie
+  „05.12 0800-1330“ wurde von der OCR korrekt gelesen, aber
+  ohne Namen im Text und ohne gefülltes Namensfeld verwarf der
+  Parser alle Zeilen als „nicht erkannt“. Jetzt liest der Import
+  (Text + Screenshot-OCR) Militärzeiten inkl. Nachtschichten
+  (2200-1000, 1430-0600), übernimmt den Namen aus dem
+  Namensfeld / zuletzt benutzten Namen und zeigt ihn in der
+  Vorschau; fehlt auch der, fragt die App gezielt nach dem
+  Namen und führt ins Namensfeld. Ungültige Zeiten (2460,
+  2360, 9999, fünfstellig) werden weiterhin strikt abgelehnt
+  und sichtbar gemeldet. Neue Texte in allen 7 Sprachen,
+  Hilfe/Demo und „Das ist neu“ aktualisiert.
+
 ## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)
 - Version & Verlauf kompakt: nur Wichtigstes
 - Kurze Stichpunkte statt langer Texte

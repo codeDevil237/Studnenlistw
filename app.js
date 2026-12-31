@@ -20,13 +20,13 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.10.2";
-// Version & Verlauf (1.10.2): je Version [Nummer, Datum, i18n-Schlüssel].
+const APP_VERSION = "1.11.0";
+// Version & Verlauf (1.11.0): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -849,6 +849,8 @@ let importCandidates = [];
 let importMissing = [];
 let importCheck = [];
 let importErrors = [];
+let importMissingName = [];
+let importAssumedName = "";
 let importKindSel = "ist";
 let importImageUrl = "";
 let importImageBoxes = [];
@@ -1040,6 +1042,7 @@ function renderImportPreview(selection){
       ${importImageUrl?`<span class="impProgress">📷 ${esc(t("imgProgress",{done:importChecked.size,total:importCandidates.length}))}</span>`:""}
       <span>${collisions.total?esc(tp("impSummaryCollisions",collisions.total)):esc(t("impSummaryNoCollisions"))}
       ${esc(t("impSummaryExplain"))}</span>
+      ${importAssumedName?`<span class="impAssumedName">${esc(t("impNameAssumed",{name:importAssumedName}))}</span>`:""}
     </div>
     <div class="impToolbar">
       <button type="button" class="primary" data-imp-action="all">${esc(t("impAllCorrections"))}</button>
@@ -1050,7 +1053,11 @@ function renderImportPreview(selection){
     ${group("new",t("impGroupNew"),t("impGroupNewExplain"))}
     ${missingHtml}
     ${group("unchanged",t("impGroupUnchanged"),t("impGroupUnchangedExplain"))}
-    ` : (importImageUrl?importImageHtml():"")+`<p class="empty">${esc(t("impNoneRecognized"))}</p>`;
+    ` : (importImageUrl?importImageHtml():"")+(importMissingName.length
+      ? `<p class="warn" role="alert">${esc(t("impNameMissing"))}</p>`
+      : `<p class="empty">${esc(t("impNoneRecognized"))}</p>`);
+  if (importMissingName.length && (importCandidates.length||importMissing.length))
+    $("impPreview").innerHTML += `<p class="warn" role="alert">${esc(t("impNameMissing"))}</p>`;
   if (importErrors.length)
     $("impPreview").innerHTML += `<p class="warn">${esc(t("impNotRecognized",{list:importErrors.join(" | ")}))}</p>`;
   const nSelected=selection.chosen.size+selection.missing.size;
@@ -1059,14 +1066,16 @@ function renderImportPreview(selection){
   $("impDoBtn").textContent=nSelected?t("impDoSelected",{n:nSelected}):t("impNoneSelected");
   $("impStatus").textContent=(importCandidates.length||importMissing.length)
     ? t("impStatusSummary",{summary:t("impSummary",{u:counts.unchanged,c:counts.corrected,n:counts.new,m:importMissing.length})})
-    : "";
+    : (importMissingName.length ? t("impNameMissing") : "");
 }
 async function showImportPreview(){
   const year = +$("impYear").value || new Date().getFullYear();
   const fallbackName = $("impName").value.trim() || $("fName").value.trim() || localStorage.getItem("stundenliste_name") || "";
-  const {entries:found, errors} = L.parseImport($("impText").value, year, fallbackName);
+  const {entries:found, errors, missingName} = L.parseImport($("impText").value, year, fallbackName);
   importKindSel=$("impKind").value;
   importErrors=errors;
+  importMissingName=missingName||[];
+  importAssumedName=(found.find(e=>e.nameAssumed)||{}).name||"";
   const raw = found.map(e => ({...e, id:uid(), demo:false, kind:importKindSel}));
   importCheck = entries;
   if (raw.length){
@@ -1079,6 +1088,13 @@ async function showImportPreview(){
   importCandidates = L.classifyImport(raw, importCheck);
   importMissing = L.importMissingEntries(raw, importCheck);
   renderImportPreview();
+  // Name fehlt komplett: direkt ins Namensfeld führen, statt den
+  // Nutzer mit „nicht erkannt“ allein zu lassen.
+  if (importMissingName.length && !importCandidates.length){
+    const nameField=$("impName");
+    if (nameField){ nameField.scrollIntoView({behavior:"smooth",block:"center"});
+      if (nameField.focus) nameField.focus({preventScroll:true}); }
+  }
 }
 $("impPreviewBtn").onclick = showImportPreview;
 $("impPreview").addEventListener("change",ev=>{
@@ -1109,7 +1125,7 @@ $("impPreview").addEventListener("click",ev=>{
   const btn=ev.target.closest && ev.target.closest("[data-imp-action]");
   if (!btn) return;
   if (btn.dataset.impAction==="cancel"){
-    importCandidates=[]; importMissing=[]; importErrors=[]; clearImportImage();
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importAssumedName=""; clearImportImage();
     $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
     $("impStatus").textContent=t("impCancelled");
     return;
@@ -1173,7 +1189,7 @@ $("impDoBtn").onclick = async () => {
     for (const name of [...new Set(importCandidates.map(c=>c.name))]) await registerPerson(name);
   const firstDate=(chosen[0]||deletions[0]).date;
   month = firstDate.slice(0,7);
-  importCandidates=[]; importMissing=[]; importErrors=[]; clearImportImage();
+  importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importAssumedName=""; clearImportImage();
   $("impText").value=""; $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
   $("impStatus").textContent=t("impDone",{c:corrected.length,n:fresh.length,d:deletions.length});
   await load();
@@ -1187,7 +1203,7 @@ $("impImage").addEventListener("change", async ev => {
   importImageUrl = URL.createObjectURL(file);
   importViewMode = "split";
   if (!window.Tesseract){
-    importCandidates=[]; importMissing=[]; importErrors=[];
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importAssumedName="";
     renderImportPreview();
     $("impStatus").textContent = t("ocrUnavailable");
     ev.target.value = "";
@@ -1216,9 +1232,9 @@ $("impImage").addEventListener("change", async ev => {
     }
     $("impText").value = data.text.trim();
     await showImportPreview();
-    if (!importCandidates.length) $("impStatus").textContent = t("ocrNoTimes");
+    if (!importCandidates.length && !importMissingName.length) $("impStatus").textContent = t("ocrNoTimes");
   }catch(err){
-    importCandidates=[]; importMissing=[]; importErrors=[];
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importAssumedName="";
     renderImportPreview();
     $("impStatus").textContent = t("ocrFailed");
   }
@@ -1505,7 +1521,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1514,12 +1530,15 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew1102").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew1110").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
+      <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
       <button type="button" id="whatsNewHistory">${esc(t("versionHistory"))}</button>
       <button type="button" class="primary" data-close-info>✅ ${esc(t("understood"))}</button>
     </div>`);
+  const demoBtn=$("whatsNewDemo");
+  if (demoBtn) demoBtn.onclick=()=>showCollisionHelp();
   const btn=$("whatsNewHistory");
   if (btn) btn.onclick=()=>{ closeInfoModal(); const card=$("versionCard"); if (card) card.scrollIntoView({behavior:"smooth",block:"start"}); };
 }
@@ -1618,4 +1637,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=33").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=34").catch(()=>{});
