@@ -179,6 +179,27 @@ body.hide-sums .big,body.hide-sums .eur{filter:blur(9px)}
  .planbadge{background:#e08a5f;color:#2b251c}
 }
 @media(max-width:430px){header{padding:8px 10px;gap:6px}header h1{font-size:18px}.hbtn{padding:8px 10px;font-size:15px}.badge{font-size:12px;padding:2px 7px}}
+/* 2.10.0 Hilfe */
+.helpIntro,.helpBody{font-size:18px;line-height:1.45}
+.helpHubBtn{display:block;width:100%;text-align:left;background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px;cursor:pointer;min-height:76px}
+.helpHubTitle{display:block;font-size:21px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.helpHubSub{display:block;font-size:16px;color:var(--mut);line-height:1.35;margin-top:5px;overflow-wrap:anywhere}
+.helpLangRow{display:grid;grid-template-columns:1fr;gap:10px}
+.helpLangRow .btn{min-height:56px}
+.helpBack{margin:4px 0 18px}
+.helpEasyTitle{font-size:28px!important;line-height:1.2}
+.helpEasyIntro{font-size:21px;line-height:1.4}
+.helpEasyLine{font-size:24px;line-height:1.35;font-weight:700;margin:12px 0;overflow-wrap:anywhere}
+.helpDetails{padding:0;overflow:hidden}
+.helpDetails summary{cursor:pointer;font-size:20px;font-weight:900;line-height:1.3;padding:16px;min-height:60px;overflow-wrap:anywhere}
+.helpDetails .helpSteps{padding:0 16px 16px 42px;margin:0}
+.helpSteps li{margin:0 0 18px;padding-left:4px}
+.helpStepAction{font-size:19px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.helpStepSee{font-size:17px;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
+.helpStepStop{font-size:15px;line-height:1.35;color:var(--amber);font-weight:700;margin-top:5px;overflow-wrap:anywhere}
+.helpSwitchCard{border:2px solid var(--amber)}
+@media(max-width:430px){.helpEasyLine{font-size:23px}.helpHubTitle{font-size:20px}.helpDetails .helpSteps{padding-left:38px}}
+@media (prefers-color-scheme:dark){.helpHubBtn{background:#2a251c;color:var(--ink)}}
 </style>
 </head>
 <body>
@@ -192,7 +213,7 @@ body.hide-sums .big,body.hide-sums .eur{filter:blur(9px)}
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur" id="appVersion">2.9.3</span></h1>
+  <h1>Elono Business <span class="eur" id="appVersion">2.10.0</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -464,10 +485,10 @@ function render(){
  if(role==="worker"){nav.innerHTML='<button class="plus on" onclick="go(\'add\')"><span class="ic">+</span>'+t("add")+"</button>";nav.style.gridTemplateColumns="1fr"}
  else{nav.style.gridTemplateColumns="";nav.innerHTML=
   [["home","🏠",t("home")],["biz","💼",t("biz")],["add","+",t("add")],["plans","📋",t("plans")],["more","☰",t("more")]]
-  .map(n=>'<button class="'+(n[0]==="add"?"plus ":"")+(view===n[0]||(n[0]==="more"&&["assets","animals","sanit","debts","transfers","contacts","contact","version","detail","insights","entry"].includes(view))?"on":"")+'" onclick="go(\''+n[0]+'\')"><span class="ic">'+n[1]+"</span>"+n[2]+"</button>").join("")}
+  .map(n=>'<button class="'+(n[0]==="add"?"plus ":"")+(view===n[0]||(n[0]==="more"&&["assets","animals","sanit","debts","transfers","contacts","contact","version","detail","insights","entry","help","helpNormal","helpEasy","helpSteps","helpSwitch"].includes(view))?"on":"")+'" onclick="go(\''+n[0]+'\')"><span class="ic">'+n[1]+"</span>"+n[2]+"</button>").join("")}
  const app=document.getElementById("app");
- if(role==="worker"&&view!=="add")view="add";
- app.innerHTML={home:vHome,biz:vBiz,add:vAdd,plans:vPlans,more:vMore,assets:vAssets,animals:vAnimals,sanit:vSanit,debts:vDebts,transfers:vTransfers,detail:vDetail,contacts:vContacts,contact:vContact,version:vVersion,insights:vInsights,entry:vEntry}[view]();
+ if(role==="worker"&&view!=="add"&&!["help","helpNormal","helpEasy","helpSteps","helpSwitch"].includes(view))view="add";
+ app.innerHTML={home:vHome,biz:vBiz,add:vAdd,plans:vPlans,more:vMore,assets:vAssets,animals:vAnimals,sanit:vSanit,debts:vDebts,transfers:vTransfers,detail:vDetail,contacts:vContacts,contact:vContact,version:vVersion,insights:vInsights,entry:vEntry,help:vHelp,helpNormal:vHelpNormal,helpEasy:vHelpEasy,helpSteps:vHelpSteps,helpSwitch:vHelpSwitch}[view]();
  if(view==="add")initAdd();
  if(view==="sanit")updSanit();
  if(view==="transfers")updTransfer();
@@ -593,7 +614,7 @@ function addTransfer(){const eurV=+document.getElementById("trEur").value||0,fee
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
  S.transfers.unshift({id:uid293("t"),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.9.3";
+const APP_VERSION="2.10.0";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -5445,6 +5466,297 @@ WHATS_NEW.unshift({v:"2.9.3",items:[
   de:"Sicherung sicherer: beschädigte Datei wird abgelehnt, abgebrochenes Teilen gilt nicht als Sicherung, unlesbare Daten bleiben als Rettungs-Kopie. Sub-Account sieht keine fremden Geschäfte mehr.",
   en:"Safer backup: damaged files are rejected, cancelled sharing does not count as a backup, unreadable data is kept as a rescue copy. The sub-account no longer sees other businesses."}]});
 if(location.hash.indexOf("#import=")===0)setTimeout(function(){warnForeignCards291()},300);
+
+
+
+/* ===== Elono Business 2.10.0: Hilfe in drei Stufen =====
+   Normale Anleitung, einfach erklärt (groß, vorlesbar) und
+   Schritt für Schritt. Nur Lesen: Öffnen verändert keine Daten. */
+const HELP210={
+fr:{title:"❓ Aide et mode d'emploi",intro:"Choisissez comment vous voulez lire l'aide. Vous pouvez revenir en arrière à tout moment. Lire l'aide ne change aucune donnée.",
+normal:"📘 Mode d'emploi normal",normalSub:"Court et complet : ce que l'application fait et les gestes importants.",
+easy:"🌱 Expliqué simplement",easySub:"Phrases très courtes, grande écriture, symboles avec mots. Lecture à voix haute possible.",
+steps:"👣 Pas à pas",stepsSub:"Beaucoup de petits pas numérotés. Un toucher par pas.",
+switchGuide:"🛡️ Changer de version en sécurité",switchSub:"D'abord la sauvegarde, ne rien effacer, puis ouvrir la nouvelle version et contrôler les vraies entrées sanitaires.",
+langNow:"🌐 Choisir la langue maintenant",backHelp:"← Retour à l'aide",see:"Vous devez voir :",stop:"Si c'est différent : STOP. N'effacez rien. Demandez de l'aide.",
+listen:"🔊 Écouter",stopListen:"⏹️ Arrêter la lecture",noVoice:"🔇 La lecture à voix haute n'est pas disponible sur ce téléphone. Le texte reste en grande écriture.",
+demo:"❓ Nouveau : l'aide en trois niveaux — normale, simplement expliquée en grande écriture avec lecture à voix haute, et pas à pas en petits pas. Plus le changement de version en sécurité : sauvegarde d'abord, ne rien effacer.",
+topicsNormal:[
+["🌐","Choisir la langue","Touchez le globe 🌐 en haut, puis Français, Deutsch ou English. Les exemples suivent la langue choisie. Vos vraies notes restent comme vous les avez écrites."],
+["➕","Faire une vraie entrée","Touchez le grand + en bas. Choisissez l'affaire, écrivez le montant, choisissez la catégorie et le paiement, puis enregistrez. Vérifiez le montant avant d'enregistrer."],
+["⬆️⬇️","Recette ou dépense","Recette = l'argent entre, par exemple une vente. Dépense = l'argent sort, par exemple nourriture ou transport. Choisissez toujours le bon côté avant le montant."],
+["📅","La date","La date dit quand l'argent est entré ou sorti. Aujourd'hui est proposé. Si c'était hier ou un autre jour, changez la date avant d'enregistrer. Une date n'est jamais un montant."],
+["💾↩️","Enregistrer et annuler","Après l'enregistrement, contrôlez l'entrée dans la liste. Si vous effacez par erreur, touchez vite le grand bouton Annuler. Après quelques secondes, il disparaît."],
+["🔍","Chercher","Touchez la loupe 🔍 en haut et écrivez un mot, un nom ou un montant. Touchez le résultat pour l'ouvrir. La recherche ne change rien."],
+["💾","Faire une sauvegarde","Sous Plus, touchez « Sauvegarde », puis télécharger ou partager. Gardez le fichier en lieu sûr et notez où il est. La sauvegarde contient toutes les données."],
+["🔄","Ouvrir une nouvelle version","Faites d'abord une sauvegarde. Ouvrez ensuite le nouveau lien. Contrôlez vos vraies entrées. Si quelque chose manque ou semble faux, arrêtez et n'effacez rien."],
+["🧪✅","Exemple ou vrai ?","L'exemple sert à apprendre. Les vraies entrées sont votre argent réel. L'application les sépare. Ne confondez jamais les deux quand vous regardez les sommes."],
+["🗑️","Ne pas effacer l'exemple s'il y a du vrai","S'il y a de vraies entrées sur le téléphone, n'effacez pas l'exemple sans aide. D'abord sauvegarde, puis regarder l'aperçu calmement. En cas de doute : ne rien effacer."],
+["✏️","Corriger une erreur","Touchez l'entrée fausse, corrigez le montant, la date ou la note, puis enregistrez. Si vous ne savez pas quoi corriger, laissez l'entrée et demandez de l'aide."],
+["🆘","Demander de l'aide","Arrêtez-vous avant d'effacer ou de remplacer. Notez ce que vous voyez à l'écran. Demandez à Bobby ou à une personne de confiance. Une photo de l'écran peut aider."]],
+topicsEasy:[
+["🌐","Langue",["Touchez le globe en haut.","Touchez votre langue.","Français. Deutsch. English.","C'est tout."]],
+["➕","Nouvelle entrée",["Touchez le grand + en bas.","Écrivez l'argent.","Choisissez l'affaire.","Touchez Enregistrer."]],
+["⬆️","Recette",["L'argent entre.","Exemple : vente.","Choisissez Recette.","L'argent est à vous."]],
+["⬇️","Dépense",["L'argent sort.","Exemple : nourriture.","Choisissez Dépense.","L'argent part."]],
+["📅","Date",["La date est le jour.","Aujourd'hui est déjà là.","Autre jour ? Changez la date.","Puis enregistrez."]],
+["💾","Enregistrer",["Regardez le montant.","Le montant est juste ?","Touchez Enregistrer.","Regardez la liste."]],
+["↩️","Annuler",["Effacé par erreur ?","Touchez vite Annuler.","Le bouton est grand.","Il reste peu de temps."]],
+["🔍","Chercher",["Touchez la loupe en haut.","Écrivez un mot.","Touchez le résultat.","Rien ne change."]],
+["💾","Sauvegarde",["Allez sous Plus.","Touchez Sauvegarde.","Téléchargez le fichier.","Gardez le fichier bien."]],
+["🔄","Nouvelle version",["D'abord la sauvegarde.","Puis le nouveau lien.","Regardez vos vraies entrées.","Problème ? STOP."]],
+["🧪","Exemple",["L'exemple est pour apprendre.","Ce n'est pas votre argent.","Le vrai est votre argent.","Ne mélangez pas."]],
+["🗑️","Ne pas effacer",["Il y a du vrai ici ?","N'effacez pas l'exemple.","D'abord la sauvegarde.","Doute ? Demandez."]],
+["✏️","Erreur",["Touchez l'entrée fausse.","Corrigez doucement.","Enregistrez.","Pas sûr ? Demandez."]],
+["🆘","Aide",["STOP.","N'effacez rien.","Regardez l'écran.","Demandez à Bobby."]]],
+topicsSteps:[
+["🌐","Choisir la langue",[["Touchez le globe 🌐 en haut.","Les trois langues : Français, Deutsch, English."],["Touchez votre langue.","L'application parle maintenant votre langue."],["Regardez le bas de l'écran.","Les mots en bas sont dans votre langue."]]],
+["➕","Faire une vraie entrée",[["Touchez le grand + en bas.","Le formulaire d'entrée s'ouvre."],["Choisissez Recette ou Dépense.","Le côté choisi est en couleur."],["Écrivez le montant.","Le montant est dans le champ."],["Choisissez l'affaire.","Le nom de la bonne affaire est visible."],["Choisissez la catégorie.","La catégorie convient à l'argent."],["Choisissez le paiement.","Espèces, MTN MoMo, Orange Money ou banque."],["Contrôlez la date.","La date est le bon jour."],["Touchez Enregistrer.","L'entrée est dans la liste."]]],
+["⬆️⬇️","Recette ou dépense",[["Demandez-vous : l'argent entre ou sort ?","Vous savez la réponse."],["Argent qui entre : touchez Recette.","Recette est en couleur."],["Argent qui sort : touchez Dépense.","Dépense est en couleur."],["Continuez seulement après ce choix.","Le bon côté reste en couleur."]]],
+["📅","Mettre la bonne date",[["Regardez le champ de date.","Une date est visible."],["C'est aujourd'hui ? Laissez la date.","La date d'aujourd'hui reste."],["C'est un autre jour ? Touchez la date.","Le calendrier s'ouvre."],["Choisissez le bon jour.","La nouvelle date est visible."],["Enregistrez seulement après le contrôle.","L'entrée porte la bonne date."]]],
+["💾↩️","Enregistrer et annuler",[["Contrôlez montant, affaire et date.","Tout est juste."],["Touchez Enregistrer.","Un message de réussite vient."],["Cherchez l'entrée dans la liste.","L'entrée est là, avec le bon montant."],["Effacé par erreur ? Touchez vite Annuler.","L'entrée revient."]]],
+["🔍","Chercher quelque chose",[["Touchez la loupe 🔍 en haut.","Un champ de recherche s'ouvre."],["Écrivez un mot, un nom ou un montant.","Les résultats viennent dessous."],["Touchez le bon résultat.","La page du résultat s'ouvre."],["Revenez avec le bouton Retour.","Vous êtes à la page d'avant."]]],
+["💾","Faire une sauvegarde",[["Touchez Plus en bas.","La page Plus s'ouvre."],["Trouvez la carte Sauvegarde.","Le mot Sauvegarde est visible."],["Touchez Télécharger ou Partager.","Le téléphone demande où mettre le fichier, ou le partage s'ouvre."],["Choisissez un lieu sûr.","Le fichier est gardé."],["Notez le lieu du fichier.","Vous savez où retrouver la sauvegarde."]]],
+["🔄","Ouvrir une nouvelle version",[["Faites d'abord une sauvegarde.","Le fichier de sauvegarde existe."],["Notez où est le fichier.","Vous connaissez le lieu."],["Ouvrez le nouveau lien.","La nouvelle version s'ouvre."],["Regardez vos vraies entrées.","Vos vraies entrées sont là."],["Quelque chose manque ? STOP.","Vous n'effacez rien et demandez de l'aide."]]],
+["🧪✅","Exemple ou vrai ?",[["Regardez le mot Exemple ou Démo.","Vous savez si c'est l'exemple."],["L'exemple sert seulement à apprendre.","Vous ne comptez pas cet argent comme vrai."],["Les vraies entrées sont votre argent réel.","Vous les reconnaissez par vos affaires et vos notes."],["En cas de doute, ne touchez pas aux sommes.","Vous demandez d'abord."]]],
+["🗑️","Exemple : ne pas effacer avec du vrai",[["Demandez-vous : y a-t-il de vraies entrées ici ?","Vous savez la réponse, ou vous doutez."],["Oui ou doute : n'effacez pas l'exemple.","Rien n'est effacé."],["Faites d'abord une sauvegarde.","Le fichier de sauvegarde existe."],["Demandez de l'aide avant d'effacer.","Une personne regarde avec vous."]]],
+["✏️","Corriger une erreur",[["Touchez l'entrée fausse dans la liste.","Le détail de l'entrée s'ouvre."],["Touchez Corriger ou Modifier.","Les champs s'ouvrent."],["Changez seulement ce qui est faux.","Le nouveau montant ou la nouvelle date est visible."],["Touchez Enregistrer.","L'entrée corrigée est dans la liste."]]],
+["🆘","Demander de l'aide",[["Arrêtez-vous.","Vous ne touchez plus rien d'important."],["N'effacez rien, ne remplacez rien.","Tout reste comme c'est."],["Regardez l'écran et retenez les mots.","Vous pouvez dire ce que vous voyez."],["Demandez à Bobby ou à une personne de confiance.","L'aide regarde avec vous."]]]],
+switchSteps:[
+["Restez sur le téléphone avec les vraies entrées sanitaires.","Vous voyez l'application avec vos vraies entrées."],
+["Touchez Plus en bas.","La page Plus s'ouvre."],
+["Trouvez la carte Sauvegarde.","Le mot Sauvegarde est visible."],
+["Touchez Télécharger la sauvegarde ou Partager la sauvegarde.","Le téléphone garde ou partage le fichier."],
+["Choisissez un lieu sûr pour le fichier.","Le fichier de sauvegarde est gardé."],
+["Notez le nom et le lieu du fichier.","Vous savez où est la sauvegarde."],
+["N'effacez pas l'exemple. N'effacez rien.","Tout reste comme c'est."],
+["Ouvrez maintenant le lien de la nouvelle version.","La nouvelle version s'ouvre."],
+["Si « C'est nouveau » vient, lisez calmement, puis touchez Compris.","Vous voyez l'application normale."],
+["Allez aux sanitaires et regardez vos vraies entrées.","Vos vraies entrées sanitaires sont là."],
+["Comparez avec ce que vous connaissez : jours et montants.","Les jours et montants sont les vôtres."],
+["Tout est là ? C'est fini. Ne touchez rien d'autre.","Vous pouvez travailler normalement."],
+["Quelque chose manque ou semble faux ? STOP.","Vous n'effacez rien, vous ne remplacez rien, vous demandez de l'aide."]]},
+de:{title:"❓ Hilfe und Anleitung",intro:"Wähle, wie du die Hilfe lesen möchtest. Du kannst jederzeit zurück. Hilfe lesen verändert keine Daten.",
+normal:"📘 Normale Anleitung",normalSub:"Kompakt und vollständig: was die App kann und die wichtigsten Abläufe.",
+easy:"🌱 Einfach erklärt",easySub:"Sehr kurze Sätze, große Schrift, Symbole mit Wort. Vorlesen ist möglich.",
+steps:"👣 Schritt für Schritt",stepsSub:"Viele kleine nummerierte Schritte. Ein Tipp pro Schritt.",
+switchGuide:"🛡️ Sicher zur neuen Version wechseln",switchSub:"Erst Sicherung, nichts löschen, dann neue Version öffnen und echte Sanitär-Einträge prüfen.",
+langNow:"🌐 Sprache jetzt wählen",backHelp:"← Zurück zur Hilfe",see:"Du musst sehen:",stop:"Wenn es anders aussieht: STOPP. Nichts löschen. Hilfe holen.",
+listen:"🔊 Vorlesen",stopListen:"⏹️ Vorlesen stoppen",noVoice:"🔇 Vorlesen geht auf diesem Handy nicht. Der Text bleibt groß.",
+demo:"❓ Neu: Hilfe in drei Stufen – normale Anleitung, einfach erklärt in großer Schrift mit Vorlesen und Schritt für Schritt in kleinen Schritten. Plus sicherer Versionswechsel: erst Sicherung, nichts löschen.",
+topicsNormal:[
+["🌐","Sprache wählen","Tippe oben auf die Weltkugel 🌐, dann auf Français, Deutsch oder English. Beispiele folgen der gewählten Sprache. Deine echten Notizen bleiben, wie du sie geschrieben hast."],
+["➕","Echten Eintrag machen","Tippe unten auf das große +. Wähle das Geschäft, schreibe den Betrag, wähle Kategorie und Zahlung, dann speichern. Prüfe den Betrag vor dem Speichern."],
+["⬆️⬇️","Einnahme oder Ausgabe","Einnahme = Geld kommt herein, zum Beispiel ein Verkauf. Ausgabe = Geld geht hinaus, zum Beispiel Essen oder Transport. Wähle immer zuerst die richtige Seite."],
+["📅","Datum","Das Datum sagt, wann das Geld kam oder ging. Heute ist vorgeschlagen. War es gestern oder ein anderer Tag, ändere das Datum vor dem Speichern. Ein Datum ist nie ein Betrag."],
+["💾↩️","Speichern und Rückgängig","Prüfe nach dem Speichern den Eintrag in der Liste. Hast du aus Versehen gelöscht, tippe schnell auf den großen Rückgängig-Knopf. Nach wenigen Sekunden verschwindet er."],
+["🔍","Suchen","Tippe oben auf die Lupe 🔍 und schreibe ein Wort, einen Namen oder einen Betrag. Tippe auf das Ergebnis, um es zu öffnen. Suchen verändert nichts."],
+["💾","Sicherung machen","Tippe unter Mehr auf „Sicherung“, dann herunterladen oder teilen. Bewahre die Datei sicher auf und merke dir den Ort. Die Sicherung enthält alle Daten."],
+["🔄","Neue Version öffnen","Mache zuerst eine Sicherung. Öffne dann den neuen Link. Prüfe deine echten Einträge. Fehlt etwas oder sieht es falsch aus, stoppe und lösche nichts."],
+["🧪✅","Beispiel oder echt?","Das Beispiel ist zum Lernen. Echte Einträge sind dein echtes Geld. Die App trennt beides. Verwechsle beides nie bei den Summen."],
+["🗑️","Demo nicht löschen, wenn echte Daten da sind","Sind echte Einträge auf dem Handy, lösche die Demo nicht ohne Hilfe. Erst Sicherung, dann Vorschau in Ruhe ansehen. Bei Zweifel: nichts löschen."],
+["✏️","Fehler korrigieren","Tippe auf den falschen Eintrag, korrigiere Betrag, Datum oder Notiz und speichere. Weißt du nicht, was falsch ist, lasse den Eintrag stehen und hole Hilfe."],
+["🆘","Hilfe holen","Stoppe, bevor du löschst oder ersetzt. Merke dir, was auf dem Bildschirm steht. Frage Bobby oder eine Vertrauensperson. Ein Foto vom Bildschirm kann helfen."]],
+topicsEasy:[
+["🌐","Sprache",["Tippe oben auf die Weltkugel.","Tippe deine Sprache.","Français. Deutsch. English.","Fertig."]],
+["➕","Neuer Eintrag",["Tippe unten auf das große +.","Schreibe das Geld.","Wähle das Geschäft.","Tippe Speichern."]],
+["⬆️","Einnahme",["Geld kommt herein.","Beispiel: Verkauf.","Wähle Einnahme.","Das Geld ist deins."]],
+["⬇️","Ausgabe",["Geld geht hinaus.","Beispiel: Essen.","Wähle Ausgabe.","Das Geld geht weg."]],
+["📅","Datum",["Datum ist der Tag.","Heute steht schon da.","Anderer Tag? Datum ändern.","Dann speichern."]],
+["💾","Speichern",["Sieh den Betrag an.","Betrag richtig?","Tippe Speichern.","Sieh die Liste an."]],
+["↩️","Rückgängig",["Aus Versehen gelöscht?","Tippe schnell Rückgängig.","Der Knopf ist groß.","Er bleibt kurz da."]],
+["🔍","Suchen",["Tippe oben auf die Lupe.","Schreibe ein Wort.","Tippe das Ergebnis.","Nichts ändert sich."]],
+["💾","Sicherung",["Gehe auf Mehr.","Tippe Sicherung.","Lade die Datei herunter.","Bewahre die Datei gut auf."]],
+["🔄","Neue Version",["Erst die Sicherung.","Dann der neue Link.","Sieh deine echten Einträge an.","Problem? STOPP."]],
+["🧪","Beispiel",["Beispiel ist zum Lernen.","Es ist nicht dein Geld.","Echt ist dein Geld.","Nicht mischen."]],
+["🗑️","Nicht löschen",["Echte Daten sind hier?","Demo nicht löschen.","Erst die Sicherung.","Zweifel? Fragen."]],
+["✏️","Fehler",["Tippe den falschen Eintrag.","Korrigiere langsam.","Speichere.","Nicht sicher? Fragen."]],
+["🆘","Hilfe",["STOPP.","Nichts löschen.","Bildschirm ansehen.","Bobby fragen."]]],
+topicsSteps:[
+["🌐","Sprache wählen",[["Tippe oben auf die Weltkugel 🌐.","Die drei Sprachen: Français, Deutsch, English."],["Tippe deine Sprache.","Die App spricht jetzt deine Sprache."],["Sieh unten auf den Bildschirm.","Die Wörter unten sind in deiner Sprache."]]],
+["➕","Echten Eintrag machen",[["Tippe unten auf das große +.","Das Eintrag-Formular öffnet sich."],["Wähle Einnahme oder Ausgabe.","Die gewählte Seite ist farbig."],["Schreibe den Betrag.","Der Betrag steht im Feld."],["Wähle das Geschäft.","Der Name vom richtigen Geschäft ist sichtbar."],["Wähle die Kategorie.","Die Kategorie passt zum Geld."],["Wähle die Zahlung.","Bar, MTN MoMo, Orange Money oder Bank."],["Prüfe das Datum.","Das Datum ist der richtige Tag."],["Tippe Speichern.","Der Eintrag steht in der Liste."]]],
+["⬆️⬇️","Einnahme oder Ausgabe",[["Frage dich: Kommt Geld herein oder geht es hinaus?","Du weißt die Antwort."],["Geld herein: tippe Einnahme.","Einnahme ist farbig."],["Geld hinaus: tippe Ausgabe.","Ausgabe ist farbig."],["Mache erst nach dieser Wahl weiter.","Die richtige Seite bleibt farbig."]]],
+["📅","Richtiges Datum setzen",[["Sieh das Datum-Feld an.","Ein Datum ist sichtbar."],["Heute? Lasse das Datum.","Das Datum von heute bleibt."],["Anderer Tag? Tippe auf das Datum.","Der Kalender öffnet sich."],["Wähle den richtigen Tag.","Das neue Datum ist sichtbar."],["Speichere erst nach dem Prüfen.","Der Eintrag hat das richtige Datum."]]],
+["💾↩️","Speichern und Rückgängig",[["Prüfe Betrag, Geschäft und Datum.","Alles ist richtig."],["Tippe Speichern.","Eine Erfolgsmeldung kommt."],["Suche den Eintrag in der Liste.","Der Eintrag ist da, mit richtigem Betrag."],["Aus Versehen gelöscht? Tippe schnell Rückgängig.","Der Eintrag kommt zurück."]]],
+["🔍","Etwas suchen",[["Tippe oben auf die Lupe 🔍.","Ein Suchfeld öffnet sich."],["Schreibe ein Wort, einen Namen oder einen Betrag.","Ergebnisse kommen darunter."],["Tippe das richtige Ergebnis.","Die Seite vom Ergebnis öffnet sich."],["Gehe mit Zurück zurück.","Du bist auf der Seite davor."]]],
+["💾","Sicherung machen",[["Tippe unten auf Mehr.","Die Mehr-Seite öffnet sich."],["Finde die Karte Sicherung.","Das Wort Sicherung ist sichtbar."],["Tippe Herunterladen oder Teilen.","Das Handy fragt nach dem Ort, oder Teilen öffnet sich."],["Wähle einen sicheren Ort.","Die Datei ist aufbewahrt."],["Merke dir den Ort der Datei.","Du weißt, wo die Sicherung ist."]]],
+["🔄","Neue Version öffnen",[["Mache zuerst eine Sicherung.","Die Sicherungsdatei ist da."],["Merke dir, wo die Datei ist.","Du kennst den Ort."],["Öffne den neuen Link.","Die neue Version öffnet sich."],["Sieh deine echten Einträge an.","Deine echten Einträge sind da."],["Fehlt etwas? STOPP.","Du löschst nichts und holst Hilfe."]]],
+["🧪✅","Beispiel oder echt?",[["Sieh das Wort Beispiel oder Demo an.","Du weißt, ob es das Beispiel ist."],["Beispiel ist nur zum Lernen.","Du zählst dieses Geld nicht als echt."],["Echte Einträge sind dein echtes Geld.","Du erkennst sie an Geschäften und Notizen."],["Bei Zweifel Summen nicht anfassen.","Du fragst zuerst."]]],
+["🗑️","Demo nicht löschen mit echten Daten",[["Frage dich: Sind echte Einträge hier?","Du weißt es, oder du zweifelst."],["Ja oder Zweifel: Demo nicht löschen.","Nichts ist gelöscht."],["Mache zuerst eine Sicherung.","Die Sicherungsdatei ist da."],["Hole Hilfe vor dem Löschen.","Eine Person sieht mit dir hin."]]],
+["✏️","Fehler korrigieren",[["Tippe den falschen Eintrag in der Liste.","Das Detail vom Eintrag öffnet sich."],["Tippe Korrigieren oder Ändern.","Die Felder öffnen sich."],["Ändere nur, was falsch ist.","Neuer Betrag oder neues Datum ist sichtbar."],["Tippe Speichern.","Der korrigierte Eintrag steht in der Liste."]]],
+["🆘","Hilfe holen",[["Stoppe.","Du tippst nichts Wichtiges mehr."],["Nichts löschen, nichts ersetzen.","Alles bleibt, wie es ist."],["Sieh den Bildschirm an und merke die Wörter.","Du kannst sagen, was du siehst."],["Frage Bobby oder eine Vertrauensperson.","Die Hilfe sieht mit dir hin."]]]],
+switchSteps:[
+["Bleibe auf dem Handy mit den echten Sanitär-Einträgen.","Du siehst die App mit deinen echten Einträgen."],
+["Tippe unten auf Mehr.","Die Mehr-Seite öffnet sich."],
+["Finde die Karte Sicherung.","Das Wort Sicherung ist sichtbar."],
+["Tippe Sicherung herunterladen oder Sicherung teilen.","Das Handy bewahrt die Datei auf oder teilt sie."],
+["Wähle einen sicheren Ort für die Datei.","Die Sicherungsdatei ist aufbewahrt."],
+["Merke dir Name und Ort der Datei.","Du weißt, wo die Sicherung ist."],
+["Demo nicht löschen. Nichts löschen.","Alles bleibt, wie es ist."],
+["Öffne jetzt den Link der neuen Version.","Die neue Version öffnet sich."],
+["Kommt „Das ist neu“, lies in Ruhe und tippe Verstanden.","Du siehst die normale App."],
+["Gehe zu Sanitär und sieh deine echten Einträge an.","Deine echten Sanitär-Einträge sind da."],
+["Vergleiche mit dem, was du kennst: Tage und Beträge.","Tage und Beträge sind deine."],
+["Alles da? Fertig. Nichts anderes anfassen.","Du kannst normal arbeiten."],
+["Fehlt etwas oder sieht es falsch aus? STOPP.","Du löschst nichts, ersetzt nichts und holst Hilfe."]]},
+en:{title:"❓ Help and instructions",intro:"Choose how you want to read the help. You can go back at any time. Reading help changes no data.",
+normal:"📘 Normal instructions",normalSub:"Compact and complete: what the app does and the most important flows.",
+easy:"🌱 Explained simply",easySub:"Very short sentences, large writing, symbols with words. Read-aloud is possible.",
+steps:"👣 Step by step",stepsSub:"Many small numbered steps. One tap per step.",
+switchGuide:"🛡️ Switch to the new version safely",switchSub:"Backup first, delete nothing, then open the new version and check the real sanitation entries.",
+langNow:"🌐 Choose language now",backHelp:"← Back to help",see:"You must see:",stop:"If it looks different: STOP. Delete nothing. Get help.",
+listen:"🔊 Listen",stopListen:"⏹️ Stop reading",noVoice:"🔇 Read-aloud does not work on this phone. The text stays large.",
+demo:"❓ New: help in three levels — normal instructions, explained simply in large writing with read-aloud, and step by step in small steps. Plus safe version switching: backup first, delete nothing.",
+topicsNormal:[
+["🌐","Choose language","Tap the globe 🌐 at the top, then Français, Deutsch or English. Examples follow the chosen language. Your real notes stay as you wrote them."],
+["➕","Make a real entry","Tap the big + at the bottom. Choose the business, write the amount, choose category and payment, then save. Check the amount before saving."],
+["⬆️⬇️","Income or expense","Income = money comes in, for example a sale. Expense = money goes out, for example food or transport. Always choose the right side first."],
+["📅","Date","The date says when the money came or went. Today is suggested. If it was yesterday or another day, change the date before saving. A date is never an amount."],
+["💾↩️","Save and undo","After saving, check the entry in the list. If you delete by mistake, quickly tap the big Undo button. After a few seconds it disappears."],
+["🔍","Search","Tap the magnifier 🔍 at the top and write a word, a name or an amount. Tap the result to open it. Searching changes nothing."],
+["💾","Make a backup","Under More, tap “Backup”, then download or share. Keep the file safe and remember where it is. The backup contains all data."],
+["🔄","Open a new version","Make a backup first. Then open the new link. Check your real entries. If something is missing or looks wrong, stop and delete nothing."],
+["🧪✅","Example or real?","The example is for learning. Real entries are your real money. The app separates both. Never mix them up in totals."],
+["🗑️","Do not delete demo when real data exists","If real entries are on the phone, do not delete the demo without help. Backup first, then look at the preview calmly. If in doubt: delete nothing."],
+["✏️","Fix a mistake","Tap the wrong entry, correct amount, date or note, then save. If you do not know what is wrong, leave the entry and get help."],
+["🆘","Get help","Stop before deleting or replacing. Remember what is on the screen. Ask Bobby or a trusted person. A photo of the screen can help."]],
+topicsEasy:[
+["🌐","Language",["Tap the globe at the top.","Tap your language.","Français. Deutsch. English.","Done."]],
+["➕","New entry",["Tap the big + at the bottom.","Write the money.","Choose the business.","Tap Save."]],
+["⬆️","Income",["Money comes in.","Example: sale.","Choose Income.","The money is yours."]],
+["⬇️","Expense",["Money goes out.","Example: food.","Choose Expense.","The money leaves."]],
+["📅","Date",["Date is the day.","Today is already there.","Other day? Change date.","Then save."]],
+["💾","Save",["Look at the amount.","Amount right?","Tap Save.","Look at the list."]],
+["↩️","Undo",["Deleted by mistake?","Tap Undo quickly.","The button is big.","It stays a short time."]],
+["🔍","Search",["Tap the magnifier at the top.","Write a word.","Tap the result.","Nothing changes."]],
+["💾","Backup",["Go to More.","Tap Backup.","Download the file.","Keep the file safe."]],
+["🔄","New version",["Backup first.","Then the new link.","Look at your real entries.","Problem? STOP."]],
+["🧪","Example",["Example is for learning.","It is not your money.","Real is your money.","Do not mix."]],
+["🗑️","Do not delete",["Real data is here?","Do not delete demo.","Backup first.","Doubt? Ask."]],
+["✏️","Mistake",["Tap the wrong entry.","Correct slowly.","Save.","Not sure? Ask."]],
+["🆘","Help",["STOP.","Delete nothing.","Look at the screen.","Ask Bobby."]]],
+topicsSteps:[
+["🌐","Choose language",[["Tap the globe 🌐 at the top.","The three languages: Français, Deutsch, English."],["Tap your language.","The app now speaks your language."],["Look at the bottom of the screen.","The words at the bottom are in your language."]]],
+["➕","Make a real entry",[["Tap the big + at the bottom.","The entry form opens."],["Choose Income or Expense.","The chosen side is coloured."],["Write the amount.","The amount is in the field."],["Choose the business.","The right business name is visible."],["Choose the category.","The category fits the money."],["Choose the payment.","Cash, MTN MoMo, Orange Money or bank."],["Check the date.","The date is the right day."],["Tap Save.","The entry is in the list."]]],
+["⬆️⬇️","Income or expense",[["Ask yourself: does money come in or go out?","You know the answer."],["Money in: tap Income.","Income is coloured."],["Money out: tap Expense.","Expense is coloured."],["Continue only after this choice.","The right side stays coloured."]]],
+["📅","Set the right date",[["Look at the date field.","A date is visible."],["Today? Leave the date.","Today's date stays."],["Another day? Tap the date.","The calendar opens."],["Choose the right day.","The new date is visible."],["Save only after checking.","The entry has the right date."]]],
+["💾↩️","Save and undo",[["Check amount, business and date.","Everything is right."],["Tap Save.","A success message comes."],["Find the entry in the list.","The entry is there, with the right amount."],["Deleted by mistake? Tap Undo quickly.","The entry comes back."]]],
+["🔍","Search for something",[["Tap the magnifier 🔍 at the top.","A search field opens."],["Write a word, a name or an amount.","Results come below."],["Tap the right result.","The result page opens."],["Go back with Back.","You are on the page before."]]],
+["💾","Make a backup",[["Tap More at the bottom.","The More page opens."],["Find the Backup card.","The word Backup is visible."],["Tap Download or Share.","The phone asks where to put the file, or sharing opens."],["Choose a safe place.","The file is kept."],["Remember where the file is.","You know where the backup is."]]],
+["🔄","Open a new version",[["Make a backup first.","The backup file exists."],["Remember where the file is.","You know the place."],["Open the new link.","The new version opens."],["Look at your real entries.","Your real entries are there."],["Something missing? STOP.","You delete nothing and get help."]]],
+["🧪✅","Example or real?",[["Look for the word Example or Demo.","You know if it is the example."],["Example is only for learning.","You do not count this money as real."],["Real entries are your real money.","You know them by businesses and notes."],["If in doubt, do not touch totals.","You ask first."]]],
+["🗑️","Do not delete demo with real data",[["Ask yourself: are real entries here?","You know, or you doubt."],["Yes or doubt: do not delete demo.","Nothing is deleted."],["Make a backup first.","The backup file exists."],["Get help before deleting.","A person looks with you."]]],
+["✏️","Fix a mistake",[["Tap the wrong entry in the list.","The entry detail opens."],["Tap Correct or Edit.","The fields open."],["Change only what is wrong.","New amount or new date is visible."],["Tap Save.","The corrected entry is in the list."]]],
+["🆘","Get help",[["Stop.","You tap nothing important anymore."],["Delete nothing, replace nothing.","Everything stays as it is."],["Look at the screen and remember the words.","You can say what you see."],["Ask Bobby or a trusted person.","Help looks with you."]]]],
+switchSteps:[
+["Stay on the phone with the real sanitation entries.","You see the app with your real entries."],
+["Tap More at the bottom.","The More page opens."],
+["Find the Backup card.","The word Backup is visible."],
+["Tap Download backup or Share backup.","The phone keeps or shares the file."],
+["Choose a safe place for the file.","The backup file is kept."],
+["Remember the file name and place.","You know where the backup is."],
+["Do not delete demo. Delete nothing.","Everything stays as it is."],
+["Now open the new version link.","The new version opens."],
+["If “What's new” comes, read calmly and tap Got it.","You see the normal app."],
+["Go to Sanitation and look at your real entries.","Your real sanitation entries are there."],
+["Compare with what you know: days and amounts.","Days and amounts are yours."],
+["Everything there? Done. Touch nothing else.","You can work normally."],
+["Something missing or looks wrong? STOP.","You delete nothing, replace nothing and get help."]]}
+};
+function ht210(k){return (HELP210[lang||"fr"]||HELP210.fr)[k]||k}
+function helpLang210(){return HELP210[lang||"fr"]||HELP210.fr}
+function helpHubBtn210(viewName,title,sub,id){
+ return '<button class="helpHubBtn" id="'+id+'" onclick="go(\''+viewName+'\')"><span class="helpHubTitle">'+esc(title)+'</span><span class="helpHubSub">'+esc(sub)+'</span></button>'}
+function vHelp(){
+ const h=helpLang210();
+ return '<div class="card" id="helpCard"><h2>'+esc(h.title)+'</h2><p class="helpIntro">'+esc(h.intro)+'</p>'
+ +'<div id="helpLevels">'
+ +helpHubBtn210("helpNormal",h.normal,h.normalSub,"helpBtnNormal")
+ +helpHubBtn210("helpEasy",h.easy,h.easySub,"helpBtnEasy")
+ +helpHubBtn210("helpSteps",h.steps,h.stepsSub,"helpBtnSteps")
+ +helpHubBtn210("helpSwitch",h.switchGuide,h.switchSub,"helpBtnSwitch")
+ +'</div><h3 style="margin-top:18px">'+esc(h.langNow)+'</h3><div class="helpLangRow">'
+ +'<button class="btn sec" onclick="setLang(\'fr\')">🇨🇲 Français</button>'
+ +'<button class="btn sec" onclick="setLang(\'de\')">🇩🇪 Deutsch</button>'
+ +'<button class="btn sec" onclick="setLang(\'en\')">🇬🇧 English</button></div></div>'}
+function helpBackBtn210(){return '<button class="btn sec helpBack" onclick="go(\'help\')">'+esc(ht210("backHelp"))+'</button>'}
+function vHelpNormal(){
+ const h=helpLang210();
+ return '<div class="card"><h2>'+esc(h.normal)+'</h2><p class="helpIntro">'+esc(h.normalSub)+'</p></div>'
+ +h.topicsNormal.map(function(x){return '<div class="card helpTopic"><h2>'+esc(x[0]+" "+x[1])+'</h2><p class="helpBody">'+esc(x[2])+'</p></div>'}).join("")
+ +helpBackBtn210()}
+function vHelpEasy(){
+ const h=helpLang210(),canSpeak=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+ return '<div class="card"><h2 class="helpEasyTitle">'+esc(h.easy)+'</h2><p class="helpEasyIntro">'+esc(h.easySub)+'</p>'
+ +(canSpeak?'<button class="btn" id="helpSpeakBtn" onclick="speakHelpEasy210()">'+esc(h.listen)+'</button>'
+   +'<button class="btn warn" style="margin-top:10px" onclick="stopHelpSpeech210()">'+esc(h.stopListen)+'</button>'
+  :'<p class="warnbox">'+esc(h.noVoice)+'</p>')+'</div>'
+ +h.topicsEasy.map(function(x){return '<div class="card helpEasyCard"><h2 class="helpEasyTitle">'+esc(x[0]+" "+x[1])+'</h2>'
+   +x[2].map(function(line){return '<p class="helpEasyLine">'+esc(line)+'</p>'}).join("")+'</div>'}).join("")
+ +helpBackBtn210()}
+function speakHelpEasy210(){
+ if(!(window.speechSynthesis&&window.SpeechSynthesisUtterance))return;
+ stopHelpSpeech210();
+ const h=helpLang210();
+ const text=h.topicsEasy.map(function(x){return x[1]+". "+x[2].join(" ")}).join(" ");
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang=(lang==="de"?"de-DE":lang==="en"?"en-GB":"fr-FR");
+ u.rate=0.85;
+ window.speechSynthesis.speak(u)}
+function stopHelpSpeech210(){try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(e){}}
+function helpStepsList210(steps){
+ const h=helpLang210();
+ return '<ol class="helpSteps">'+steps.map(function(s){
+  return '<li><div class="helpStepAction">'+esc(s[0])+'</div>'
+  +'<div class="helpStepSee"><b>'+esc(h.see)+'</b> '+esc(s[1])+'</div>'
+  +'<div class="helpStepStop">🛑 '+esc(h.stop)+'</div></li>'}).join("")+'</ol>'}
+function vHelpSteps(){
+ const h=helpLang210();
+ return '<div class="card"><h2>'+esc(h.steps)+'</h2><p class="helpIntro">'+esc(h.stepsSub)+' '+esc(h.stop)+'</p></div>'
+ +h.topicsSteps.map(function(x,i){
+   return '<details class="card helpDetails"'+(i===0?" open":"")+'><summary>'+esc(x[0]+" "+x[1])+'</summary>'
+   +helpStepsList210(x[2])+'</details>'}).join("")
+ +helpBackBtn210()}
+function vHelpSwitch(){
+ const h=helpLang210();
+ return '<div class="card helpSwitchCard"><h2>'+esc(h.switchGuide)+'</h2><p class="helpIntro">'+esc(h.switchSub)+'</p>'
+ +'<p class="warnbox">🛑 '+esc(h.stop)+'</p>'+helpStepsList210(h.switchSteps)+'</div>'
+ +helpBackBtn210()}
+/* Einstiegspunkte: Start, Mehr und Eintrag-Seite (auch Mitarbeiter) */
+const vHome210Base=vHome;
+vHome=function(){return '<div class="card helpEntry" id="helpCardHome"><h2>'+esc(ht210("title"))+'</h2>'
+ +'<p class="mut">'+esc(ht210("easySub"))+'</p>'
+ +'<button class="btn sec" onclick="go(\'help\')">'+esc(ht210("title"))+'</button></div>'+vHome210Base()};
+const vMore210Base=vMore;
+vMore=function(){return '<div class="card helpEntry" id="helpCardMore"><h2>'+esc(ht210("title"))+'</h2>'
+ +'<p class="mut">'+esc(ht210("normalSub"))+'</p>'
+ +'<button class="btn sec" onclick="go(\'help\')">'+esc(ht210("title"))+'</button></div>'+vMore210Base()};
+const vAdd210Base=vAdd;
+vAdd=function(){return '<button class="btn sec" id="helpBtnAdd" style="margin-bottom:14px" onclick="go(\'help\')">'+esc(ht210("title"))+'</button>'+vAdd210Base()};
+/* Demo + Das ist neu 2.10.0 */
+const demoSteps210Base=demoSteps;
+demoSteps=function(){const steps=demoSteps210Base();
+ steps.splice(steps.length-1,0,
+  {sel:"#helpLevels",prepare:function(){go("help")},text:ht210("demo"),delay:12000});
+ return steps};
+const showWhatsNew210Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew210Base(groups);
+ if(groups.some(function(g){return g.v==="2.10.0"}))
+  wnDemoStart=Math.max(0,demoSteps().length-2)};
+WHATS_NEW.unshift({v:"2.10.0",items:[
+ {icon:"❓",audience:"all",
+  fr:"Nouveau : aide en trois niveaux sous Accueil et Plus — mode d'emploi normal, expliqué simplement en grande écriture avec lecture à voix haute, et pas à pas en petits pas numérotés.",
+  de:"Neu: Hilfe in drei Stufen unter Start und Mehr – normale Anleitung, einfach erklärt in großer Schrift mit Vorlesen und Schritt für Schritt in kleinen nummerierten Schritten.",
+  en:"New: help in three levels under Home and More — normal instructions, explained simply in large writing with read-aloud, and step by step in small numbered steps."},
+ {icon:"🛡️",audience:"all",
+  fr:"Changement de version en sécurité, pas à pas : sauvegarde d'abord, ne rien effacer, ouvrir la nouvelle version, contrôler les vraies entrées sanitaires. Différent de prévu ? STOP, demander de l'aide.",
+  de:"Sicherer Versionswechsel Schritt für Schritt: erst Sicherung, nichts löschen, neue Version öffnen, echte Sanitär-Einträge prüfen. Anders als erwartet? STOPP, Hilfe holen.",
+  en:"Safe version switching step by step: backup first, delete nothing, open the new version, check real sanitation entries. Different from expected? STOP, get help."}]});
+CHANGELOG.unshift({v:"2.10.0",date:"2027-01-01",
+ title:{fr:"❓ Aide en trois niveaux",de:"❓ Hilfe in drei Stufen",en:"❓ Help in three levels"},
+ points:{fr:["Mode d'emploi normal, simple et pas à pas","Grande écriture et lecture à voix haute","Changement de version en sécurité","Exemple/vrai et ne pas effacer expliqués","Aucune donnée changée par l'aide"],
+  de:["Normale, einfache und Schritt-für-Schritt-Anleitung","Große Schrift und Vorlesen","Sicherer Versionswechsel","Beispiel/echt und Nicht-Löschen erklärt","Hilfe verändert keine Daten"],
+  en:["Normal, simple and step-by-step instructions","Large writing and read-aloud","Safe version switching","Example/real and do-not-delete explained","Help changes no data"]}});
 
 
 migrateSeed();
