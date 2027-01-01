@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lernkarten aus Fotos</title>
 <style>
   *{box-sizing:border-box} body{font-family:system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -5%,rgba(220,38,38,.28),transparent 60%),radial-gradient(900px 500px at 90% -5%,rgba(37,99,235,.30),transparent 60%),linear-gradient(165deg,#050507,#101014 55%,#07070c);margin:0;padding:12px 12px 96px;color:#f5f0e6;min-height:100vh}
@@ -11,7 +11,7 @@
   button{padding:12px 16px;border:1px solid rgba(245,240,230,.3);border-radius:10px;background:#17171f;color:#f5f0e6;font-size:16px;cursor:pointer;min-height:48px}
   .primary{background:linear-gradient(90deg,#dc2626,#7c2d12 45%,#2563eb);color:#fff;border-color:transparent;font-weight:700;box-shadow:0 4px 18px rgba(220,38,38,.35),0 4px 18px rgba(37,99,235,.25)}
   .row{display:flex;gap:10px;flex-wrap:wrap} .hint{color:#b8b2a6}
-  .chip{display:inline-block;margin:4px;padding:8px 12px;border:1px solid rgba(245,240,230,.3);border-radius:999px;background:#17171f;color:#f5f0e6;cursor:pointer}
+  .chip{display:inline-flex;align-items:center;min-height:44px;margin:4px;padding:8px 12px;border:1px solid rgba(245,240,230,.3);border-radius:999px;background:#17171f;color:#f5f0e6;cursor:pointer}
   .chip.sel{background:linear-gradient(90deg,#dc2626,#2563eb);color:#fff;border-color:transparent}
   .flash{white-space:pre-wrap;border:none;border-radius:20px;padding:30px;text-align:left;font-size:18px;line-height:1.55;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:14px;background:linear-gradient(150deg,rgba(220,38,38,.14),rgba(10,10,14,.6) 45%,rgba(37,99,235,.16));box-shadow:inset 0 0 0 1px rgba(245,240,230,.35),0 0 24px rgba(220,38,38,.15),0 0 24px rgba(37,99,235,.15);cursor:pointer;color:#f5f0e6}
   .small{font-size:15px;color:#d6d0c2} .fileBtn{display:inline-flex;align-items:center;padding:12px 16px;border:1px solid #d1d5db;border-radius:10px;cursor:pointer;min-height:48px}
@@ -41,9 +41,17 @@
   #verToggleAll{min-height:44px;padding:8px 14px;border-radius:999px;margin:4px 0 8px}
   .listRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(245,240,230,.12)}
   .catChips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
-  .catChips button{min-height:40px;padding:6px 12px;border-radius:999px;font-size:14px}
+  .catChips button{min-height:44px;padding:6px 12px;border-radius:999px;font-size:14px}
   .catChips button.active{background:linear-gradient(90deg,#dc2626,#2563eb);color:#fff;border-color:transparent;font-weight:700}
-  .listRow select{width:auto;margin:0;padding:6px;font-size:14px}
+  .listRow select{width:auto;margin:0;padding:6px;font-size:16px;min-height:44px}
+  .listRow>span:first-child{min-width:0;overflow-wrap:anywhere}
+  input[type=checkbox]{width:auto;min-height:24px;min-width:24px;vertical-align:middle}
+  details>summary{min-height:44px;display:flex;align-items:center}
+  button.danger{border-color:rgba(248,113,113,.7);color:#fca5a5}
+  #undoBar{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:16;display:none;gap:8px;align-items:center;background:rgba(14,14,20,.97);border:1px solid rgba(245,158,11,.65);border-radius:16px;padding:10px 12px;box-shadow:0 10px 34px rgba(0,0,0,.6)}
+  #undoBar span{flex:1;min-width:0}
+  @media (max-width:480px){.catRow{flex-direction:column}.catRow>*{width:100%}}
+  @media (prefers-reduced-motion:reduce){button.working{animation:none}.bar>div{transition:none}}
   @keyframes glowPulse{0%,100%{box-shadow:0 0 10px rgba(220,38,38,.7),0 0 18px rgba(37,99,235,.6);filter:brightness(1.15)}
     50%{box-shadow:0 0 26px rgba(220,38,38,1),0 0 40px rgba(37,99,235,.95);filter:brightness(1.45)}}
   button.working{animation:glowPulse .9s ease-in-out infinite;pointer-events:none}
@@ -65,7 +73,7 @@
 </head>
 <body>
 <main>
-  <h1>👑 Lernkarten 🐍 <span class="small">v1.10.3</span> <button id="introBtn" style="min-height:38px;padding:6px 14px;float:right">❓ Intro</button></h1>
+  <h1>👑 Lernkarten 🐍 <span class="small">v1.11.0</span> <button id="introBtn" style="min-height:44px;padding:6px 14px;float:right">❓ Intro</button></h1>
 
   <section class="view" id="view-lernen">
     <div id="score"></div>
@@ -80,7 +88,7 @@
       <div class="row">
         <label class="fileBtn primary" id="cameraBtn" style="font-size:19px;font-weight:700">📷 Foto machen <input id="camera" type="file" accept="image/*" capture="environment" hidden></label>
         <label class="fileBtn">🖼 Bild auswählen <input id="photo" type="file" accept="image/*" hidden></label>
-        <button id="analyze" class="primary">Fremdwörter finden</button>
+        <button id="analyze">Fremdwörter finden</button>
         <button id="demo">Beispiel laden</button>
       </div>
       <p id="status" class="hint">Das Foto bleibt auf deinem Gerät, die Texterkennung läuft lokal.</p>
@@ -96,7 +104,7 @@
         <label><input type="checkbox" value="es" checked> Español</label>
       </div>
       <p class="hint">Kategorie für neue Karten:</p>
-      <div class="row">
+      <div class="row catRow">
         <select id="catMode" style="flex:1">
           <option value="auto-ask" selected>🏷 Automatisch – bei Unsicherheit mich fragen</option>
           <option value="auto">🏷 Automatisch – Rest „Unsortiert“</option>
@@ -108,10 +116,11 @@
       <p><button id="make" class="primary">Karteikarten erstellen</button></p>
     </div>
     <div class="card">
-      <h2>🤖 Karten von Mika importieren</h2>
-      <p class="hint">Schick Mika im Chat deine Wörter, sie schreibt dir die Erklärungen. Füge ihre Antwort hier ein (eine Karte pro Zeile: Wort | Erklärung).</p>
+      <h2>👑🐍 Karten von Bomba importieren</h2>
+      <p class="hint">Schick Bomba im Chat deine Wörter, sie schreibt dir die Erklärungen. Füge ihre Antwort hier ein (eine Karte pro Zeile: Wort | Erklärung). Fehlerhafte Zeilen bleiben stehen und werden dir gezeigt – nichts wird still weggeworfen.</p>
       <textarea id="mikaImport" rows="4" placeholder="Bronchitis | Entzündung der Bronchien …"></textarea>
       <button id="mikaBtn" class="primary">Importieren</button>
+      <p class="hint" id="importStatus" role="status"></p>
     </div>
   </section>
 
@@ -119,11 +128,21 @@
     <div class="card">
       <h2>🗂 Meine Karten</h2>
       <p class="hint" id="catStatus"></p>
+      <p class="hint" id="kartenStatus" role="status"></p>
       <input id="cardSearch" placeholder="🔍 Karte suchen …" style="margin:8px 0">
       <div id="cardList"></div>
-      <details id="verlauf"><summary>📜 Version &amp; Verlauf (v1.10.3)</summary>
+      <details id="verlauf"><summary>📜 Version &amp; Verlauf (v1.11.0)</summary>
         <button type="button" id="verToggleAll">Alle anzeigen</button>
-        <details class="verEntry" open><summary><span class="verNo">1.10.3</span><span class="verDate">2026-12-27</span><span class="verShort">Verlauf übersichtlicher</span></summary>
+        <details class="verEntry" open><summary><span class="verNo">1.11.0</span><span class="verDate">2027-01-01</span><span class="verShort">Frischblick: Daten &amp; Punkte sicherer</span></summary>
+          <ul>
+            <li>🛡 Sicherung einspielen überschreibt Fortschritt und Punkte nicht mehr, fehlerhafte Einträge werden gezeigt statt still verworfen</li>
+            <li>↩ Karte löschen, „Alle löschen“, Import und Erklärungen neu laden: mit Rückfrage und Rückgängig</li>
+            <li>👑 Punkte-Farming über Löschen/Neu-Anlegen oder alte Sicherung geht nicht mehr; Bewertungsknöpfe zeigen die echten Punkte</li>
+            <li>📷 Foto-Fehler sichtbar, Beispiel/OCR überschreiben deinen Text nicht ungefragt, Wörter mit ñ/é werden erkannt</li>
+            <li>👑🐍 Import heißt jetzt „Karten von Bomba“, fehlerhafte Zeilen bleiben zum Korrigieren stehen</li>
+          </ul>
+        </details>
+        <details class="verEntry"><summary><span class="verNo">1.10.3</span><span class="verDate">2026-12-27</span><span class="verShort">Verlauf übersichtlicher</span></summary>
           <ul>
             <li>📜 „Version & Verlauf“: nur Wichtigstes, kurze Stichpunkte</li>
             <li>Neueste Version oben und offen</li>
@@ -244,13 +263,17 @@
         </details>
       </details>
       <p class="row" style="margin-top:14px">
-        <button id="backup">💾 Sicherung herunterladen</button>
+        <button id="backup" class="primary">💾 Sicherung herunterladen</button>
         <label class="fileBtn" style="display:inline-flex;align-items:center;border:1px solid rgba(245,240,230,.4);border-radius:14px;padding:0 18px;min-height:52px;cursor:pointer">📂 Sicherung einspielen<input id="restore" type="file" accept=".json,application/json" hidden></label>
-        <button id="export">Als Text kopieren</button>
-        <button id="autosort">🏷 Automatisch sortieren</button>
-        <button id="refresh">Erklärungen neu laden</button>
-        <button id="clear">Alle löschen</button>
       </p>
+      <details><summary>Weitere Aktionen</summary>
+        <p class="row">
+          <button id="export">Als Text kopieren</button>
+          <button id="autosort">🏷 Automatisch sortieren</button>
+          <button id="refresh">Erklärungen neu laden</button>
+          <button id="clear" class="danger">Alle löschen</button>
+        </p>
+      </details>
     </div>
   </section>
 </main>
@@ -268,11 +291,12 @@
 </div>
 <div id="whatsNew" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:25;align-items:center;justify-content:center;padding:16px">
   <div class="card" style="max-width:440px;width:100%">
-    <h2>✨ Das ist neu in v1.10.3</h2>
-    <p>📜 <strong>„Version &amp; Verlauf“</strong> in „Meine Karten“ ist jetzt übersichtlich:<br>
-    • nur die wichtigsten Punkte, kurz als Stichpunkte<br>
-    • neueste Version oben und offen<br>
-    • ältere Versionen antippen zum Aufklappen – oder „Alle anzeigen“.</p>
+    <h2>✨ Das ist neu in v1.11.0</h2>
+    <p>🛡 <strong>Frischblick-Check:</strong> Deine Karten und Schattenpunkte sind jetzt besser geschützt.<br>
+    • Sicherung einspielen überschreibt deinen Lernfortschritt nicht mehr<br>
+    • Löschen, Import und „Erklärungen neu laden“ gehen mit Rückfrage und <strong>↩ Rückgängig</strong><br>
+    • Fehlerhafte Import-Zeilen bleiben stehen und werden dir gezeigt<br>
+    • Bewertungsknöpfe zeigen die Punkte, die es wirklich gibt</p>
     <div class="row">
       <button id="wnIntro" class="primary">❓ Im Intro ansehen</button>
       <button id="wnOk">Verstanden ✔</button>
@@ -290,35 +314,263 @@
     <span style="display:flex;gap:8px"><button id="introBack">◀ Zurück</button><button id="introNext" class="primary">Weiter ▶</button></span>
   </div>
 </div>
-<div id="workToast"><span id="workText">⏳ Arbeite …</span><div class="bar"><div id="workBar" style="width:5%"></div></div></div>
+<div id="undoBar"><span id="undoText"></span><button id="undoAction" class="primary">↩ Rückgängig</button><button id="undoClose" aria-label="Rückgängig-Hinweis schließen">✕</button></div>
+<div id="workToast"><span id="workText">⏳ Arbeite …</span><div class="bar"><div id="workBar" style="width:0%"></div></div></div>
 <nav class="tabs">
   <button data-view="lernen">🎴 Lernen</button>
   <button data-view="erstellen">➕ Erstellen</button>
   <button data-view="karten">🗂 Meine Karten</button>
 </nav>
 <script type="module">
+const APP_VERSION="1.11.0";
 let FSRS=null, scheduler=null;
 import("https://cdn.jsdelivr.net/npm/ts-fsrs@5/+esm").then(m=>{FSRS=m;scheduler=m.fsrs();}).catch(()=>{});
 const newFsrs=()=>{ if(!FSRS)return{due:new Date().toISOString()}; const c=FSRS.createEmptyCard(); return {...c,due:c.due.toISOString(),last_review:c.last_review?c.last_review.toISOString():undefined}; };
-const rateCard=(card,rating)=>{
-  if(FSRS&&scheduler){
-    const cur=card.fsrs?{...card.fsrs,due:new Date(card.fsrs.due),last_review:card.fsrs.last_review?new Date(card.fsrs.last_review):undefined}:FSRS.createEmptyCard();
-    const next=scheduler.next(cur,new Date(),rating).card;
-    card.fsrs={...next,due:next.due.toISOString(),last_review:next.last_review?next.last_review.toISOString():undefined};
-  }else{
-    const days=[0,0.01,1,3,7][rating]||1;
-    card.fsrs={due:new Date(Date.now()+days*86400000).toISOString()};
+/*PURE-START*/
+// Reine Logik ohne DOM: wird von tests.js direkt aus dieser Datei getestet.
+const DAY_GOAL=10;
+const dayKey=(d=new Date())=>d.toLocaleDateString("en-CA");
+const addDaysKey=(key,n)=>{const d=new Date(key+"T12:00:00");d.setDate(d.getDate()+n);return dayKey(d);};
+const weekKeyOf=(key=dayKey())=>{const d=new Date(key+"T12:00:00");const monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));return dayKey(monday);};
+const isDayKey=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+const isHttpUrl=v=>typeof v==="string"&&/^https?:\/\//i.test(v);
+function normalizeCard(raw,strict=false){
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return{error:"kein Karten-Eintrag"};
+  const word=typeof raw.word==="string"?raw.word.trim():"";
+  if(!word)return{error:"Wort fehlt"};
+  if(word.length>200)return{error:"Wort zu lang"};
+  for(const [field,label,max] of [["explain","Erklärung",30000],["translation","Übersetzung",5000],["context","Kontext",5000]]){
+    if(raw[field]!=null&&typeof raw[field]!=="string")return{error:label+" ist kein Text"};
+    if(typeof raw[field]==="string"&&raw[field].length>max)return{error:label+" zu lang"};
   }
-  card.known=rating>=3; card.due=card.fsrs.due;
-};
+  let category=typeof raw.category==="string"?raw.category.trim():"";
+  if(category.length>60)return{error:"Kategorie zu lang"};
+  if(!category||category.toLowerCase()==="alle")category="Unsortiert";
+  const dueValid=typeof raw.due==="string"&&!isNaN(Date.parse(raw.due));
+  const due=dueValid?new Date(raw.due).toISOString():new Date().toISOString();
+  const fsrs={due};
+  if(raw.fsrs&&typeof raw.fsrs==="object"&&!Array.isArray(raw.fsrs)){
+    for(const k of ["stability","difficulty","elapsed_days","scheduled_days","reps","lapses","state","learning_steps"])
+      if(typeof raw.fsrs[k]==="number"&&isFinite(raw.fsrs[k]))fsrs[k]=raw.fsrs[k];
+    if(typeof raw.fsrs.last_review==="string"&&!isNaN(Date.parse(raw.fsrs.last_review)))
+      fsrs.last_review=new Date(raw.fsrs.last_review).toISOString();
+  }
+  const nonNegInt=v=>typeof v==="number"&&isFinite(v)&&v>0?Math.floor(v):0;
+  const card=strict?{}:{...raw};
+  Object.assign(card,{word,explain:raw.explain||"",translation:raw.translation||"",context:raw.context||"",
+    category,due,fsrs,known:!!raw.known,fails:nonNegInt(raw.fails),totalFails:nonNegInt(raw.totalFails),
+    image:(raw.image&&typeof raw.image==="object"&&isHttpUrl(raw.image.src))
+      ?{src:raw.image.src,title:typeof raw.image.title==="string"?raw.image.title.slice(0,200):"",
+        page:isHttpUrl(raw.image.page)?raw.image.page:""}:null,
+    rejectedImages:Array.isArray(raw.rejectedImages)?raw.rejectedImages.filter(isHttpUrl):undefined});
+  for(const k of ["lastScoreDay","repeatScoreDay","comebackDay"])
+    if(isDayKey(raw[k]))card[k]=raw[k];else delete card[k];
+  if(raw.needsCategory)card.needsCategory=true;else delete card.needsCategory;
+  return{card};
+}
+function normalizeStats(raw){
+  const out={points:0,combo:0,bestCombo:0,reviews:0,lastDay:"",streak:0,restWeek:"",today:"",todayCount:0,goalAwarded:"",
+    scoredToday:{day:"",words:[],repeats:[]}};
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
+  for(const k of ["points","combo","bestCombo","reviews","streak","todayCount"])
+    if(typeof raw[k]==="number"&&isFinite(raw[k])&&raw[k]>0)out[k]=Math.floor(raw[k]);
+  for(const k of ["lastDay","restWeek","today","goalAwarded"])if(isDayKey(raw[k]))out[k]=raw[k];
+  const st=raw.scoredToday;
+  if(st&&typeof st==="object"&&isDayKey(st.day)){
+    const clean=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==="string").map(x=>x.toLowerCase()))].slice(0,5000):[];
+    out.scoredToday={day:st.day,words:clean(st.words),repeats:clean(st.repeats)};
+  }
+  return out;
+}
+// Sicherung einspielen = zusammenfuehren, nie Fortschritt/Punkte zurueckdrehen.
+// Bestehende Karten behalten FSRS-Stand, Fehlerzaehler und Punkte-Tage;
+// aus der Sicherung werden nur leere Felder ergaenzt.
+function mergeBackup(curCards,curStats,data){
+  if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("keine Sicherungsdatei");
+  if(!Array.isArray(data.cards))throw new Error("keine Karten in der Datei");
+  const cards=JSON.parse(JSON.stringify(curCards));
+  let stats=normalizeStats(JSON.parse(JSON.stringify(curStats)));
+  const byWord=new Map(cards.map((c,i)=>[c.word.toLowerCase(),i]));
+  const seenInFile=new Set();
+  let added=0,filled=0,kept=0;const rejected=[];
+  data.cards.forEach((inc,idx)=>{
+    const {card,error}=normalizeCard(inc,true);
+    if(error){rejected.push({nr:idx+1,reason:error});return;}
+    const key=card.word.toLowerCase();
+    if(seenInFile.has(key)){rejected.push({nr:idx+1,reason:"„"+card.word+"“ doppelt in der Sicherung"});return;}
+    seenInFile.add(key);
+    if(byWord.has(key)){
+      const cur=cards[byWord.get(key)];let changed=false;
+      for(const f of ["explain","translation","context","image"])
+        if(!cur[f]&&card[f]){cur[f]=card[f];changed=true;}
+      if((!cur.category||cur.category==="Unsortiert")&&card.category!=="Unsortiert"){cur.category=card.category;changed=true;}
+      if(changed)filled++;else kept++;
+    }else{byWord.set(key,cards.length);cards.push(card);added++;}
+  });
+  let statsAdopted=false;
+  if(data.stats&&typeof data.stats==="object"&&!Array.isArray(data.stats)){
+    const inc=normalizeStats(data.stats);
+    if(stats.points===0&&stats.reviews===0){stats=inc;statsAdopted=true;}
+    else{
+      stats.points=Math.max(stats.points,inc.points);
+      stats.reviews=Math.max(stats.reviews,inc.reviews);
+      stats.bestCombo=Math.max(stats.bestCombo,inc.bestCombo);
+      if(inc.scoredToday.day&&inc.scoredToday.day===stats.scoredToday.day){
+        stats.scoredToday.words=[...new Set([...stats.scoredToday.words,...inc.scoredToday.words])];
+        stats.scoredToday.repeats=[...new Set([...stats.scoredToday.repeats,...inc.scoredToday.repeats])];
+      }else if(!stats.scoredToday.day)stats.scoredToday=inc.scoredToday;
+    }
+  }
+  return{cards,stats,added,filled,kept,rejected,statsAdopted};
+}
+// Bomba-Import parsen: fehlerhafte Zeilen werden mit Zeilennummer gemeldet,
+// nie still verworfen. Literal "\n" in der Erklaerung wird zum Zeilenumbruch.
+function parseImport(text){
+  const entries=[],rejected=[],seen=new Map();
+  String(text||"").split("\n").forEach((raw,i)=>{
+    const line=raw.trim();if(!line)return;
+    const fail=reason=>rejected.push({line:i+1,text:line,reason});
+    if(!line.includes("|"))return fail("kein „|“ gefunden – Format: Wort | Erklärung");
+    const [w,...rest]=line.split("|");
+    const word=w.trim(),explain=rest.join("|").trim().replace(/\\n/g,"\n");
+    if(!word)return fail("Wort fehlt");
+    if(!explain)return fail("Erklärung fehlt");
+    if(word.length>200)return fail("Wort zu lang");
+    if(explain.length>30000)return fail("Erklärung zu lang");
+    const key=word.toLowerCase();
+    if(seen.has(key))return fail(seen.get(key)===explain
+      ?"„"+word+"“ doppelt eingefügt (identisch)"
+      :"„"+word+"“ doppelt mit anderer Erklärung – bitte nur eine Zeile behalten");
+    seen.set(key,explain);entries.push({word,explain,line:i+1});
+  });
+  return{entries,rejected};
+}
+function scoredSet(stats,today){
+  if(!stats.scoredToday||stats.scoredToday.day!==today)stats.scoredToday={day:today,words:[],repeats:[]};
+  return stats.scoredToday;
+}
+// Basis-Punkte, die eine Bewertung jetzt wirklich gibt (ohne Boni).
+function previewPoints(stats,card,rating,today=dayKey()){
+  const base={1:2,2:6,3:10,4:12}[rating]||0;
+  const scored=stats.scoredToday&&stats.scoredToday.day===today?stats.scoredToday:{words:[],repeats:[]};
+  const already=card.lastScoreDay===today||scored.words.includes(card.word.toLowerCase());
+  if(!already)return(!card.due||new Date(card.due)<=new Date())?base:Math.max(1,Math.round(base/2));
+  const repeated=card.repeatScoreDay===today||scored.repeats.includes(card.word.toLowerCase());
+  return repeated?0:1;
+}
+function awardPoints(stats,card,rating,today=dayKey()){
+  const notes=[];
+  if(stats.today!==today){stats.today=today;stats.todayCount=0;}
+  // Lernserie: ein Ruhetag pro Woche rettet die Serie
+  if(stats.lastDay!==today){
+    if(stats.lastDay===addDaysKey(today,-1))stats.streak=(stats.streak||0)+1;
+    else if(stats.lastDay===addDaysKey(today,-2)&&stats.restWeek!==weekKeyOf(today)){
+      stats.streak=(stats.streak||0)+1;stats.restWeek=weekKeyOf(today);notes.push("Ruhetag genutzt, Serie gerettet 🐍");}
+    else stats.streak=1;
+    stats.lastDay=today;
+  }
+  const scored=scoredSet(stats,today),key=card.word.toLowerCase();
+  // "Heute schon gezaehlt" haengt am Wort, nicht nur an der Karte:
+  // Loeschen + neu Anlegen oder eine alte Sicherung gibt keine Punkte doppelt.
+  const alreadyToday=card.lastScoreDay===today||scored.words.includes(key);
+  const pts0=previewPoints(stats,card,rating,today);
+  let pts=pts0;
+  if(!alreadyToday&&pts0<({1:2,2:6,3:10,4:12}[rating]||0))notes.push("vor Fälligkeit: halbe Punkte");
+  if(alreadyToday)notes.push(pts0===1?"Wiederholung heute":"heute schon gezählt");
+  if(!scored.words.includes(key))scored.words.push(key);
+  if(alreadyToday&&pts0===1&&!scored.repeats.includes(key))scored.repeats.push(key);
+  if(!alreadyToday){card.lastScoreDay=today;stats.todayCount++;}
+  else if(pts0===1)card.repeatScoreDay=today;
+  // Comeback-Bonus: fruehere Fehler zahlen sich aus, einmal pro Karte und Tag,
+  // nur bei der ersten Wertung der Karte an diesem Tag (keine Doppelzaehlung)
+  if(!alreadyToday&&rating>=3&&(card.fails||0)>0&&card.comebackDay!==today){
+    const bonus=Math.min(25,card.fails*5);
+    pts+=bonus;notes.push("Comeback-Bonus +"+bonus+" 💀 Fehler besiegt");
+    card.fails=0;card.comebackDay=today;
+  }
+  if(rating<=2){card.fails=(card.fails||0)+1;card.totalFails=(card.totalFails||0)+1;}
+  // Combo fuer Gut/Leicht in Folge - nur erste Wertung je Karte und Tag zaehlt,
+  // Wiederholungen derselben Karte bauen keine Combo auf und brechen sie nicht
+  if(!alreadyToday){
+    if(rating>=3)stats.combo=(stats.combo||0)+1;else stats.combo=0;
+    stats.bestCombo=Math.max(stats.bestCombo||0,stats.combo);
+    const comboBonus={3:5,5:15,10:30}[stats.combo]||0;
+    if(comboBonus){pts+=comboBonus;notes.push("Combo ×"+stats.combo+" +"+comboBonus+" ⚡");}
+  }
+  if(stats.todayCount>=DAY_GOAL&&stats.goalAwarded!==today){
+    pts+=30;stats.goalAwarded=today;notes.push("Tagesziel erreicht +30 👑");
+  }
+  stats.points+=pts;stats.reviews=(stats.reviews||0)+1;
+  return{pts,notes};
+}
+function rateCard(card,rating){
+  if(![1,2,3,4].includes(rating))return;
+  let done=false;
+  if(FSRS&&scheduler){
+    try{
+      const f=card.fsrs||{};
+      const complete=["stability","difficulty","state"].every(k=>typeof f[k]==="number"&&isFinite(f[k]));
+      const cur=complete?{...f,due:new Date(f.due||card.due||Date.now()),
+        last_review:f.last_review?new Date(f.last_review):undefined}:FSRS.createEmptyCard();
+      const next=scheduler.next(cur,new Date(),rating).card;
+      card.fsrs={...next,due:next.due.toISOString(),last_review:next.last_review?next.last_review.toISOString():undefined};
+      done=true;
+    }catch{done=false;}
+  }
+  if(!done){
+    // FSRS-Bibliothek (noch) nicht geladen: nur Faelligkeit verschieben,
+    // vorhandenen Lernstand (Stabilitaet usw.) nicht wegwerfen.
+    const days=[0,0.01,1,3,7][rating]||1;
+    card.fsrs={...(card.fsrs||{}),due:new Date(Date.now()+days*86400000).toISOString()};
+  }
+  card.known=rating>=3;card.due=card.fsrs.due;
+}
+/*PURE-END*/
 const $=id=>document.getElementById(id);
 const COMMON=new Set("der die das und oder ist sind war waren ein eine einen einem einer den dem des von zu mit für auf im am an bei nach vor über unter durch als auch nicht sich es er sie wir ihr ich du man wird werden wurde kann können muss müssen soll sollen haben hat hatte sein ihre seinem seinen dieser diese einem beim vom zur zum dass wenn aber noch nur schon sehr mehr wie so da hier dort dann wann wo was wer warum alle jeder jede kein keine mein dein unser euer".split(" "));
-let selected=new Set(), cards=JSON.parse(localStorage.getItem("lernkarten")||"[]"), idx=0, flipped=false, learnMode="overview", lastUndo=null;
-const save=()=>localStorage.setItem("lernkarten",JSON.stringify(cards));
+// Gespeicherte Daten defensiv laden: kaputte Daten duerfen die App nicht
+// weiss machen. Rohdaten werden vorher unter einem Defekt-Schluessel gesichert.
+let loadWarning="";
+function preserveRaw(key,raw){
+  try{localStorage.setItem(key+"-defekt-"+dayKey(),raw);}catch{}
+}
+function loadCards(){
+  const raw=localStorage.getItem("lernkarten");
+  if(!raw)return[];
+  let parsed;
+  try{parsed=JSON.parse(raw);}catch{
+    preserveRaw("lernkarten",raw);
+    loadWarning="⚠️ Deine gespeicherten Karten konnten nicht gelesen werden. Die Rohdaten wurden auf dem Gerät gesichert (Schlüssel „lernkarten-defekt-"+dayKey()+"“), die App startet leer. Bitte Bomba Bescheid geben, bevor du neue Karten anlegst.";
+    return[];
+  }
+  if(!Array.isArray(parsed)){
+    preserveRaw("lernkarten",raw);
+    loadWarning="⚠️ Deine gespeicherten Karten hatten ein unerwartetes Format. Die Rohdaten wurden auf dem Gerät gesichert (Schlüssel „lernkarten-defekt-"+dayKey()+"“), die App startet leer.";
+    return[];
+  }
+  const ok=[];let bad=0;
+  for(const entry of parsed){const {card,error}=normalizeCard(entry);if(error)bad++;else ok.push(card);}
+  if(bad){
+    preserveRaw("lernkarten",raw);
+    loadWarning="⚠️ "+bad+" gespeicherte Karte(n) waren fehlerhaft und wurden nicht geladen. Die Rohdaten liegen gesichert auf dem Gerät (Schlüssel „lernkarten-defekt-"+dayKey()+"“).";
+  }
+  return ok;
+}
+function loadStats(){
+  const raw=localStorage.getItem("lernkarten-stats");
+  if(!raw)return normalizeStats(null);
+  try{return normalizeStats(JSON.parse(raw));}catch{
+    preserveRaw("lernkarten-stats",raw);
+    loadWarning=(loadWarning?loadWarning+" ":"")+"⚠️ Deine Schattenpunkte konnten nicht gelesen werden; die Rohdaten wurden auf dem Gerät gesichert.";
+    return normalizeStats(null);
+  }
+}
+let selected=new Set(), cards=loadCards(), idx=0, flipped=false, learnMode="overview", lastUndo=null;
+let stats=loadStats();
 let workTimer=null;
 function setWork(pct,text,btn){
   const toast=$("workToast");toast.style.display="block";
-  $("workBar").style.width=Math.max(5,Math.min(100,pct))+"%";
+  $("workBar").style.width=Math.max(0,Math.min(100,pct))+"%";
   $("workText").textContent=text;
   if(btn)btn.classList.add("working");
   clearTimeout(workTimer);
@@ -332,9 +584,35 @@ function workDone(text,btn){
 function workFail(text,btn){
   setWork(100,text);
   if(btn)btn.classList.remove("working");
-  workTimer=setTimeout(()=>{$("workToast").style.display="none";},5000);
+  workTimer=setTimeout(()=>{$("workToast").style.display="none";},8000);
 }
+const save=()=>{try{localStorage.setItem("lernkarten",JSON.stringify(cards));return true;}
+  catch{workFail("⚠️ Speichern auf dem Gerät fehlgeschlagen (Speicher voll?) – bitte gleich eine Sicherung herunterladen.");return false;}};
+const saveStats=()=>{try{localStorage.setItem("lernkarten-stats",JSON.stringify(stats));return true;}
+  catch{workFail("⚠️ Punkte konnten nicht gespeichert werden (Speicher voll?)");return false;}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Rueckgaengig fuer gefaehrliche Aktionen (Loeschen, Import, Sicherung, Neu laden):
+// Schnappschuss von Karten + Punkten, bis er benutzt oder geschlossen wird.
+let undoSnapshot=null;
+function snapshotUndo(label){
+  undoSnapshot={label,cards:JSON.parse(JSON.stringify(cards)),stats:JSON.parse(JSON.stringify(stats))};
+  $("undoText").textContent=label;
+  $("undoBar").style.display="flex";
+  $("workToast").style.bottom="calc(160px + env(safe-area-inset-bottom))";
+  document.body.style.paddingBottom="176px";
+}
+function hideUndo(){
+  undoSnapshot=null;$("undoBar").style.display="none";
+  $("workToast").style.bottom="";document.body.style.paddingBottom="";
+}
+$("undoClose").onclick=hideUndo;
+$("undoAction").onclick=()=>{
+  if(!undoSnapshot)return;
+  const label=undoSnapshot.label;
+  cards=undoSnapshot.cards;stats=undoSnapshot.stats;lastUndo=null;lastAward="";
+  hideUndo();save();saveStats();flipped=false;render();
+  workDone("↩ Rückgängig gemacht: "+label);
+};
 
 // ---- Kategorien: automatisch erkennen, bei Unsicherheit Bobby fragen ----
 const BASE_CATS=["Medizin","Spanisch","Französisch","Englisch","Schule","Alltag","Unsortiert"];
@@ -399,14 +677,7 @@ function renderCatFilter(){
 }
 
 // ---- Schattenpunkte: ehrliches Lernen belohnen, Fehler werden spaetere Beute ----
-const DAY_GOAL=10;
-let stats=Object.assign({points:0,combo:0,bestCombo:0,reviews:0,lastDay:"",streak:0,restWeek:"",today:"",todayCount:0,goalAwarded:""},
-  JSON.parse(localStorage.getItem("lernkarten-stats")||"{}"));
 let lastAward="";
-const saveStats=()=>localStorage.setItem("lernkarten-stats",JSON.stringify(stats));
-const dayKey=(d=new Date())=>d.toLocaleDateString("en-CA");
-const dayKeyOffset=n=>{const d=new Date();d.setDate(d.getDate()-n);return dayKey(d);};
-const weekKey=()=>{const d=new Date();const monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));return dayKey(monday);};
 const LEVELS=[[0,"Rauch-Azubi"],[100,"Knochenjäger"],[300,"Schlangenflüsterer"],[700,"Schattenpfleger"],[1500,"Träger der Knochenkrone"],[3000,"Schattenlegende"]];
 function levelInfo(){
   let cur=LEVELS[0],next=null;
@@ -414,53 +685,11 @@ function levelInfo(){
   const pct=next?Math.max(0,Math.min(100,(stats.points-cur[0])/(next[0]-cur[0])*100)):100;
   return {name:cur[1],next,pct};
 }
-function awardPoints(card,rating){
-  const today=dayKey(), notes=[];
-  if(stats.today!==today){stats.today=today;stats.todayCount=0;}
-  // Lernserie: ein Ruhetag pro Woche rettet die Serie
-  if(stats.lastDay!==today){
-    const y=dayKeyOffset(1), y2=dayKeyOffset(2);
-    if(stats.lastDay===y)stats.streak=(stats.streak||0)+1;
-    else if(stats.lastDay===y2&&stats.restWeek!==weekKey()){stats.streak=(stats.streak||0)+1;stats.restWeek=weekKey();notes.push("Ruhetag genutzt, Serie gerettet 🐍");}
-    else stats.streak=1;
-    stats.lastDay=today;
-  }
-  const wasDue=!card.due||new Date(card.due)<=new Date();
-  const alreadyToday=card.lastScoreDay===today;
-  const base={1:2,2:6,3:10,4:12}[rating]||0;
-  let pts;
-  if(!alreadyToday&&wasDue)pts=base;
-  else if(!alreadyToday){pts=Math.max(1,Math.round(base/2));notes.push("vor Fälligkeit: halbe Punkte");}
-  else if(card.repeatScoreDay!==today){pts=1;card.repeatScoreDay=today;notes.push("Wiederholung heute");}
-  else{pts=0;notes.push("heute schon gezählt");}
-  if(!alreadyToday){card.lastScoreDay=today;stats.todayCount++;}
-  // Comeback-Bonus: fruehere Fehler zahlen sich aus, einmal pro Karte und Tag,
-  // nur bei der ersten Wertung der Karte an diesem Tag (keine Doppelzaehlung)
-  if(!alreadyToday&&rating>=3&&(card.fails||0)>0&&card.comebackDay!==today){
-    const bonus=Math.min(25,card.fails*5);
-    pts+=bonus;notes.push("Comeback-Bonus +"+bonus+" 💀 Fehler besiegt");
-    card.fails=0;card.comebackDay=today;
-  }
-  if(rating<=2){card.fails=(card.fails||0)+1;card.totalFails=(card.totalFails||0)+1;}
-  // Combo fuer Gut/Leicht in Folge - nur erste Wertung je Karte und Tag zaehlt,
-  // Wiederholungen derselben Karte bauen keine Combo auf und brechen sie nicht
-  if(!alreadyToday){
-    if(rating>=3){stats.combo=(stats.combo||0)+1;}else stats.combo=0;
-    stats.bestCombo=Math.max(stats.bestCombo||0,stats.combo);
-    const comboBonus={3:5,5:15,10:30}[stats.combo]||0;
-    if(comboBonus){pts+=comboBonus;notes.push("Combo ×"+stats.combo+" +"+comboBonus+" ⚡");}
-  }
-  if(stats.todayCount>=DAY_GOAL&&stats.goalAwarded!==today){
-    pts+=30;stats.goalAwarded=today;notes.push("Tagesziel erreicht +30 👑");
-  }
-  stats.points+=pts;stats.reviews=(stats.reviews||0)+1;
-  lastAward=(pts>0?"+"+pts+" Schattenpunkte":"Keine Punkte")+(notes.length?" · "+notes.join(" · "):"");
-  saveStats();
-}
 function displayStreak(){
   // Serie nur anzeigen, solange sie noch lebt (heute/gestern gelernt oder Ruhetag rettet sie)
-  const alive=stats.lastDay===dayKey()||stats.lastDay===dayKeyOffset(1)
-    ||(stats.lastDay===dayKeyOffset(2)&&stats.restWeek!==weekKey());
+  const today=dayKey();
+  const alive=stats.lastDay===today||stats.lastDay===addDaysKey(today,-1)
+    ||(stats.lastDay===addDaysKey(today,-2)&&stats.restWeek!==weekKeyOf(today));
   return alive?(stats.streak||0):0;
 }
 function renderScore(){
@@ -469,37 +698,56 @@ function renderScore(){
   const bosses=cards.filter(c=>(c.totalFails||0)>=2).sort((a,b)=>(b.totalFails||0)-(a.totalFails||0)).slice(0,3);
   $("score").innerHTML=`<div class="score">
     <div class="scoreTop"><span class="points">👑 ${stats.points}</span><span class="level">${esc(lv.name)}</span>
-    <span class="small">🎯 ${Math.min(todayCount,DAY_GOAL)}/${DAY_GOAL} · 🔥 ${displayStreak()} · ⚡ ×${stats.combo||0}</span></div>
+    <span class="small">🎯 ${todayCount}/${DAY_GOAL} · 🔥 ${displayStreak()} · ⚡ ×${stats.combo||0}</span></div>
     <div class="bar" style="margin:6px 0 0"><div style="width:${lv.pct}%"></div></div>
+    ${lv.next?`<p class="hint" style="margin:4px 0 0">Noch ${lv.next[0]-stats.points} Punkte bis „${esc(lv.next[1])}“</p>`:""}
     ${lastAward?`<p class="award" style="margin:6px 0 0">${esc(lastAward)}</p>`:""}
     ${bosses.length?`<p class="hint" style="margin:6px 0 0">💀 Boss: ${bosses.map(c=>"<strong>"+esc(c.word)+"</strong>").join(" · ")}</p>`:""}
   </div>`;
 }
 
+let photoBusy=false;
 async function handlePhoto(e){
   const f=e.target.files[0]; if(!f)return;
+  if(photoBusy){workFail("⏳ Ein Foto wird schon gelesen – bitte kurz warten.");e.target.value="";return;}
+  if(f.type&&!f.type.startsWith("image/")){
+    workFail("⚠️ Das ist kein Bild. Bitte ein Foto auswählen.");
+    $("status").textContent="Das war kein Bild. Bitte ein Foto auswählen oder Text oben einfügen.";
+    e.target.value="";return;
+  }
+  photoBusy=true;
   $("status").textContent="Bild ausgewählt ✔ Texterkennung startet …";setWork(10,"📷 Foto angenommen – Texterkennung startet …");
   const prev=$("preview"); prev.src=URL.createObjectURL(f); prev.style.display="block";
-  if(!window.Tesseract){$("status").textContent="Texterkennung konnte nicht geladen werden (Internet nötig). Tipp: In der Fotos-App den Text markieren, kopieren und oben einfügen.";return;}
+  let worker=null;
   try{
-    const worker=await Tesseract.createWorker("deu+eng",1,{
+    if(!window.Tesseract)throw new Error("Texterkennung konnte nicht geladen werden (Internet nötig)");
+    worker=await Tesseract.createWorker("deu+eng",1,{
       workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js",
       corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5",
       langPath:"https://tessdata.projectnaptha.com/4.0.0",
       logger:m=>{if(m.status==="recognizing text"){const pct=Math.round(m.progress*100);$("status").textContent="Foto wird gelesen … "+pct+"%";setWork(10+pct*0.85,"📷 Foto wird gelesen … "+pct+"%");}}
     });
     const {data}=await worker.recognize(f);
-    await worker.terminate();
-    $("text").value=data.text.trim();
-    if($("text").value){analyze();}else{workFail("⚠️ Kein Text im Bild erkannt");$("status").textContent="Kein Text im Bild erkannt. Tipp: näher ran, gerade fotografieren, oder Text in der Fotos-App kopieren und einfügen.";}
-  }catch(err){workFail("⚠️ Foto konnte nicht gelesen werden");$("status").textContent="Foto konnte nicht gelesen werden ("+(err.message||err)+"). Tipp: Text in der Fotos-App kopieren und oben einfügen.";}
-  e.target.value="";
+    const recognized=data.text.trim();
+    if(!recognized){workFail("⚠️ Kein Text im Bild erkannt");$("status").textContent="Kein Text im Bild erkannt. Tipp: näher ran, gerade fotografieren, oder Text in der Fotos-App kopieren und einfügen.";}
+    else if($("text").value.trim()&&$("text").value.trim()!==recognized
+      &&!confirm("Im Textfeld steht schon etwas. Durch den erkannten Foto-Text ersetzen?")){
+      workDone("📷 Foto gelesen – dein alter Text bleibt stehen.");
+      $("status").textContent="Foto gelesen, aber dein alter Text bleibt stehen (nicht ersetzt).";
+    }else{$("text").value=recognized;analyze();}
+  }catch(err){
+    workFail("⚠️ Foto konnte nicht gelesen werden");
+    $("status").textContent="Foto konnte nicht gelesen werden ("+(err.message||err)+"). Tipp: Text in der Fotos-App kopieren und oben einfügen.";
+  }finally{
+    if(worker)try{await worker.terminate();}catch{}
+    photoBusy=false;e.target.value="";
+  }
 }
 $("photo").addEventListener("change",handlePhoto);
 $("camera").addEventListener("change",handlePhoto);
 
 function analyze(){
-  const words=[...new Map(($("text").value.match(/[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]{2,}/g)||[]).map(w=>[w.toLowerCase(),w])).values()];
+  const words=[...new Map(($("text").value.match(/[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ]*(?:[-'][A-Za-zÀ-ÖØ-öø-ÿ]+)*/g)||[]).filter(w=>w.replace(/[-']/g,"").length>=3).map(w=>[w.toLowerCase(),w])).values()];
   selected=new Set(words.filter(w=>!COMMON.has(w.toLowerCase())&&(w.length>=8||/(tion|sion|itis|ose|ämie|pathie|logie|therapie|diagnose|symptom|chronisch|akut)/i.test(w))));
   $("words").innerHTML=words.length?words.map(w=>`<button type="button" class="chip ${selected.has(w)?"sel":""}" data-w="${esc(w)}">${esc(w)}</button>`).join(""):'<p class="hint">Kein Text erkannt.</p>';
   $("words").querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{
@@ -512,7 +760,7 @@ function analyze(){
 }
 $("analyze").onclick=()=>{setWork(30,"🔍 Suche Fremdwörter …",$("analyze"));setTimeout(analyze,60);};
 
-const LANG_NAMES={de:"🇩🇪 Deutsch",en:"🇬🇧 English",fr:"🇫🇷 Français",es:"🇪🇸 Español",tr:"🇹🇷 Türkçe",ar:"🇸🇦 العربية"};
+const LANG_NAMES={de:"🇩🇪 Deutsch",en:"🇬🇧 English",fr:"🇫🇷 Français",es:"🇪🇸 Español"};
 async function wikiSummary(lang,title){
   try{
     const r=await fetch("https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title));
@@ -603,7 +851,8 @@ async function explain(word){
       const ipa=(joined.match(/IPA:\s*(\[[^\]]+\])/)||[])[1]||"";
       const section=name=>{const i=baseLines.findIndex(x=>x.replace(/:$/,"")===name);if(i<0)return "";const f=baseLines.slice(i+1).find(x=>/^\[\d+\]/.test(x));return f?f.replace(/^\[\d+\]\s*/,""):"";};
       const example=section("Beispiele"), synonym=section("Synonyme"), upper=section("Oberbegriffe");
-      const origin=(baseLines[baseLines.findIndex(x=>x.replace(/:$/,"")==="Herkunft")+1]||"").slice(0,160);
+      const originIdx=baseLines.findIndex(x=>x.replace(/:$/,"")==="Herkunft");
+      const origin=(originIdx>=0?(baseLines[originIdx+1]||""):"").slice(0,160);
       text=[
         (article?article+base+" ":"")+(ipa?"("+ipa+")":""),
         meaning,
@@ -643,44 +892,62 @@ async function explain(word){
 $("make").onclick=async()=>{
   if(!selected.size)return workFail("⚠️ Bitte erst Wörter auswählen");
   $("status").textContent="Karteikarten werden erstellt …";
-  const todo=[...selected];let doneCount=0,created=0;
+  const todo=[...selected];let doneCount=0,created=0,skipped=0;
   setWork(5,"⏳ Auftrag angenommen – erstelle "+todo.length+" Karten …",$("make"));
-  for(const w of todo){
-    setWork(5+doneCount/todo.length*90,"⏳ Karte "+(doneCount+1)+" von "+todo.length+": „"+w+"“ …",$("make"));
-    if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase())){doneCount++;continue;}
-    const sentence=($("text").value.split(/(?<=[.!?])\s+/).find(x=>x.toLowerCase().includes(w.toLowerCase()))||"").trim();
-    const expl=await explain(w);
-    const cat=resolveCategory(w,expl);
-    cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
-    doneCount++;created++;
+  try{
+    for(const w of todo){
+      setWork(5+doneCount/todo.length*90,"⏳ Karte "+(doneCount+1)+" von "+todo.length+": „"+w+"“ …",$("make"));
+      if(cards.some(c=>c.word.toLowerCase()===w.toLowerCase())){doneCount++;skipped++;continue;}
+      const sentence=($("text").value.split(/(?<=[.!?])\s+/).find(x=>x.toLowerCase().includes(w.toLowerCase()))||"").trim();
+      const expl=await explain(w);
+      const cat=resolveCategory(w,expl);
+      cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:sentence,known:false,fsrs:newFsrs(),due:new Date().toISOString()});
+      save(); // jede fertige Karte sofort sichern, nicht erst am Ende
+      doneCount++;created++;
+    }
+  }catch(err){
+    save();render();
+    workFail("⚠️ Erstellen abgebrochen ("+(err.message||err)+") – "+created+" fertige Karten wurden gespeichert.",$("make"));
+    $("status").textContent="Erstellen abgebrochen. "+created+" fertige Karten sind gespeichert, der Rest nicht.";
+    return;
   }
-  save(); idx=0; flipped=false; learnMode="card"; render(); showView("lernen"); startAsking();
-  $("status").textContent="Karten erstellt ✔";workDone("✔ "+created+" Karten erstellt – ab ins Lernen!",$("make"));
+  idx=0;flipped=false;
+  const msg=created+" Karten erstellt"+(skipped?", "+skipped+" schon vorhanden (übersprungen)":"");
+  $("status").textContent=msg+" ✔";
+  if(created){learnMode="card";render();showView("lernen");startAsking();workDone("✔ "+msg+" – ab ins Lernen!",$("make"));}
+  else{render();workFail("⚠️ Keine neuen Karten: alle "+skipped+" Wörter hast du schon.",$("make"));}
 };
 
 function imageBlock(c){
   // Aeltere gespeicherte SVG-Thumbnail-URLs reparieren (Wikimedia braucht .svg.png)
   const src=c.image&&c.image.src?(/\/thumb\/.*\.svg$/i.test(c.image.src)?c.image.src+".png":c.image.src):"";
-  if(src)return `<figure class="cardImg"><a href="${esc(c.image.page||"#")}" target="_blank" rel="noopener" data-imglink="1"><img src="${esc(src)}" alt="Bild zu ${esc(c.word)}" loading="lazy"></a><figcaption>Bild: Wikipedia · ${esc(c.image.title||c.word)} (Bild antippen für den Artikel) <button type="button" data-imgdel="1" style="padding:2px 8px;min-height:28px;border-radius:999px">falsches Bild</button></figcaption></figure>`;
-  return `<p style="margin:0"><button type="button" data-imgload="1" style="padding:6px 12px;min-height:38px;border-radius:999px">🖼 Bild von Wikipedia laden</button></p>`;
+  if(src)return `<figure class="cardImg"><a href="${esc(c.image.page||"#")}" target="_blank" rel="noopener" data-imglink="1"><img src="${esc(src)}" alt="Bild zu ${esc(c.word)}" loading="lazy"></a><figcaption>Bild: Wikipedia · ${esc(c.image.title||c.word)} (Bild antippen für den Artikel) <button type="button" data-imgdel="1" style="padding:6px 12px;min-height:44px;border-radius:999px">falsches Bild</button></figcaption></figure>`;
+  return `<p style="margin:0"><button type="button" data-imgload="1" style="padding:6px 12px;min-height:44px;border-radius:999px">🖼 Bild von Wikipedia laden</button></p>`;
 }
 function linkify(c){
-  // Pro Sprache ein Mika-Knopf: kopiert eine fertige Anfrage fuer den Chat
-  const sections=c.explain.split(/\n\n+/).map(sec=>{
+  // Bruecken zu anderen Karten nur im Erklaertext setzen (nicht in Attributen),
+  // pro Sprache ein Bomba-Knopf: kopiert eine fertige Anfrage fuer den Chat
+  const others=cards.filter(o=>o!==c).sort((a,b)=>b.word.length-a.word.length);
+  const bridge=text=>{
+    let html=esc(text);
+    for(const other of others){
+      const w=other.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      let re;
+      try{re=new RegExp("(?<![\\wÀ-ÿ-])("+w+")(?![\\wÀ-ÿ-])","gi");}
+      catch{re=new RegExp("\\b("+w+")\\b","gi");}
+      html=html.replace(re,'<a href="#" data-jump="'+esc(other.word)+'" style="color:#93c5fd;text-decoration:underline dotted">$1</a>');
+    }
+    return html;
+  };
+  const sections=(c.explain||"").split(/\n\n+/).map(sec=>{
     const m=sec.match(/^([^:\n]{2,30}):\s*([\s\S]*)$/);
-    if(!m)return esc(sec);
+    if(!m)return bridge(sec);
     const lang=m[1].trim();
     return '<div style="margin:10px 0"><strong>'+esc(lang)+':</strong> '+
-      '<button type="button" data-mika="'+esc(lang)+'" title="Mika um bessere Erklärung bitten" style="padding:4px 10px;min-height:34px;border-radius:999px">👑🐍 Mika</button><br>'+
-      esc(m[2])+'</div>';
+      '<button type="button" data-mika="'+esc(lang)+'" title="Bomba um bessere Erklärung bitten" style="padding:6px 12px;min-height:44px;border-radius:999px">👑🐍 Bomba</button><br>'+
+      bridge(m[2])+'</div>';
   }).join("");
-  let html=sections;
-  for(const other of cards){
-    if(other===c)continue;
-    const w=other.word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-    html=html.replace(new RegExp("\\b("+w+")\\b","gi"),'<a href="#" data-jump="'+esc(other.word)+'" style="color:#93c5fd;text-decoration:underline dotted">$1</a>');
-  }
-  return imageBlock(c)+html;
+  return imageBlock(c)+sections;
 }
 function jumpToCard(word,cat){
   activeCat=cat;localStorage.setItem("lernkarten-cat",activeCat);
@@ -727,25 +994,29 @@ function render(){
   const dueCount=pool.filter(x=>new Date(x.due||0)<=now).length;
   idx=Math.max(0,Math.min(idx,queue.length-1));
   const c=queue[idx];
-  $("learn").innerHTML=`<div class="flash" id="flash">
-      <div>${flipped?linkify(c):"<strong style=\"font-size:30px\">"+esc(c.word)+"</strong>"}</div>
-      <div class="small">${flipped?[(c.context?"📖 Im Text: „"+esc(c.context)+"“":""),(c.translation?"Übersetzung: "+esc(c.translation):"")].filter(Boolean).join("<br>"):"Tippen zum Umdrehen"}</div>
-      <div><button type="button" id="speak">🔊 Wort vorlesen</button></div>
-    </div>
-    <p class="hint">Karte ${idx+1} von ${queue.length}${activeCat!=="Alle"?" in "+esc(activeCat):""} · <strong>${dueCount} jetzt fällig</strong>${c.due?" · nächste Wiederholung: "+new Date(c.due).toLocaleDateString("de-DE"):""}</p>
-    <div class="row">
+  const dueLabel=new Date(c.due||0)<=now?"diese Karte ist jetzt fällig"
+    :"nächste Wiederholung: "+new Date(c.due).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr";
+  const rateBtn=(r,label,cls="")=>`<button data-rate="${r}" class="${cls}">${label} +${previewPoints(stats,c,r)}</button>`;
+  $("learn").innerHTML=`<div class="row" style="margin:0 0 8px">
       <button id="toOverview">📚 Stapel wählen</button>
       <button id="prev">◀ Zurück</button><button id="next">Weiter ▶</button>
       ${lastUndo?'<button id="undoRate">↩ Letzte Bewertung rückgängig</button>':""}
     </div>
-    ${flipped?`<p class="hint">Wie gut wusstest du es?</p>
+    <div class="flash" id="flash" tabindex="0" role="button" aria-label="Karte umdrehen">
+      <div>${flipped?linkify(c):"<strong style=\"font-size:30px\">"+esc(c.word)+"</strong>"}</div>
+      <div class="small">${flipped?[(c.context?"📖 Im Text: „"+esc(c.context)+"“":""),(c.translation?"Übersetzung: "+esc(c.translation):"")].filter(Boolean).join("<br>"):"Tippen zum Umdrehen"}</div>
+      <div><button type="button" id="speak">🔊 Wort vorlesen</button></div>
+    </div>
+    <p class="hint">Karte ${idx+1} von ${queue.length}${activeCat!=="Alle"?" in "+esc(activeCat):""} · <strong>${dueCount} jetzt fällig</strong> · ${dueLabel}</p>
+    ${flipped?`<p class="hint">Wie gut wusstest du es? (Punkte auf den Knöpfen sind die Basis, Boni kommen ggf. dazu)</p>
     <div class="rateRow">
-      <button data-rate="1">Nochmal +2</button><button data-rate="2">Schwer +6</button>
-      <button data-rate="3" class="primary">Gut +10</button><button data-rate="4">Leicht +12</button>
+      ${rateBtn(1,"Nochmal")}${rateBtn(2,"Schwer")}
+      ${rateBtn(3,"Gut","primary")}${rateBtn(4,"Leicht")}
     </div>`:""}
     <details><summary>✏️ Eigene Erklärung ergänzen</summary>
     <input id="trans" value="${esc(c.translation||"")}" placeholder="z. B. Englisch: …">
     <button id="saveTrans">Speichern</button></details>`;
+  $("flash").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target===$("flash")){e.preventDefault();flipped=!flipped;render();}};
   const sp=$("speak"); if(sp)sp.onclick=e=>{e.stopPropagation();const u=new SpeechSynthesisUtterance(c.word);u.lang="de-DE";speechSynthesis.speak(u);};
   $("flash").onclick=async e=>{
     if(e.target.closest("[data-imglink]")){e.stopPropagation();return;}
@@ -763,7 +1034,7 @@ function render(){
     const mk=e.target.closest("[data-mika]");
     if(mk){e.stopPropagation();
       const lang=mk.dataset.mika;
-      const text="Mika, bitte bessere Erklärung für meine Lernkarte: Wort „"+c.word+"“, Sprache: "+lang+". Aktuell steht da: "+c.explain;
+      const text="Bomba, bitte bessere Erklärung für meine Lernkarte: Wort „"+c.word+"“, Sprache: "+lang+". Aktuell steht da: "+c.explain;
       try{await navigator.clipboard.writeText(text);mk.textContent="✔ Kopiert – im Chat einfügen";}
       catch{prompt("Text kopieren und im Chat einfügen:",text);}
       return;}
@@ -779,7 +1050,9 @@ function render(){
   $("next").onclick=()=>{idx=(idx+1)%queue.length;flipped=false;render();};
   document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{
     lastUndo={word:c.word,card:JSON.parse(JSON.stringify(c)),stats:JSON.parse(JSON.stringify(stats))};
-    awardPoints(c,+b.dataset.rate);rateCard(c,+b.dataset.rate);save();flipped=false;idx=0;render();
+    const {pts,notes}=awardPoints(stats,c,+b.dataset.rate);
+    lastAward=(pts>0?"+"+pts+" Schattenpunkte":"Keine Punkte")+(notes.length?" · "+notes.join(" · "):"");
+    rateCard(c,+b.dataset.rate);save();saveStats();flipped=false;idx=0;render();
   });
   const undoBtn=$("undoRate");
   if(undoBtn)undoBtn.onclick=()=>{
@@ -795,16 +1068,22 @@ function renderCardList(){
   const unsorted=cards.filter(c=>!c.category||c.category==="Unsortiert").length;
   $("catStatus").textContent=cards.length?(unsorted?unsorted+" Karte(n) noch unsortiert – unten zuordnen oder „Automatisch sortieren“ tippen.":"Alle Karten sind sortiert ✔"):"";
   const q=($("cardSearch")?.value||"").trim().toLowerCase();
-  const visible=cards.map((x,i)=>[x,i]).filter(([x])=>!q||x.word.toLowerCase().includes(q)||(x.category||"").toLowerCase().includes(q));
+  const visible=cards.map((x,i)=>[x,i]).filter(([x])=>!q||x.word.toLowerCase().includes(q)||(x.category||"").toLowerCase().includes(q)||(x.explain||"").toLowerCase().includes(q));
   $("cardList").innerHTML=visible.length?visible.map(([x,i])=>{
     const cat=x.category||"Unsortiert";
     const opts=[...allCategories(),"＋ Neue Kategorie…"].map(o=>`<option ${o===cat?"selected":""}>${esc(o)}</option>`).join("");
     return `<div class="listRow"><span><strong>${esc(x.word)}</strong> ${x.known?"✔":""} ${(x.totalFails||0)>=2?"💀":""}</span>
-    <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button data-learn="${i}" style="min-height:38px;padding:6px 12px">▶ Lernen</button><select data-catfor="${i}">${opts}</select>
-    <button data-del="${i}" style="min-height:38px;padding:6px 12px">Löschen</button></span></div>`;
+    <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button data-learn="${i}" style="min-height:44px;padding:6px 12px">▶ Lernen</button><select data-catfor="${i}" aria-label="Kategorie für ${esc(x.word)}">${opts}</select>
+    <button data-del="${i}" class="danger" style="min-height:44px;padding:6px 12px">Löschen</button></span></div>`;
   }).join(""):'<p class="hint">'+(cards.length?"Keine Karte gefunden.":"Noch keine Karten.")+'</p>';
   $("cardList").querySelectorAll("[data-learn]").forEach(b=>b.onclick=()=>{const c=cards[+b.dataset.learn];jumpToCard(c.word,c.category||"Unsortiert");});
-  $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cards.splice(+b.dataset.del,1);save();render();});
+  $("cardList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    const card=cards[+b.dataset.del];if(!card)return;
+    if(!confirm("Karte „"+card.word+"“ wirklich löschen? Du kannst es danach rückgängig machen."))return;
+    snapshotUndo("Karte „"+card.word+"“ gelöscht");
+    cards.splice(+b.dataset.del,1);save();render();
+    workDone("🗑 Karte „"+card.word+"“ gelöscht – Rückgängig geht unten.");
+  });
   $("cardList").querySelectorAll("[data-catfor]").forEach(sel=>sel.onchange=()=>{
     const card=cards[+sel.dataset.catfor];
     if(sel.value.startsWith("＋")){
@@ -816,7 +1095,7 @@ function renderCardList(){
 }
 $("cardSearch").oninput=()=>renderCardList();
 $("backup").onclick=()=>{
-  const data={app:"lernkarten",version:"1.10.3",exported:new Date().toISOString(),cards,stats};
+  const data={app:"lernkarten",version:APP_VERSION,exported:new Date().toISOString(),cards,stats};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
@@ -828,17 +1107,25 @@ $("restore").onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   try{
     const data=JSON.parse(await file.text());
-    if(!Array.isArray(data.cards))throw new Error("keine Karten in der Datei");
-    let added=0,updated=0;
-    for(const inc of data.cards){
-      if(!inc.word)continue;
-      const i=cards.findIndex(c=>c.word.toLowerCase()===String(inc.word).toLowerCase());
-      if(i>=0){cards[i]=inc;updated++;}else{cards.push(inc);added++;}
-    }
-    if(data.stats&&(data.stats.points||0)>(stats.points||0))stats=Object.assign(stats,data.stats);
+    const result=mergeBackup(cards,stats,data);
+    const changed=result.added+result.filled;
+    if(changed||result.statsAdopted)snapshotUndo("Sicherung eingespielt ("+result.added+" neu, "+result.filled+" ergänzt)");
+    cards=result.cards;stats=result.stats;
     save();saveStats();learnMode="overview";render();
-    workDone("📂 Sicherung eingespielt: "+added+" neu, "+updated+" aktualisiert");
-  }catch(err){workFail("⚠️ Sicherung konnte nicht gelesen werden ("+(err.message||err)+")");}
+    let msg="📂 Sicherung eingespielt: "+result.added+" Karten neu, "+result.filled+" ergänzt, "
+      +result.kept+" schon vorhanden (Fortschritt behalten)"
+      +(result.statsAdopted?", Schattenpunkte übernommen":"")+".";
+    if(result.rejected.length){
+      msg+=" ⚠️ "+result.rejected.length+" Eintrag/Einträge abgelehnt: "
+        +result.rejected.slice(0,5).map(r=>"Nr. "+r.nr+" ("+r.reason+")").join(", ")
+        +(result.rejected.length>5?", …":"")+".";
+    }
+    $("kartenStatus").textContent=msg;
+    if(result.rejected.length)workFail(msg);else workDone(msg);
+  }catch(err){
+    const msg="⚠️ Sicherung konnte nicht eingelesen werden ("+(err.message||err)+"). Es wurde nichts verändert.";
+    $("kartenStatus").textContent=msg;workFail(msg);
+  }
   e.target.value="";
 };
 $("autosort").onclick=()=>{
@@ -849,30 +1136,58 @@ $("autosort").onclick=()=>{
     if(guess){c.category=guess;sorted++;}
   }
   save();render();
-  $("catStatus").textContent=sorted?sorted+" Karte(n) automatisch sortiert ✔":"Nichts Neues erkannt – den Rest bitte unten von Hand zuordnen.";
+  $("kartenStatus").textContent=sorted?sorted+" Karte(n) automatisch sortiert ✔":"Nichts Neues erkannt – den Rest bitte von Hand zuordnen.";
 };
 $("mikaBtn").onclick=async()=>{
-  const lines=$("mikaImport").value.split("\n").map(x=>x.trim()).filter(x=>x.includes("|"));
-  let added=0,updated=0,lineNo=0;
-  if(lines.length)setWork(5,"⏳ Auftrag angenommen – importiere "+lines.length+" Karten …",$("mikaBtn"));
-  for(const line of lines){
-    lineNo++;setWork(5+lineNo/lines.length*90,"⏳ Importiere Karte "+lineNo+" von "+lines.length+" …",$("mikaBtn"));
-    const [word,...rest]=line.split("|");
-    const w=word.trim(), expl=rest.join("|").trim();
-    if(!w||!expl)continue;
-    const existing=cards.find(c=>c.word.toLowerCase()===w.toLowerCase());
-    if(existing){updated++;existing.explain=expl;if(!existing.category||existing.category==="Unsortiert"){existing.category=resolveCategory(w,expl);existing.needsCategory=needsAsk(w,expl,existing.category)||undefined;}if(!existing.image)existing.image=await fetchCardImage(w);}
-    else{added++;const cat=resolveCategory(w,expl);cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});}
+  const rawText=$("mikaImport").value;
+  const {entries,rejected}=parseImport(rawText);
+  if(!entries.length&&!rejected.length){
+    $("importStatus").textContent="⚠️ Nichts eingefügt. Format: eine Karte pro Zeile, Wort | Erklärung.";
+    return workFail("⚠️ Nichts eingefügt. Format: Wort | Erklärung",$("mikaBtn"));
   }
-  save(); idx=0; flipped=false; learnMode="card"; render(); if(added+updated)showView("lernen"); startAsking();
-  const importMsg=(added?added+" Karten neu importiert":"")+(added&&updated?", ":"")+(updated?updated+" aktualisiert":"");
-  $("status").textContent=(added+updated)?importMsg+" ✔":"Keine Karten erkannt. Format: Wort | Erklärung";
-  if(added+updated)workDone("✔ "+importMsg+"!",$("mikaBtn"));
-  else workFail("⚠️ Keine Karten erkannt. Format: Wort | Erklärung",$("mikaBtn"));
-  $("mikaImport").value="";
+  let added=0,updated=0,unchanged=0,lineNo=0;
+  if(entries.length){
+    setWork(5,"⏳ Auftrag angenommen – importiere "+entries.length+" Karten …",$("mikaBtn"));
+    const willChange=entries.some(({word:w,explain:expl})=>{
+      const ex=cards.find(c=>c.word.toLowerCase()===w.toLowerCase());
+      return !ex||ex.explain!==expl;
+    });
+    if(willChange)snapshotUndo("Bomba-Import ("+entries.length+" Zeilen)");
+  }
+  try{
+    for(const {word:w,explain:expl} of entries){
+      lineNo++;setWork(5+lineNo/entries.length*90,"⏳ Importiere Karte "+lineNo+" von "+entries.length+" …",$("mikaBtn"));
+      const existing=cards.find(c=>c.word.toLowerCase()===w.toLowerCase());
+      if(existing&&existing.explain===expl){unchanged++;continue;}
+      if(existing){updated++;existing.explain=expl;if(!existing.category||existing.category==="Unsortiert"){existing.category=resolveCategory(w,expl);existing.needsCategory=needsAsk(w,expl,existing.category)||undefined;}if(!existing.image)existing.image=await fetchCardImage(w);}
+      else{added++;const cat=resolveCategory(w,expl);cards.push({word:w,explain:expl,category:cat,needsCategory:needsAsk(w,expl,cat)||undefined,image:await fetchCardImage(w),translation:"",context:"",known:false,fsrs:newFsrs(),due:new Date().toISOString()});}
+      save();
+    }
+  }catch(err){
+    save();render();
+    $("importStatus").textContent="⚠️ Import abgebrochen ("+(err.message||err)+"). Fertige Karten sind gespeichert, dein Text bleibt stehen.";
+    return workFail("⚠️ Import abgebrochen – fertige Karten gespeichert",$("mikaBtn"));
+  }
+  save();idx=0;flipped=false;render();
+  if(added+updated){learnMode="card";render();showView("lernen");startAsking();}
+  let msg=[added?added+" neu":null,updated?updated+" aktualisiert":null,
+    unchanged?unchanged+" unverändert (schon so vorhanden)":null].filter(Boolean).join(", ");
+  msg=msg?"✔ Import: "+msg+".":"Keine Karte verändert.";
+  if(rejected.length){
+    msg+=" ⚠️ "+rejected.length+" Zeile(n) abgelehnt: "
+      +rejected.map(r=>"Zeile "+r.line+" ("+r.reason+")").join(", ")
+      +". Die abgelehnten Zeilen stehen noch im Feld – bitte korrigieren und erneut importieren.";
+    $("mikaImport").value=rejected.map(r=>r.text).join("\n");
+  }else $("mikaImport").value="";
+  $("importStatus").textContent=msg;
+  $("status").textContent=msg;
+  if(rejected.length)workFail(msg,$("mikaBtn"));else workDone(msg,$("mikaBtn"));
 };
 $("demo").onclick=()=>{
-  $("text").value="Die chronische Bronchitis ist eine Entzündung der Atemwege. Symptome sind Husten und Atemnot. Die Therapie richtet sich nach der Diagnose.";
+  const demoText="Die chronische Bronchitis ist eine Entzündung der Atemwege. Symptome sind Husten und Atemnot. Die Therapie richtet sich nach der Diagnose.";
+  if($("text").value.trim()&&$("text").value.trim()!==demoText
+    &&!confirm("Im Textfeld steht schon etwas. Durch den Beispieltext ersetzen?"))return;
+  $("text").value=demoText;
   analyze();
 };
 $("export").onclick=async()=>{
@@ -880,31 +1195,76 @@ $("export").onclick=async()=>{
   try{await navigator.clipboard.writeText(t);alert("Karten kopiert.");}catch{prompt("Karten kopieren:",t);}
 };
 $("refresh").onclick=async()=>{
-  if(!cards.length)return;
+  if(!cards.length)return workFail("⚠️ Keine Karten vorhanden.",$("refresh"));
+  if(!confirm("Alle Erklärungen neu aus Wikipedia/Wiktionary laden? Das ersetzt auch gute Erklärungen von Bomba. Du kannst es danach rückgängig machen."))return;
+  snapshotUndo("Erklärungen neu geladen ("+cards.length+" Karten)");
   $("status").textContent="Erklärungen werden neu geladen …";
-  let rn=0;
-  for(const c of cards){rn++;setWork(5+rn/cards.length*90,"⏳ Erklärung "+rn+" von "+cards.length+": „"+c.word+"“ …",$("refresh"));
-    c.explain=await explain(c.word);if(!c.image)c.image=await fetchCardImage(c.word);}
-  save(); flipped=false; render();
-  $("status").textContent="Erklärungen aktualisiert ✔";workDone("✔ Erklärungen aktualisiert",$("refresh"));
+  let rn=0,updated=0,kept=0;
+  try{
+    for(const c of cards){rn++;setWork(5+rn/cards.length*90,"⏳ Erklärung "+rn+" von "+cards.length+": „"+c.word+"“ …",$("refresh"));
+      const fresh=await explain(c.word);
+      // Schlechteres Ergebnis (nichts gefunden) ersetzt keine gute alte Erklaerung
+      if(fresh.includes("keine Erklärung gefunden")&&c.explain&&!c.explain.includes("keine Erklärung gefunden"))kept++;
+      else{c.explain=fresh;updated++;}
+      if(!c.image)c.image=await fetchCardImage(c.word);
+      save();}
+  }catch(err){
+    save();flipped=false;render();
+    $("kartenStatus").textContent="⚠️ Neu laden abgebrochen ("+(err.message||err)+"). "+updated+" Erklärungen wurden ersetzt – Rückgängig geht unten.";
+    return workFail("⚠️ Erklärungen neu laden abgebrochen",$("refresh"));
+  }
+  flipped=false;render();
+  const msg="✔ Erklärungen aktualisiert: "+updated+" ersetzt"+(kept?", "+kept+" gute alte behalten (nichts Besseres gefunden)":"")+".";
+  $("status").textContent=msg;$("kartenStatus").textContent=msg;workDone(msg,$("refresh"));
 };
-$("clear").onclick=()=>{if(confirm("Alle Karten löschen?")){cards=[];save();render();}};
+$("clear").onclick=()=>{
+  if(!cards.length)return workFail("⚠️ Keine Karten vorhanden.",$("clear"));
+  if(!confirm("Wirklich alle "+cards.length+" Karten löschen? Deine Schattenpunkte bleiben. Du kannst es danach rückgängig machen."))return;
+  snapshotUndo("Alle "+cards.length+" Karten gelöscht");
+  cards=[];save();learnMode="overview";render();
+  workDone("🗑 Alle Karten gelöscht – Rückgängig geht unten.");
+};
 function showView(name){
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
   window.scrollTo(0,0);
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{if(b.dataset.view==="lernen"){learnMode="overview";flipped=false;render();}showView(b.dataset.view);});
+let swipeStart=null,suppressClickUntil=0;
+document.addEventListener("click",e=>{
+  if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();}
+},true);
+document.addEventListener("touchstart",e=>{
+  const t=e.touches[0];
+  if(e.touches.length!==1||t.clientX<40||t.clientX>innerWidth-40){swipeStart=null;return;}
+  if(e.target.closest("input,textarea,select,[contenteditable]")){swipeStart=null;return;}
+  if($("introCard").style.display==="block"||$("askCat").style.display==="flex"||$("whatsNew").style.display==="flex"){swipeStart=null;return;}
+  swipeStart={x:t.clientX,y:t.clientY};
+},{passive:true});
+document.addEventListener("touchend",e=>{
+  if(!swipeStart)return;
+  const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
+  swipeStart=null;
+  if(Math.abs(dx)<70||Math.abs(dy)>50)return;
+  suppressClickUntil=Date.now()+400;
+  const views=["lernen","erstellen","karten"];
+  const current=views.find(v=>$("view-"+v).classList.contains("active"))||"lernen";
+  if(current==="lernen"&&learnMode==="card"&&dx>0){learnMode="overview";flipped=false;render();return;}
+  const next=views[views.indexOf(current)+(dx<0?1:-1)];
+  if(!next)return;
+  if(next==="lernen"){learnMode="overview";flipped=false;render();}
+  showView(next);
+},{passive:true});
 const INTRO=[
  {view:"lernen",sel:'nav.tabs [data-view="lernen"]',title:"🎴 Links: Lernen",text:"Hier übst du deine Karten. Du startest immer mit der Übersicht deiner Stapel."},
  {view:"lernen",sel:"#learn .card, #learn",title:"📚 Stapel auswählen",text:"Jede Kategorie ist ein Stapel, z. B. Medizin. ▶ tippen und die fälligen Karten lernen – oder ein einzelnes Wort antippen, um genau diese Karte zu üben. 🔴 heißt: jetzt fällig."},
  {view:"lernen",sel:"#score",title:"👑 Schattenpunkte",text:"Für ehrliche Bewertungen gibt es Punkte, Combo-Boni und ein Tagesziel. Nochmal gibt auch Punkte – Ehrlichkeit lohnt sich, verkackt ist nicht schlimm."},
  {view:"erstellen",sel:'nav.tabs [data-view="erstellen"]',title:"➕ Mitte: Erstellen",text:"Hier machst du neue Karten – aus einem Foto oder eingefügtem Text."},
- {view:"erstellen",sel:"#cameraBtn",title:"📷 Foto oder Text",text:"Mit „Foto machen“ direkt den Lernstoff fotografieren oder ein Bild auswählen.  die App liest den Text direkt auf deinem Handy und schlägt schwierige Wörter vor. Du hakst an, was du lernen willst."},
+ {view:"erstellen",sel:"#cameraBtn",title:"📷 Foto oder Text",text:"Mit „Foto machen“ direkt den Lernstoff fotografieren oder ein Bild auswählen. Die App liest den Text direkt auf deinem Handy und schlägt schwierige Wörter vor. Du hakst an, was du lernen willst."},
  {view:"erstellen",sel:"#catMode",title:"🏷 Kategorien",text:"Die App sortiert neue Karten selbst ein, z. B. Medizin oder Spanisch. Ist sie unsicher, fragt sie dich kurz."},
- {view:"erstellen",sel:"#mikaImport",title:"👑🐍 Karten von Mika",text:"Wörter im Chat an Mika schicken, sie schreibt die Erklärungen, du fügst sie hier ein und tippst Importieren."},
+ {view:"erstellen",sel:"#mikaImport",title:"👑🐍 Karten von Bomba",text:"Wörter im Chat an Bomba schicken, sie schreibt die Erklärungen, du fügst sie hier ein und tippst Importieren. Fehlerhafte Zeilen bleiben stehen und werden dir gezeigt."},
  {view:"karten",sel:'nav.tabs [data-view="karten"]',title:"🗂 Rechts: Meine Karten",text:"Hier verwaltest du alles: 🔍 Karten suchen, Kategorie ändern, ▶ direkt eine Karte lernen, 💾 Sicherung herunterladen und wieder einspielen – so gehen deine Karten nie verloren."},
- {view:"lernen",sel:"#learn .card, #learn",title:"↩ Vertippt? Kein Problem",text:"Nach einer Bewertung erscheint unter der Karte „Letzte Bewertung rückgängig“. Ein Tipp, und Punkte und Karte sind wie vorher."},
+ {view:"lernen",sel:"#learn .card, #learn",title:"↩ Vertippt? Kein Problem",text:"Nach einer Bewertung erscheint über der Karte „Letzte Bewertung rückgängig“. Auch Löschen, Import und Sicherung einspielen kannst du unten rückgängig machen."},
  {view:"karten",sel:"#verlauf",title:"📜 Version & Verlauf",text:"In „Meine Karten“ siehst du hier, was neu ist: neueste Version oben und offen, ältere Versionen antippen zum Aufklappen – oder „Alle anzeigen“ für den ganzen Verlauf."},
  {view:"lernen",sel:"#introBtn",title:"❓ Intro jederzeit wieder",text:"Vergessen, wie was geht? Oben rechts auf Intro tippen, dann zeige ich dir alles noch einmal. Neue Funktionen kommen immer auch hier ins Intro. Viel Erfolg, Bobby!"}
 ];
@@ -948,12 +1308,15 @@ $("introNext").onclick=()=>{if(introIdx<INTRO.length-1){introIdx++;introShow();}
 $("introBack").onclick=()=>{if(introIdx>0){introIdx--;introShow();}};
 $("introSkip").onclick=introEnd;
 $("introClose").onclick=introEnd;
-$("askOk").onclick=()=>{const a=$("askCustom").value.trim();if(a&&a.toLowerCase()!=="alle")answerAsk(a[0].toUpperCase()+a.slice(1));};
+$("askOk").onclick=()=>{const a=$("askCustom").value.trim();
+  if(a.toLowerCase()==="alle"){$("askCustom").value="";$("askCustom").placeholder="„Alle“ geht nicht – bitte anderen Namen";return;}
+  if(a)answerAsk(a[0].toUpperCase()+a.slice(1));};
+$("askCustom").addEventListener("keydown",e=>{if(e.key==="Enter")$("askOk").click();});
 $("askSkip").onclick=()=>answerAsk("Unsortiert");
 render();
 showView(cards.length?"lernen":"erstellen");
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{
-  if(v&&v.version&&v.version!=="1.10.3"&&sessionStorage.getItem("lernkarten-update")!==v.version){
+  if(v&&v.version&&v.version!==APP_VERSION&&sessionStorage.getItem("lernkarten-update")!==v.version){
     sessionStorage.setItem("lernkarten-update",v.version);
     setWork(60,"🔄 Neue Version "+v.version+" wird geladen …");
     setTimeout(()=>location.replace(location.pathname+"?v="+Date.now()),700);
@@ -967,14 +1330,15 @@ if(verBtn)verBtn.onclick=()=>{const open=verOlder.some(d=>!d.open);verOlder.forE
 verOlder.forEach(d=>d.addEventListener("toggle",verSyncBtn));
 verSyncBtn();
 const seenVersion=localStorage.getItem("lernkarten-seen-version");
+if(loadWarning){$("kartenStatus").textContent=loadWarning;workFail(loadWarning);}
 if(!localStorage.getItem("lernkarten-intro")){
-  localStorage.setItem("lernkarten-seen-version","1.10.3");
+  localStorage.setItem("lernkarten-seen-version",APP_VERSION);
   setTimeout(()=>{introIdx=0;introShow();},600);
-}else if(seenVersion!=="1.10.3"){
+}else if(seenVersion!==APP_VERSION){
   $("whatsNew").style.display="flex";
 }
-$("wnOk").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.3");$("whatsNew").style.display="none";};
-$("wnIntro").onclick=()=>{localStorage.setItem("lernkarten-seen-version","1.10.3");$("whatsNew").style.display="none";introIdx=0;introShow();};
+$("wnOk").onclick=()=>{localStorage.setItem("lernkarten-seen-version",APP_VERSION);$("whatsNew").style.display="none";};
+$("wnIntro").onclick=()=>{localStorage.setItem("lernkarten-seen-version",APP_VERSION);$("whatsNew").style.display="none";introIdx=0;introShow();};
 </script>
 </body>
 </html>
