@@ -154,27 +154,27 @@
     const start=Date.UTC(y,m-1,1), end=Date.UTC(y,m,1);
     return {start:fmtDate(start), end:fmtDate(end), loadStart:fmtDate(start-2*dayMs), loadEnd:fmtDate(end+dayMs)};
   }
-  // Übersicht (1.14.0, Bobbys Vorgabe): Der Fokus-Monat steht zuerst
-  // und prominent. Der vorherige Monat bleibt nur bis zum 20. des
-  // Fokus-Monats in der Standard-Übersicht stehen (z. B. Dezember bis
-  // 20.01.), danach ist er ausgeblendet, aber über ◀ erreichbar –
-  // Daten werden nie gelöscht. Vor Dezember 2026 wird nichts gezeigt,
-  // weil die App im Dezember angefangen hat (kein leerer November).
-  // Der nächste Monat bleibt bis zu seinem Ende sichtbar, optisch
-  // nachgeordnet. months/dates bleiben chronologisch (Summen und
-  // Abdeckung), displayMonths ist die Anzeige-Reihenfolge:
-  // Fokus, vorheriger (falls sichtbar), nächster.
+  // Übersicht (1.14.1, Bobbys Korrektur): Nur Fokus-Monat plus
+  // vorheriger Monat, niemals der Folgemonat (es wird nicht
+  // vorgeplant). Fokus steht zuerst und prominent. Vorheriger
+  // bleibt nur bis zum 20. des Fokus-Monats in der Standard-
+  // Übersicht (z. B. Dezember bis 20.01.), danach ausgeblendet,
+  // aber über ◀ erreichbar – Daten werden nie gelöscht. Vor
+  // Dezember 2026 wird nichts gezeigt (App-Start, kein November).
+  // months/dates chronologisch (Summen/Abdeckung), displayMonths
+  // Anzeige-Reihenfolge: Fokus, vorheriger (falls sichtbar).
   const OVERVIEW_FIRST_MONTH = "2026-12";
   function overviewRange(ym, todayStr){
     const [y,m]=ym.split("-").map(Number);
     const fmt=(yy,mm)=>yy+"-"+String(mm).padStart(2,"0");
     const shift=off=>{const d=new Date(Date.UTC(y,m-1+off,1));return fmt(d.getUTCFullYear(),d.getUTCMonth()+1);};
-    const prev=shift(-1), focus=ym, next=shift(1);
+    const prev=shift(-1), focus=ym;
     const today = todayStr || fmtDate(Date.now());
     const prevBeforeStart = prev < OVERVIEW_FIRST_MONTH;
-    const prevShown = !prevBeforeStart && today <= focus+"-20";
-    const months = prevShown ? [prev,focus,next] : [focus,next];
-    const displayMonths = prevShown ? [focus,prev,next] : [focus,next];
+    const prevVisibleUntil = focus+"-20";
+    const prevShown = !prevBeforeStart && today <= prevVisibleUntil;
+    const months = prevShown ? [prev,focus] : [focus];
+    const displayMonths = prevShown ? [focus,prev] : [focus];
     const monthDates={};
     for (const mm of months){
       const [yy,mo]=mm.split("-").map(Number);
@@ -184,10 +184,9 @@
     }
     const dates = months.flatMap(mm=>monthDates[mm]);
     const start=dates[0];
-    const [ny,nmo]=next.split("-").map(Number);
-    const end=fmtDate(Date.UTC(ny,nmo,1));
-    return {months, displayMonths, monthDates, prev, focus, next,
-      prevShown, prevBeforeStart, start, end,
+    const end=fmtDate(Date.UTC(y,m,1));
+    return {months, displayMonths, monthDates, prev, focus,
+      prevShown, prevBeforeStart, prevVisibleUntil, start, end,
       loadStart:fmtDate(parseDate(start)-2*dayMs),
       loadEnd:fmtDate(parseDate(end)+dayMs), dates};
   }

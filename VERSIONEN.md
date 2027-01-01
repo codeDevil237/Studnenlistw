@@ -8,6 +8,27 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 1.14.1 — 2027-01-01 (Prüf-Link ?v=39)
+- Kein Folgemonat mehr in der Übersicht
+- Nur aktueller und vorheriger Monat
+- Vorheriger bis 20. einsichtbar, mit Datum
+- App startet immer ganz oben
+- Bobbys Korrektur zur 1.14.0: Februar steht nicht mehr in
+  der Übersicht, weil nicht vorgeplant wird. Immer nur
+  Fokus-Monat (zuerst und groß) plus vorheriger Monat
+  darunter, dieser nur bis zum 20. des Fokus-Monats und
+  mit Beschriftung „bis zum 20. des nächsten Monats
+  einsichtbar“ samt konkretem Datum (z. B. Dezember 2026
+  bis 20.01.2027). Ab dem 21. nur noch der Fokus-Monat in
+  der Standard-Übersicht, vorheriger über ◀ erreichbar,
+  nichts wird gelöscht, kein leerer November. Zusätzlich
+  Scroll-Start repariert: Die App startet beim Öffnen/
+  Aktualisieren immer ganz oben statt in der Seitenmitte
+  (Browser-Scroll-Restauration). Patch, weil es eine
+  Korrektur der gerade eingeführten Darstellung ist.
+  Neue Texte in allen 7 Sprachen, Hilfe/Demo und
+  „Das ist neu“ angepasst. Keine echten Daten verändert.
+
 ## 1.14.0 — 2027-01-01 (Prüf-Link ?v=38)
 - Aktueller Monat steht im Fokus
 - Vorheriger Monat nur bis zum 20.

@@ -120,7 +120,8 @@ const context = {
   prompt: () => null,
   URL: {createObjectURL:()=>"blob:testbild", revokeObjectURL:()=>{}},
   Blob: class {}, CSS: {escape:s=>String(s)},
-  scrollY: 0, scrollTo(){},
+  scrollY: 0, scrollTo(x,y){ context._scrollTopCalls=(context._scrollTopCalls||0)+1; context._lastScroll=[x,y]; },
+  history: {scrollRestoration:"auto"},
   Image: class {
     set src(v){ this.naturalWidth=1000; this.naturalHeight=1400;
       setTimeout(()=>this.onload && this.onload(),0); }
@@ -226,19 +227,22 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const monthGaps = context.monthLbhGaps();
   assert.strictEqual(monthGaps.length,1,"Genau eine LBH-Lücke im Seed-Monat");
   assert.deepStrictEqual([monthGaps[0].startMin,monthGaps[0].endMin],[360,420]);
-  // 1.14.0: Fokus-Monat zuerst und prominent, Nachbarn ruhiger
+  // 1.14.1: Nur Fokus + vorheriger Monat, nie Folgemonat; Start oben
   const listHtml1140 = elById("list").innerHTML;
   const sepCount = (listHtml1140.match(/monthSeparator monthSeparator-/g)||[]).length;
-  assert(sepCount===2 || sepCount===3, "2-3 Monats-Überschriften (Vormonat nur bis 20.): "+sepCount);
-  assert(listHtml1140.indexOf('data-month-role="focus"') < listHtml1140.indexOf('data-month-role="next"'),
-    "Fokus-Monat steht vor dem nächsten Monat");
+  assert(sepCount===1 || sepCount===2, "1-2 Monats-Überschriften (Vormonat nur bis 20.): "+sepCount);
+  assert(!listHtml1140.includes('data-month-role="next"'), "Kein Folgemonat in der Übersicht");
   assert(listHtml1140.includes(I18N.DICT.de.overviewFocusBadge), "Fokus-Badge sichtbar");
-  assert(listHtml1140.includes(I18N.DICT.de.overviewNextBadge), "Nächster-Monat-Badge sichtbar");
+  if (listHtml1140.includes('data-month-role="prev"'))
+    assert(listHtml1140.includes("bis zum 20. des nächsten Monats einsichtbar"),
+      "Vormonat-Beschriftung mit 20.-Regel sichtbar");
   assert(!elById("monthTitle").textContent.includes("–"),"Titel zeigt nur den Fokus-Monat");
+  assert.strictEqual(context.history.scrollRestoration,"manual","Scroll-Restauration aus = Start oben");
+  assert(context._scrollTopCalls>=1 && context._lastScroll[1]===0,"Beim Start nach oben gescrollt");
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("1.14.0"), "What's New 1.14.0");
-  assert(whatsHtml.includes("Fokus"), "What's New erklärt Fokus-Monat");
+  assert(whatsHtml.includes("1.14.1"), "What's New 1.14.1");
+  assert(whatsHtml.includes("Kein Folgemonat"), "What's New erklärt Korrektur");
   assert(whatsHtml.includes('id="whatsNewDemo"'), "What's New mit Demo-Knopf");
   assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,3, "What's New kurz: 3 Stichpunkte");
   assert(!whatsHtml.includes("coverageBar"), "What's New ohne alte Abdeckungs-Grafik");
@@ -467,17 +471,17 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const clickVersion = (kind, value) => versionEl.onclick({target:{closest: sel =>
     sel.includes(kind) ? {dataset: kind==="data-version-all" ? {versionAll:value} : {versionToggle:value}} : null}});
   // Ausgangslage herstellen (neueste offen, Rest zu), falls vorher geändert
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.14.0");
-  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,19, "19 Versionen als Zeilen");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.14.1");
+  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,20, "20 Versionen als Zeilen");
   assert.strictEqual(openCount(),1, "Nur neueste Version offen");
-  assert(versionHtml().includes('data-version-toggle="1.14.0"'), "Neueste Zeile vorhanden");
-  assert(/data-version-toggle="1\.14\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
+  assert(versionHtml().includes('data-version-toggle="1.14.1"'), "Neueste Zeile vorhanden");
+  assert(/data-version-toggle="1\.14\.1"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
   assert(/data-version-toggle="1\.10\.2"[^>]*aria-expanded="false"/.test(versionHtml()), "Ältere eingeklappt (aria)");
   assert(versionHtml().includes("2026-12-31"), "Datum in der Zeile");
   assert(versionHtml().includes(I18N.DICT.de.cl1101.split("\n")[0]), "Kurzzeile der älteren Version");
   assert(versionHtml().includes(I18N.DICT.de.versionShowAll), "Alle anzeigen vorhanden");
   assert(versionHtml().includes(I18N.DICT.de.versionCollapseAll), "Alle einklappen vorhanden");
-  const newestBullets = versionHtml().split('id="versionBody-1-14-0"')[1].split("</ul>")[0];
+  const newestBullets = versionHtml().split('id="versionBody-1-14-1"')[1].split("</ul>")[0];
   assert((newestBullets.match(/<li>/g)||[]).length<=5, "Neueste offen mit max. 5 Stichpunkten");
   assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,4, "Neueste: 4 Stichpunkte");
   // Ältere Version antippen: auf, dann wieder zu
@@ -488,7 +492,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(openCount(),1, "Toggle klappt wieder zu");
   // Alle anzeigen / alle einklappen
   clickVersion("data-version-all","open");
-  assert.strictEqual(openCount(),19, "Alle anzeigen öffnet alle");
+  assert.strictEqual(openCount(),20, "Alle anzeigen öffnet alle");
   assert(versionHtml().includes('data-version-all="open" disabled'), "Alle anzeigen dann deaktiviert");
   clickVersion("data-version-all","close");
   assert.strictEqual(openCount(),0, "Alle einklappen schließt alle");
@@ -503,7 +507,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(documentStub.documentElement.dir,"rtl");
   assert(versionHtml().includes(I18N.DICT.ar.cl190.split("\n")[0]), "Kurzzeile Arabisch (RTL)");
   context.setLanguage("de"); await tick();
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.14.0");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.14.1");
   assert.strictEqual(openCount(),1, "Zurück zur Ausgangslage: neueste offen");
 
   console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig, Versionsverlauf)");

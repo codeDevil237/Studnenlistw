@@ -1,3 +1,11 @@
+// Scroll-Start (1.14.1): Beim Öffnen/Aktualisieren immer oben
+// starten. Ohne das stellt der Browser die alte Scroll-Position
+// wieder her, während die Liste erst nach dem Laden wächst –
+// Bobby landete dadurch in der Seitenmitte. Navigation innerhalb
+// der App (scrollIntoView) bleibt unverändert.
+try{ if ("scrollRestoration" in history) history.scrollRestoration="manual"; }catch{}
+const scrollToTopOnStart = () => { try{ window.scrollTo(0,0); }catch{} };
+scrollToTopOnStart();
 // Start-Schutz (1.13.0): Fehlt eine Datei (z. B. logic.js im
 // Update-/Cache-Mix), nicht kryptisch abstürzen („L.monthRange“),
 // sondern einmal automatisch neu laden, danach klar melden.
@@ -36,13 +44,13 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.14.0";
-// Version & Verlauf (1.14.0): je Version [Nummer, Datum, i18n-Schlüssel].
+const APP_VERSION = "1.14.1";
+// Version & Verlauf (1.14.1): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -380,13 +388,16 @@ function demoEntries(){
 
 // ---------- Anzeige ----------
 const monthEntries = () => entries.filter(e => e.date.startsWith(month) && (e.kind||"ist")==="ist");
-// Übersicht (1.14.0): Fokus-Monat zuerst und prominent, vorheriger
-// Monat nur bis zum 20. des Fokus-Monats, nächster Monat darunter.
+// Übersicht (1.14.1): Nur Fokus-Monat (zuerst/prominent) plus
+// vorheriger Monat bis zum 20. – nie der Folgemonat.
 const overview = () => L.overviewRange(month, today());
 const overviewEntries = () => { const r=overview();
   return entries.filter(e => e.date>=r.start && e.date<r.end && (e.kind||"ist")==="ist"); };
 const monthLabel = ym => { const [y,m]=ym.split("-").map(Number);
   return new Date(y,m-1,1).toLocaleDateString(locale(),{month:"long",year:"numeric"}); };
+// Konkretes Datum für „bis … einsichtbar“, sprachlich formatiert.
+const fmtShortDate = s => new Date(s+"T12:00:00").toLocaleDateString(locale(),
+  {day:"2-digit",month:"2-digit",year:"numeric"});
 const badIds = list => new Set([...L.conflictIds(list.filter(e=>(e.kind||"ist")==="ist")),
                                 ...L.conflictIds(list.filter(e=>e.kind==="plan"))]);
 function fmtDay(s){
@@ -537,14 +548,14 @@ function render(){
   $("monthTitle").textContent = monthLabel(ov.focus);
   const hintEl=$("overviewHint");
   if (hintEl){
-    let hint = t("overviewHint",{focus:monthLabel(ov.focus),next:monthLabel(ov.next)});
-    if (ov.prevShown) hint += t("overviewHintPrev",{prev:monthLabel(ov.prev)});
+    let hint = t("overviewHint",{focus:monthLabel(ov.focus)});
+    if (ov.prevShown) hint += t("overviewHintPrev",{prev:monthLabel(ov.prev),date:fmtShortDate(ov.prevVisibleUntil)});
     else if (!ov.prevBeforeStart) hint += t("overviewHintPrevHidden",{prev:monthLabel(ov.prev)});
     hintEl.textContent = hint;
   }
   const all = overviewEntries();
   const bad = badIds(entries);
-  const monthAll = all; // Übersicht 3 Monate; Chef-Plan nur in der Master-Analyse
+  const monthAll = all; // Übersicht Fokus+Vormonat; Chef-Plan nur Master-Analyse
   const registerList = personRegisterList(monthAll);
   currentRegisterList = registerList;
   const persons = registerList.map(p=>p.name);
@@ -616,8 +627,9 @@ function render(){
   for (const date of datesToShow){
     if (date.slice(0,7) !== lastMonthShown){
       lastMonthShown = date.slice(0,7);
-      const role = lastMonthShown===ov.focus ? "focus" : (lastMonthShown===ov.prev ? "prev" : "next");
-      const badge = role==="focus" ? t("overviewFocusBadge") : (role==="prev" ? t("overviewPrevBadge") : t("overviewNextBadge"));
+      const role = lastMonthShown===ov.focus ? "focus" : "prev";
+      const badge = role==="focus" ? t("overviewFocusBadge")
+        : t("overviewPrevBadge",{date:fmtShortDate(ov.prevVisibleUntil)});
       html += `<h3 class="monthSeparator monthSeparator-${role}" data-month="${lastMonthShown}" data-month-role="${role}"><span>${esc(monthLabel(lastMonthShown))}</span><span class="monthBadge">${esc(badge)}</span></h3>`;
     }
     const segments = filtered.map(e=>({e,seg:L.daySegment(e,date)})).filter(x=>x.seg)
@@ -1580,7 +1592,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew1140").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew1141").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1678,7 +1690,8 @@ async function start(){
     }
   }
   resetForm();
-  try{ await load(); maybeShowWhatsNew(); }
+  scrollToTopOnStart();
+  try{ await load(); scrollToTopOnStart(); maybeShowWhatsNew(); }
   catch(err){
     if (shared && /falscher Gruppen-Code|401|403/.test(err.message)){
       localStorage.removeItem("stundenliste_code"); alert(t("groupCodeWrong")); start();
@@ -1687,4 +1700,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=38").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=39").catch(()=>{});
