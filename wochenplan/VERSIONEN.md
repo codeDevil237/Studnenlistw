@@ -1,5 +1,12 @@
 # Wochenplan – Versionen
 
+## 0.2.0 – 2027-01-01
+- Früh-, Spät- und Nachtfelder wachsen mit der Personenzahl: Auch 5 Personen in einer Schicht stehen komplett mit Name und Zeiten lesbar untereinander, ohne Überlappung oder versteckte Einträge (Handy und großer Bildschirm).
+- Alle können sich gleichzeitig in dieselbe Schicht eintragen; der Team-Abgleich löscht eigene, noch nicht bestätigte Einträge nicht mehr.
+- Optionale abweichende Zeit: „Ich kann nur bis …“ (auch späterer Start möglich), lesbar am Namen; ohne Änderung bleibt die volle Standardzeit.
+- Ende vor Start wird bei Früh/Spät sichtbar abgelehnt, nur Nacht darf über Mitternacht gehen.
+- Demo zeigt 5 Personen im Frühdienst, einmaliges „Das ist neu“.
+
 ## 0.1.0 – 2027-01-01
 - Wochenübersicht Montag bis Sonntag mit Früh / Spät / Nacht, startet bei der nächsten Woche, ◀ ▶ wechselt die Woche.
 - Tippen trägt einen mit vollem Namen und Personenfarbe ein; eigenes Feld erneut antippen öffnet Zeiten ändern / austragen, alles mit Rückgängig.

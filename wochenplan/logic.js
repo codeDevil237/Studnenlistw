@@ -33,17 +33,24 @@
     min=((Math.round(min)%1440)+1440)%1440;
     return pad(Math.floor(min/60))+':'+pad(min%60);
   }
-  // Gültig: beide Zeiten echt, Start != Ende. Ende <= Start = über Mitternacht (Nachtschicht).
-  function validateTimes(start,end){
+  // Gültig: beide Zeiten echt, Start != Ende. Nur Nacht darf über Mitternacht gehen.
+  function validateTimes(start,end,shift){
     var s=timeToMin(start), e=timeToMin(end);
     if(s===null||e===null)return {ok:false,error:'Bitte gültige Zeiten eingeben (z. B. 06:00).'};
     if(s===e)return {ok:false,error:'Start und Ende sind gleich – das wäre eine 24-Stunden-Schicht. Bitte Zeiten prüfen.'};
+    if(e<s&&shift&&shift!=='nacht')return {ok:false,error:'Ende liegt vor dem Start. Nur die Nachtschicht darf über Mitternacht gehen.'};
     return {ok:true, overnight:e<s, minutes:(e-s+1440)%1440};
   }
-  function timeLabel(start,end){
-    var v=validateTimes(start,end);
+  function timeLabel(start,end,shift){
+    var v=validateTimes(start,end,shift);
     if(!v.ok)return start+'–'+end;
-    return start+'–'+end+(v.overnight?' (+1 Tag)':'');
+    var label=start+'–'+end+(v.overnight?' (+1 Tag)':'');
+    if(shift&&SHIFTS[shift]&&(start!==SHIFTS[shift].start||end!==SHIFTS[shift].end)){
+      if(start===SHIFTS[shift].start)label+=' · nur bis '+end;
+      else if(end===SHIFTS[shift].end)label+=' · erst ab '+start;
+      else label+=' · abweichende Zeit';
+    }
+    return label;
   }
   function defaultTimes(shift){var s=SHIFTS[shift];return {start:s.start,end:s.end};}
 
@@ -65,11 +72,22 @@
     return {action:'add',times:defaultTimes(shift)};
   }
   function makeEntry(id,name,date,shift,start,end,color){
-    var v=validateTimes(start,end);
+    var v=validateTimes(start,end,shift);
     if(!v.ok)throw new Error(v.error);
     if(!SHIFT_KEYS.includes(shift))throw new Error('Unbekannte Schicht: '+shift);
     if(!normName(name))throw new Error('Name fehlt.');
     return {id:id,name:normName(name),date:date,shift:shift,start:start,end:end,color:color||PALETTE[0]};
+  }
+  // Team-Abgleich: Serverstand plus eigene, noch nicht bestätigte Einträge.
+  // So löschen gleichzeitige Einträge verschiedener Personen einander nicht.
+  function mergeEntries(local,remote,dates,pendingIds){
+    var pending={}; (pendingIds||[]).forEach(function(id){pending[id]=true;});
+    var remoteIds={}; (remote||[]).forEach(function(e){remoteIds[e.id]=true;});
+    var outside=(local||[]).filter(function(e){return dates.indexOf(e.date)<0;});
+    var ownPending=(local||[]).filter(function(e){
+      return dates.indexOf(e.date)>=0&&pending[e.id]&&!remoteIds[e.id];
+    });
+    return outside.concat(remote||[],ownPending);
   }
   // Lesbare Textfarbe auf Personenfarbe (Kontrast, WCAG-nah).
   function textOn(hex){
@@ -89,7 +107,7 @@
     addDays:addDays,mondayOf:mondayOf,weekDates:weekDates,normName:normName,nameKey:nameKey,
     timeToMin:timeToMin,minToTime:minToTime,validateTimes:validateTimes,timeLabel:timeLabel,
     defaultTimes:defaultTimes,entriesInField:entriesInField,findMine:findMine,tapDecision:tapDecision,
-    makeEntry:makeEntry,textOn:textOn,colorForName:colorForName};
+    makeEntry:makeEntry,mergeEntries:mergeEntries,textOn:textOn,colorForName:colorForName};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.WP=api;
 })(typeof window!=='undefined'?window:globalThis);

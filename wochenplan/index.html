@@ -26,16 +26,17 @@ label{display:block;margin:10px 0 4px;font-weight:600}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .swatch{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0}
 .swatch.sel{border-color:#fff;outline:2px solid var(--accent)}
-.grid{display:grid;gap:12px}
-.day{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px}
+.grid{display:grid;gap:12px;align-items:start}
+.day{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px;min-width:0;height:auto}
 .day.today{outline:2px solid var(--accent)}
 .day h2{margin:2px 0 8px;font-size:1.1rem}
 .day h2 .d{color:var(--muted);font-weight:500;font-size:.95rem}
-.field{width:100%;text-align:left;background:#141d28;border:1px dashed var(--border);border-radius:12px;padding:10px;margin:0 0 8px;min-height:64px}
+.field{display:block;width:100%;height:auto;max-height:none;overflow:visible;text-align:left;background:#141d28;border:1px dashed var(--border);border-radius:12px;padding:10px;margin:0 0 8px;min-height:64px}
 .field:last-child{margin-bottom:0}
-.field .flabel{font-weight:700;margin-bottom:6px}
+.field .flabel{font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.field .count{color:var(--muted);font-size:.88rem;font-weight:600}
 .field .empty{color:var(--muted);font-size:.92rem}
-.chip{display:block;border-radius:10px;padding:8px 10px;margin:0 0 6px;font-weight:700;word-break:break-word;line-height:1.3}
+.chip{display:block;border-radius:10px;padding:8px 10px;margin:0 0 6px;font-weight:700;overflow-wrap:anywhere;word-break:break-word;line-height:1.3}
 .chip .times{display:block;font-weight:600;font-size:.92rem;opacity:.92}
 .chip.me{outline:3px solid #fff}
 .banner{border-radius:12px;padding:12px;margin:0 0 12px;border:1px solid var(--border);background:#2a2410;color:#ffe9a8}
@@ -59,7 +60,7 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
 details ul{margin:6px 0;padding-left:20px;color:var(--muted)}
 details li{margin:4px 0}
 @media(min-width:900px){
- .grid{grid-template-columns:repeat(7,1fr);align-items:start}
+ .grid{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start}
  .field{min-height:96px}
  body{padding-bottom:40px}
  .sheet{border-radius:20px;margin-bottom:24px}
@@ -117,11 +118,11 @@ details li{margin:4px 0}
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">↩ Rückgängig</button></div>
 
-<script src="logic.js?v=1"></script>
+<script src="logic.js?v=2"></script>
 <script>
 (function(){
 'use strict';
-var VERSION='0.1.0';
+var VERSION='0.2.0';
 var SUPABASE_URL='https://dwmrwwcqiobwsrvxfwjb.supabase.co';
 var SUPABASE_KEY='sb_publishable_IVRXPuPruNUZl1Zisb-dVg_AUvGb8k4'; // öffentlicher Publishable Key, Daten schützt der Gruppen-Code
 var DAY_NAMES=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
@@ -136,7 +137,7 @@ var state={
  myName:store.get('myName',''),
  myColor:store.get('myColor',''),
  code:store.get('code',''),
- sync:false, demo:false, undo:null
+ sync:false, demo:false, undo:null, pendingIds:store.get('pendingIds',[])
 };
 if(!state.myColor)state.myColor=WP.PALETTE[0];
 var $=function(id){return document.getElementById(id);};
@@ -144,15 +145,19 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp
 function uid(){return (crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c=='x'?r:(r&0x3|0x8)).toString(16);}));}
 function fmtDate(iso){var d=WP.parseISO(iso);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.';}
 function monday(){return WP.mondayOf(new Date(),state.weekOffset);}
-function saveLocal(){store.set('entries',state.entries);store.set('persons',state.persons);store.set('myName',state.myName);store.set('myColor',state.myColor);}
+function saveLocal(){store.set('pendingIds',state.pendingIds);store.set('entries',state.entries);store.set('persons',state.persons);store.set('myName',state.myName);store.set('myColor',state.myColor);}
 
 /* ---------- Demo-Daten (klar getrennt, nur Anzeige) ---------- */
 function demoEntries(){
  var dates=WP.weekDates(monday());
- var demo=[['Amina',0,'frueh'],['Boris',0,'nacht'],['Cem',1,'spaet'],['Dana',2,'frueh'],
-  ['Amina',2,'frueh'],['Boris',3,'spaet'],['Elif',4,'nacht'],['Cem',5,'frueh'],['Dana',6,'spaet']];
- return demo.map(function(d,i){var t=WP.defaultTimes(d[2]);
-  return WP.makeEntry('demo-'+i,d[0],dates[d[1]],d[2],t.start,t.end,WP.PALETTE[i%WP.PALETTE.length]);});
+ var demo=[['Amina',0,'frueh','06:00','14:00'],['Boris',0,'frueh','06:00','12:00'],
+  ['Cem',0,'frueh','07:00','14:00'],['Dana',0,'frueh','06:00','14:00'],
+  ['Elif',0,'frueh','06:00','13:00'],['Boris',0,'nacht','22:00','06:00'],
+  ['Cem',1,'spaet','14:00','22:00'],['Dana',2,'frueh','06:00','14:00'],
+  ['Amina',2,'frueh','06:00','14:00'],['Boris',3,'spaet','14:00','22:00'],
+  ['Elif',4,'nacht','22:00','06:00'],['Cem',5,'frueh','06:00','14:00'],['Dana',6,'spaet','14:00','22:00']];
+ return demo.map(function(d,i){
+  return WP.makeEntry('demo-'+i,d[0],dates[d[1]],d[2],d[3],d[4],WP.PALETTE[i%WP.PALETTE.length]);});
 }
 function visibleEntries(){return state.demo?demoEntries():state.entries;}
 
@@ -171,9 +176,11 @@ function loadRemote(){
  return rpc('wp_list',{p_code:state.code,p_from:dates[0],p_to:WP.isoDate(WP.addDays(monday(),7))})
  .then(function(rows){
    state.sync=true;
-   var others=state.entries.filter(function(e){return dates.indexOf(e.date)<0;});
-   state.entries=others.concat((rows||[]).map(function(r){
-     return {id:r.id,name:r.name,date:r.work_date,shift:r.shift,start:String(r.start_time).slice(0,5),end:String(r.end_time).slice(0,5),color:r.color};}));
+   var remote=(rows||[]).map(function(r){
+     return {id:r.id,name:r.name,date:r.work_date,shift:r.shift,start:String(r.start_time).slice(0,5),end:String(r.end_time).slice(0,5),color:r.color};});
+   var remoteIds={};remote.forEach(function(e){remoteIds[e.id]=true;});
+   state.pendingIds=state.pendingIds.filter(function(id){return !remoteIds[id];});
+   state.entries=WP.mergeEntries(state.entries,remote,dates,state.pendingIds);
    saveLocal();render();
    syncBanner('✅ Team-Sync aktiv – alle mit dem Gruppen-Code sehen dieselbe Woche.',true);
    $('syncState').textContent='Verbunden. Einträge werden fürs Team gespeichert.';
@@ -192,11 +199,15 @@ function loadRemote(){
  });
 }
 function pushEntry(e){
+ if(state.pendingIds.indexOf(e.id)<0)state.pendingIds.push(e.id);
+ saveLocal();
  if(!state.sync)return;
  rpc('wp_upsert',{p_code:state.code,p_id:e.id,p_name:e.name,p_date:e.date,p_shift:e.shift,p_start:e.start,p_end:e.end,p_color:e.color})
- .catch(function(){syncBanner('⚠️ Eintrag konnte nicht ans Team gesendet werden – er steht auf diesem Gerät.');});
+ .then(function(){state.pendingIds=state.pendingIds.filter(function(id){return id!==e.id;});saveLocal();})
+ .catch(function(){syncBanner('⚠️ Eintrag konnte nicht ans Team gesendet werden – er steht auf diesem Gerät und wird nicht vom Abgleich gelöscht.');});
 }
 function pushDelete(id){
+ state.pendingIds=state.pendingIds.filter(function(x){return x!==id;});saveLocal();
  if(!state.sync)return;
  rpc('wp_delete',{p_code:state.code,p_id:id}).catch(function(){});
 }
@@ -211,7 +222,7 @@ function rememberPerson(){
 function addEntry(date,shift,start,end){
  var e=WP.makeEntry(uid(),state.myName,date,shift,start,end,state.myColor);
  state.entries.push(e);rememberPerson();saveLocal();pushEntry(e);render();
- toast('✅ '+e.name+' eingetragen: '+DAY_NAMES[WP.weekDates(monday()).indexOf(date)]+' '+WP.SHIFTS[shift].label+' '+WP.timeLabel(start,end),function(){
+ toast('✅ '+e.name+' eingetragen: '+DAY_NAMES[WP.weekDates(monday()).indexOf(date)]+' '+WP.SHIFTS[shift].label+' '+WP.timeLabel(start,end,shift),function(){
    state.entries=state.entries.filter(function(x){return x.id!==e.id;});saveLocal();pushDelete(e.id);render();});
 }
 function removeEntry(entry){
@@ -235,23 +246,26 @@ function closeModal(){$('modal').classList.remove('open');}
 $('modal').addEventListener('click',function(e){if(e.target===$('modal'))closeModal();});
 
 function askTimes(date,shift,others){
- var names=others.map(function(o){return esc(o.name)+' ('+esc(WP.timeLabel(o.start,o.end))+')';}).join(', ');
+ var names=others.map(function(o){return esc(o.name)+' ('+esc(WP.timeLabel(o.start,o.end,shift))+')';}).join(', ');
  openModal('<button class="backbtn" id="mBack">← Zurück</button>'+
   '<h2>Zeiten verändern?</h2>'+
   '<p>In diesem Feld steht schon: <b>'+names+'</b>.</p>'+
-  '<p>Willst du deine Zeiten anpassen, oder trägst du dich mit den Standardzeiten '+
-  esc(WP.timeLabel(WP.defaultTimes(shift).start,WP.defaultTimes(shift).end))+' ein?</p>'+
-  '<div class="row"><button id="mNo">Nein, Standardzeiten</button>'+
-  '<button id="mYes" style="background:var(--accent);color:var(--accentText);font-weight:700">Ja, Zeiten ändern</button></div>');
+  '<p>Ihr könnt alle gleichzeitig in dieser Schicht stehen – das Feld wächst mit. '+
+  'Willst du deine Zeiten anpassen, oder trägst du dich mit den Standardzeiten '+
+  esc(WP.timeLabel(WP.defaultTimes(shift).start,WP.defaultTimes(shift).end,shift))+' ein?</p>'+
+  '<button class="primary" id="mNo">Nein, Standardzeiten eintragen</button>'+
+  '<div style="height:10px"></div><button id="mUntil" style="width:100%">⏰ Optional: Ich kann nur bis …</button>'+
+  '<div style="height:10px"></div><button id="mYes" style="width:100%">Ja, Start- und Endzeit ändern</button>');
  $('mBack').onclick=closeModal;
  $('mNo').onclick=function(){closeModal();var t=WP.defaultTimes(shift);addEntry(date,shift,t.start,t.end);};
+ $('mUntil').onclick=function(){timeEditor(date,shift,null,'end');};
  $('mYes').onclick=function(){timeEditor(date,shift,null);};
 }
-function timeEditor(date,shift,existing){
+function timeEditor(date,shift,existing,focusPart){
  var t=existing?{start:existing.start,end:existing.end}:WP.defaultTimes(shift);
  openModal('<button class="backbtn" id="mBack">← Zurück</button>'+
   '<h2>🕐 Zeiten – '+esc(WP.SHIFTS[shift].label)+' '+fmtDate(date)+'</h2>'+
-  '<p class="sub">Mit den Schiebern schieben oder Zeiten direkt eintragen.</p>'+
+  '<p class="sub">Optional: Nur ändern, wenn du später anfängst oder früher gehen musst – z. B. „nur bis 12:00“. Ohne Änderung bleibt die volle Standardzeit.</p>'+
   '<label>Start: <span id="startLbl"></span></label>'+
   '<input type="range" id="startRange" min="0" max="1425" step="15">'+
   '<label>Ende: <span id="endLbl"></span></label>'+
@@ -260,12 +274,13 @@ function timeEditor(date,shift,existing){
   '<div><label for="endTime">Ende eintragen</label><input type="time" id="endTime" step="900"></div></div>'+
   '<p class="err" id="timeErr"></p>'+
   '<button class="primary" id="mSave">✅ So eintragen</button>'+
+  '<div style="height:10px"></div><button id="mStandard" style="width:100%">↩ Standardzeiten wiederherstellen</button>'+
   (existing?'<div style="height:10px"></div><button id="mRemove" style="width:100%">🗑️ Mich hier austragen</button>':''));
  function sync(from){
    if(from==='range'){$('startTime').value=WP.minToTime(+$('startRange').value);$('endTime').value=WP.minToTime(+$('endRange').value);}
    else{var s=WP.timeToMin($('startTime').value),e=WP.timeToMin($('endTime').value);
      if(s!==null)$('startRange').value=s; if(e!==null)$('endRange').value=e;}
-   var v=WP.validateTimes($('startTime').value,$('endTime').value);
+   var v=WP.validateTimes($('startTime').value,$('endTime').value,shift);
    $('startLbl').textContent=$('startTime').value||'–';
    $('endLbl').textContent=($('endTime').value||'–')+(v.ok&&v.overnight?' (nächster Tag)':'');
    $('timeErr').textContent=v.ok?'':v.error;
@@ -276,12 +291,14 @@ function timeEditor(date,shift,existing){
  ['startRange','endRange'].forEach(function(id){$(id).oninput=function(){sync('range');};});
  ['startTime','endTime'].forEach(function(id){$(id).oninput=function(){sync('time');};});
  $('mBack').onclick=closeModal;
+ $('mStandard').onclick=function(){var d=WP.defaultTimes(shift);$('startTime').value=d.start;$('endTime').value=d.end;sync('time');};
+ if(focusPart==='end')setTimeout(function(){$('endTime').focus();},50);
  $('mSave').onclick=function(){
-   var s=$('startTime').value,e=$('endTime').value,v=WP.validateTimes(s,e);
+   var s=$('startTime').value,e=$('endTime').value,v=WP.validateTimes(s,e,shift);
    if(!v.ok){$('timeErr').textContent=v.error;return;}
    closeModal();
    if(existing){existing.start=s;existing.end=e;saveLocal();pushEntry(existing);render();
-     toast('✅ Zeiten geändert: '+WP.timeLabel(s,e),null);}
+     toast('✅ Zeiten geändert: '+WP.timeLabel(s,e,shift),null);}
    else addEntry(date,shift,s,e);
  };
  if(existing)$('mRemove').onclick=function(){closeModal();removeEntry(existing);};
@@ -312,10 +329,11 @@ function render(){
      var list=WP.entriesInField(entries,date,shift);
      var chips=list.map(function(e){
        return '<span class="chip'+(WP.nameKey(e.name)===myKey&&myKey?' me':'')+'" style="background:'+esc(e.color)+';color:'+WP.textOn(e.color)+'">'+
-        esc(e.name)+'<span class="times">🕐 '+esc(WP.timeLabel(e.start,e.end))+'</span></span>';
+        esc(e.name)+'<span class="times">🕐 '+esc(WP.timeLabel(e.start,e.end,e.shift))+'</span></span>';
      }).join('');
-     return '<button class="field" data-date="'+date+'" data-shift="'+shift+'" aria-label="'+DAY_NAMES[di]+' '+WP.SHIFTS[shift].label+'">'+
-      '<div class="flabel">'+WP.SHIFTS[shift].icon+' '+WP.SHIFTS[shift].label+'</div>'+
+     return '<button class="field" data-date="'+date+'" data-shift="'+shift+'" aria-label="'+DAY_NAMES[di]+' '+WP.SHIFTS[shift].label+(list.length?', '+list.length+' Personen':'')+'">'+
+      '<div class="flabel"><span>'+WP.SHIFTS[shift].icon+' '+WP.SHIFTS[shift].label+'</span>'+
+      (list.length?'<span class="count">'+list.length+(list.length===1?' Person':' Personen')+'</span>':'')+'</div>'+
       (chips||'<span class="empty">+ Tippen zum Eintragen</span>')+'</button>';
    }).join('');
    return '<section class="day'+(date===today?' today':'')+'"><h2>'+DAY_NAMES[di]+' <span class="d">'+fmtDate(date)+(date===today?' · heute':'')+'</span></h2>'+fields+'</section>';
@@ -341,23 +359,29 @@ function showDemo(){
   '<button class="field" id="demoField"><div class="flabel">🌅 Früh</div><span id="demoChips">'+
   '<span class="chip" style="background:#81d4fa;color:#141414">Amina<span class="times">🕐 06:00–14:00</span></span></span>'+
   '<span class="empty" id="demoHint">+ Tippen zum Eintragen</span></button>'+
-  '<p class="sub">Steht schon jemand im Feld, fragt die App „Zeiten verändern?“ – dann kannst du deine Zeiten mit Schiebern oder Direkteingabe anpassen. Auch vier oder fünf Leute an einem Tag sind kein Problem, alle stehen sauber untereinander.</p>'+
+  '<p class="sub">Steht schon jemand im Feld, fragt die App „Zeiten verändern?“. Optional kannst du angeben, dass du nur bis zu einer bestimmten Uhrzeit kannst – sonst bleibt die volle Schichtzeit. Tippe hier mehrmals: Auch fünf Leute im Frühdienst stehen alle komplett untereinander, das Feld wächst einfach mit.</p>'+
   '<button class="primary" id="mOk">Verstanden, los geht\u2019s</button>');
  $('mBack').onclick=closeModal;$('mOk').onclick=closeModal;
- var added=false;
+ var demoPeople=[
+   [WP.normName(state.myName)||'Du','#ffd54d','06:00–12:00 · nur bis 12:00'],
+   ['Cem','#a5d6a7','06:00–14:00'],['Dana','#f48fb1','07:00–14:00 · erst ab 07:00'],
+   ['Elif','#ce93d8','06:00–14:00']],demoIdx=0;
  $('demoField').onclick=function(){
-   if(added)return;added=true;
-   $('demoChips').innerHTML+='<span class="chip" style="background:#ffd54d;color:#141414">'+esc(WP.normName(state.myName)||'Du')+
-     '<span class="times">🕐 06:00–14:00</span></span>';
-   $('demoHint').textContent='✅ So sieht das aus – mit deinem Namen und deiner Farbe.';
+   if(demoIdx>=demoPeople.length)return;
+   var p=demoPeople[demoIdx++];
+   $('demoChips').innerHTML+='<span class="chip" style="background:'+p[1]+';color:#141414">'+esc(p[0])+
+     '<span class="times">🕐 '+esc(p[2])+'</span></span>';
+   $('demoHint').textContent=demoIdx<demoPeople.length?
+     '✅ '+(demoIdx+1)+' Personen – weiter tippen, das Feld wächst mit.':
+     '✅ 5 Personen im Frühdienst – alle komplett lesbar.';
  };
 }
 function showWhatsNew(){
  openModal('<h2>✨ Das ist neu – Version '+VERSION+'</h2>'+
-  '<ul><li>Wochenübersicht Montag bis Sonntag mit Früh / Spät / Nacht</li>'+
-  '<li>Tippen trägt dich mit vollem Namen und deiner Farbe ein</li>'+
-  '<li>Besetztes Feld? Die App fragt „Zeiten verändern?“ mit Schiebern</li>'+
-  '<li>Startet bei der nächsten Woche, ◀ ▶ wechselt die Woche</li></ul>'+
+  '<ul><li>Früh-, Spät- und Nachtfelder wachsen mit – auch 5 Personen stehen komplett lesbar untereinander</li>'+
+  '<li>Alle können sich gleichzeitig in dieselbe Schicht eintragen</li>'+
+  '<li>Optional angeben: „Ich kann nur bis …“ – ohne Änderung bleibt die volle Schichtzeit</li>'+
+  '<li>Abweichende Start- oder Endzeit steht lesbar am Namen</li></ul>'+
   '<div class="row"><button id="mDemo">🎬 Demo ansehen</button>'+
   '<button id="mOk" style="background:var(--accent);color:var(--accentText);font-weight:700">Los geht\u2019s</button></div>');
  $('mDemo').onclick=showDemo;
@@ -367,10 +391,14 @@ $('demoBtn').onclick=showDemo;
 
 /* ---------- Verlauf ---------- */
 $('versionBadge').textContent='🏷️ Version '+VERSION;
-$('changelogBody').innerHTML='<details open><summary>'+VERSION+' – erste Version</summary><ul>'+
+$('changelogBody').innerHTML='<details open><summary>'+VERSION+' – Felder wachsen mit</summary><ul>'+
+ '<li>Auch 5 Personen in einer Schicht stehen komplett lesbar untereinander</li>'+
+ '<li>Gleichzeitiges Eintragen ins selbe Feld ohne Überschreiben</li>'+
+ '<li>Optionale Endzeit „nur bis …“, sonst volle Standardzeit</li>'+
+ '<li>Demo zeigt 5 Personen im Frühdienst</li></ul></details>'+
+ '<details><summary>0.1.0 – erste Version</summary><ul>'+
  '<li>Wochenübersicht Mo–So, Früh/Spät/Nacht, Tippen zum Eintragen</li>'+
- '<li>Volle Namen in Personenfarbe, 4–5 Leute pro Tag ohne Kollision</li>'+
- '<li>„Zeiten verändern?“ mit Schiebern und Direkteingabe</li>'+
+ '<li>Volle Namen in Personenfarbe, „Zeiten verändern?“ mit Schiebern</li>'+
  '<li>Demo und „Das ist neu“</li></ul></details>';
 
 /* ---------- Steuerung ---------- */
@@ -394,7 +422,7 @@ $('clearMineBtn').onclick=function(){
  if(!mine.length){toast('ℹ️ Keine Einträge von dir in dieser Woche.',null);return;}
  openModal('<button class="backbtn" id="mBack">← Zurück</button><h2>Meine Einträge entfernen?</h2>'+
   '<p>'+mine.length+' Eintrag/Einträge von <b>'+esc(state.myName)+'</b> in dieser Woche werden entfernt:</p><ul>'+
-  mine.map(function(e){return '<li>'+fmtDate(e.date)+' '+WP.SHIFTS[e.shift].label+' '+esc(WP.timeLabel(e.start,e.end))+'</li>';}).join('')+
+  mine.map(function(e){return '<li>'+fmtDate(e.date)+' '+WP.SHIFTS[e.shift].label+' '+esc(WP.timeLabel(e.start,e.end,e.shift))+'</li>';}).join('')+
   '</ul><div class="row"><button id="mNo">Abbrechen</button>'+
   '<button id="mYes" style="background:var(--danger);color:#141414;font-weight:700">Ja, entfernen</button></div>');
  $('mBack').onclick=closeModal;$('mNo').onclick=closeModal;
