@@ -627,3 +627,18 @@ body{padding-bottom:120px}
 .planSheetBack{width:100%;margin-bottom:12px;font-weight:700;text-align:left;min-height:48px}
 .planRange{width:100%;height:44px}
 @media(min-width:900px){.planGrid{grid-template-columns:repeat(7,minmax(0,1fr))}}
+
+/* ===== 2.1.0: Personen-Menü ⋯ + freie Farben ===== */
+.personMenuBtn{min-width:52px;min-height:52px;padding:6px 12px;border-radius:999px;
+  font-size:24px;line-height:1;font-weight:900}
+.personMenu{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;
+  padding:10px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc}
+.personMenu button{flex:1 1 180px;min-height:52px;border-radius:12px;font-weight:800}
+.colorPaletteCard{margin:8px 0}
+.colorSwatches{gap:10px;margin-top:8px}
+.colorSwatch{width:52px;height:52px;min-height:52px;border-radius:50%;
+  border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);font-weight:900;color:#111}
+.colorSwatch.isOwn{border-color:#111}
+.colorSwatch.isTaken,.planSwatch.isTaken{opacity:.45;cursor:not-allowed;
+  text-decoration:line-through}
+@media print{.personMenuBtn,.personMenu{display:none!important}}

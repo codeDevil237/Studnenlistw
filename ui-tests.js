@@ -264,8 +264,8 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(context._scrollTopCalls>=1 && context._lastScroll[1]===0,"Beim Start nach oben gescrollt");
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("2.0.0"), "What's New 2.0.0");
-  assert(whatsHtml.includes("Planen"), "What's New erklärt Planen");
+  assert(whatsHtml.includes("2.1.0"), "What's New 2.1.0");
+  assert(whatsHtml.includes("⋯"), "What's New erklärt Drei-Punkte-Menü");
   assert(whatsHtml.includes('id="whatsNewDemo"'), "What's New mit Demo-Knopf");
   assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,4, "What's New kurz: 4 Stichpunkte");
   assert(!whatsHtml.includes("coverageBar"), "What's New ohne alte Abdeckungs-Grafik");
@@ -436,6 +436,31 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(elById("legend").innerHTML.includes("Neue Person"), "Name mit Einträgen erscheint weiter");
   assert(entriesNow().some(e=>e.id==="m1"), "Einträge beim Namen-Löschen nicht gelöscht");
 
+  // 2.1.0: kein direktes Löschen/Farbe, nur ⋯; Rückgängig; freie Farbe überall
+  assert(!elById("legend").innerHTML.includes("data-delete-person"),
+    "Kein Lösch-Knopf ohne Menü");
+  assert(!elById("legend").innerHTML.includes("data-color-btn"),
+    "Kein Farb-Knopf ohne Menü");
+  assert(elById("legend").innerHTML.includes("data-person-menu") &&
+         elById("legend").innerHTML.includes("⋯"), "Drei-Punkte-Menü neben Namen");
+  assert(elById("undoToast").innerHTML.includes(I18N.DICT.de.undo),
+    "Rückgängig nach Namen-Löschen angeboten");
+  await elById("undoDeleteBtn").onclick(); await tick();
+  assert(JSON.parse(localStorage.getItem("stundenliste_persons"))
+    .some(p=>p.name==="Neue Person"), "Rückgängig stellt Register-Namen wieder her");
+  const takenRes=await context.changePersonColor("Dana","#81d4fa",{alerts:false});
+  assert.strictEqual(takenRes.ok,false,"Vergebene Planen-Farbe abgelehnt");
+  assert.strictEqual(takenRes.owner,"Cem","Farb-Besitzer genannt");
+  const borisRes=await context.changePersonColor("Boris","#123456",{alerts:false});
+  assert.strictEqual(borisRes.ok,false,"Boris Magenta geschützt");
+  const freeRes=await context.changePersonColor("Dana","#123456",{alerts:false});
+  assert.strictEqual(freeRes.ok,true,"Freie Farbe geht");
+  assert(elById("legend").innerHTML.includes("#123456"),"Neue Farbe im Register");
+  assert(JSON.parse(localStorage.getItem("wp_entries"))
+    .find(e=>e.name==="Dana").color==="#123456","Neue Farbe in Planen-Einträgen");
+  assert(JSON.parse(localStorage.getItem("stundenliste_persons"))
+    .find(p=>p.name==="Dana").color==="#123456","Neue Farbe im Register gespeichert");
+
   // --- 1.9.0: Namensauswahl alphabetisch + Live-Filter ---
   for (const name of ["Abel","Anna","Sabine","Ömer"]) await context.registerPerson(name);
   context.render(); await tick();
@@ -494,17 +519,17 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const clickVersion = (kind, value) => versionEl.onclick({target:{closest: sel =>
     sel.includes(kind) ? {dataset: kind==="data-version-all" ? {versionAll:value} : {versionToggle:value}} : null}});
   // Ausgangslage herstellen (neueste offen, Rest zu), falls vorher geändert
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.0.0");
-  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,22, "22 Versionen als Zeilen");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.1.0");
+  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,23, "23 Versionen als Zeilen");
   assert.strictEqual(openCount(),1, "Nur neueste Version offen");
-  assert(versionHtml().includes('data-version-toggle="2.0.0"'), "Neueste Zeile vorhanden");
-  assert(/data-version-toggle="2\.0\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
+  assert(versionHtml().includes('data-version-toggle="2.1.0"'), "Neueste Zeile vorhanden");
+  assert(/data-version-toggle="2\.1\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
   assert(/data-version-toggle="1\.10\.2"[^>]*aria-expanded="false"/.test(versionHtml()), "Ältere eingeklappt (aria)");
   assert(versionHtml().includes("2026-12-31"), "Datum in der Zeile");
   assert(versionHtml().includes(I18N.DICT.de.cl1101.split("\n")[0]), "Kurzzeile der älteren Version");
   assert(versionHtml().includes(I18N.DICT.de.versionShowAll), "Alle anzeigen vorhanden");
   assert(versionHtml().includes(I18N.DICT.de.versionCollapseAll), "Alle einklappen vorhanden");
-  const newestBullets = versionHtml().split('id="versionBody-2-0-0"')[1].split("</ul>")[0];
+  const newestBullets = versionHtml().split('id="versionBody-2-1-0"')[1].split("</ul>")[0];
   assert((newestBullets.match(/<li>/g)||[]).length<=5, "Neueste offen mit max. 5 Stichpunkten");
   assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,5, "Neueste: 5 Stichpunkte");
   // Ältere Version antippen: auf, dann wieder zu
@@ -515,7 +540,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(openCount(),1, "Toggle klappt wieder zu");
   // Alle anzeigen / alle einklappen
   clickVersion("data-version-all","open");
-  assert.strictEqual(openCount(),22, "Alle anzeigen öffnet alle");
+  assert.strictEqual(openCount(),23, "Alle anzeigen öffnet alle");
   assert(versionHtml().includes('data-version-all="open" disabled'), "Alle anzeigen dann deaktiviert");
   clickVersion("data-version-all","close");
   assert.strictEqual(openCount(),0, "Alle einklappen schließt alle");
@@ -530,7 +555,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(documentStub.documentElement.dir,"rtl");
   assert(versionHtml().includes(I18N.DICT.ar.cl190.split("\n")[0]), "Kurzzeile Arabisch (RTL)");
   context.setLanguage("de"); await tick();
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.0.0");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.1.0");
   assert.strictEqual(openCount(),1, "Zurück zur Ausgangslage: neueste offen");
 
   // --- Fiktiver Komplett-Durchlauf 2.0.0: Planen <-> Stunden ---
@@ -568,7 +593,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   // Erste Farbe bleibt: Boris kann Magenta nicht verlieren
   const swatch=c=>documentStub.querySelectorAll("[data-plan-color]").find(b=>b.dataset.planColor===c);
   await swatch("#81d4fa").onclick(); await tick();
-  assert(elById("planToast").innerHTML.includes(I18N.DICT.de.colorKept.slice(0,20)),"Farbkonflikt klare Meldung");
+  assert(elById("planToast").innerHTML.includes(I18N.DICT.de.colorBorisFixed.slice(0,20)),"Farbkonflikt klare Meldung");
   wpNow=JSON.parse(localStorage.getItem("wp_entries"));
   assert(wpNow.find(e=>e.name==="Boris").color==="#ff00ff","Magenta bleibt trotz Farbversuch");
   // Demo klar getrennt: Demo an, Tippen aendert keine echten Eintraege

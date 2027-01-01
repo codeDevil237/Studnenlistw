@@ -585,13 +585,38 @@
     }
     return [...byKey.values()];
   }
+  const BORIS_COLOR = "#ff00ff";
+  function normalizeColor(color){
+    const c=String(color||"").trim().toLowerCase();
+    const m=c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (!m) return c;
+    return "#"+(m[1].length===3 ? m[1].split("").map(x=>x+x).join("") : m[1]);
+  }
+  // Farbwechsel (2.1.0): nur auf eine freie Farbe. Wer eine Farbe
+  // hat, behält sie, bis er selbst zu einer freien wechselt; niemand
+  // kann die Farbe einer anderen Person übernehmen. Magenta ist
+  // fest für Boris, Schwarz fest für LBH.
+  function colorChangeCheck(persons, name, color){
+    const clean=cleanPersonName(name), key=normName(clean), wanted=normalizeColor(color);
+    if (!clean || !/^#[0-9a-f]{6}$/.test(wanted)) return {ok:false,reason:"invalid",color:wanted};
+    if (isReservedColor(wanted)) return {ok:false,reason:"reserved",color:wanted};
+    if (key==="boris" && wanted!==BORIS_COLOR) return {ok:false,reason:"boris",owner:"Boris",color:BORIS_COLOR};
+    if (key!=="boris" && wanted===BORIS_COLOR) return {ok:false,reason:"taken",owner:"Boris",color:wanted};
+    for (const person of persons||[]){
+      const other=cleanPersonName(person && person.name);
+      if (!other || normName(other)===key) continue;
+      if (normalizeColor(person.color)===wanted)
+        return {ok:false,reason:"taken",owner:other,color:wanted};
+    }
+    return {ok:true,reason:"free",color:wanted};
+  }
   function registerPersonName(registered, name, color){
     const clean=cleanPersonName(name);
     if (!clean) return [...(registered||[])];
     const key=normName(clean), out=[];
     let found=false;
     for (const person of registered||[]){
-      if (normName(person.name)===key){ found=true; out.push({name:cleanPersonName(person.name),color:person.color||color||colorFor(clean)}); }
+      if (normName(person.name)===key){ found=true; out.push({name:cleanPersonName(person.name),color:color||person.color||colorFor(clean)}); }
       else out.push({name:cleanPersonName(person.name),color:person.color});
     }
     if (!found) out.push({name:clean,color:color||colorFor(clean)});
@@ -644,6 +669,6 @@
     return {query:cleanQuery,prefix,contains,total:prefix.length+contains.length,
       exact,isNew:!!cleanQuery && !exact};
   }
-  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,overviewRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries};
+  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,overviewRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,normalizeColor,colorChangeCheck,BORIS_COLOR,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

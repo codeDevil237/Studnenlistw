@@ -292,6 +292,16 @@ function showDemo(){
  };
 }
 
+function applyPersonColor(name,color){
+ var key=WP.nameKey(name),changed=false;
+ state.entries.forEach(function(e){
+   if(WP.nameKey(e.name)===key&&e.color!==color){e.color=color;changed=true;pushEntry(e);}
+ });
+ if(WP.nameKey(state.myName)===key)state.myColor=color;
+ saveLocal();render();
+ return changed;
+}
+
 /* Rendern */
 function render(){
  var grid=$('planGrid');if(!grid)return;
@@ -312,17 +322,19 @@ function render(){
  $('planColorHint').textContent=t('colorFirstWins',{name:state.myName||'–'});
  var cur=myColor();
  var palette=WP.PALETTE.concat(['#ff00ff']);
+ var owners=B.personColorOwners?B.personColorOwners():[];
  $('planSwatches').innerHTML=palette.map(function(c){
-   return '<button type="button" class="planSwatch'+(c===cur?' sel':'')+'" data-plan-color="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>';
+   var owner=owners.filter(function(o){return o.color===c&&WP.nameKey(o.name)!==WP.nameKey(state.myName);})[0];
+   var taken=!!owner||(c==='#ff00ff'&&WP.nameKey(state.myName)!=='boris');
+   var label=taken?t('colorTaken',{owner:owner?owner.name:'Boris'}):c;
+   return '<button type="button" class="planSwatch'+(c===cur?' sel':'')+(taken?' isTaken':'')+'" data-plan-color="'+c+'" style="background:'+c+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(taken?' disabled':'')+'>'+(taken?'✕':'')+'</button>';
  }).join('');
  Array.prototype.forEach.call(document.querySelectorAll('[data-plan-color]'),function(b){
    b.onclick=function(){
      if(!WP.normName(state.myName)){toast(t('planNeedName'),null);$('planName').focus();return;}
      B.claimColor(state.myName,b.dataset.planColor).then(function(res){
-       if(!res.ok)toast(t('colorKept'),null);
-       else{state.myColor=res.color;
-         state.entries.forEach(function(e){if(isOwn(e)&&WP.nameKey(e.name)===WP.nameKey(state.myName)&&e.color!==res.color){e.color=res.color;pushEntry(e);}});
-         saveLocal();}
+       if(!res.ok)toast(res.reason==='boris'?t('colorBorisFixed'):t('colorTaken',{owner:res.owner||''}),null);
+       else{applyPersonColor(state.myName,res.color);toast(t('colorChanged',{name:state.myName}),null);}
        render();
      });
    };
@@ -332,7 +344,7 @@ function render(){
    var fields=WP.SHIFT_KEYS.map(function(shift){
      var list=WP.entriesInField(entries,date,shift);
      var chips=list.map(function(e){
-       var color=WP.nameKey(e.name)==='boris'?'#ff00ff':e.color;
+       var color=WP.nameKey(e.name)==='boris'?'#ff00ff':((B.registeredColor&&B.registeredColor(e.name))||e.color);
        return '<span class="planChip'+(WP.nameKey(e.name)===myKey&&myKey?' me':'')+'" style="background:'+esc(color)+';color:'+WP.textOn(color)+'">'+
         esc(e.name)+'<span class="times">🕐 '+esc(timeLabel(e.start,e.end,e.shift))+'</span></span>';
      }).join('');
@@ -404,7 +416,7 @@ document.addEventListener('touchend',function(e){
  touchX=null;
 },{passive:true});
 
-window.Planen={render:render,setArea:setArea,showDemo:showDemo,
+window.Planen={render:render,setArea:setArea,showDemo:showDemo,applyPersonColor:applyPersonColor,
  onReady:function(){
    if(storageWarning)banner(t('planStorageWarn'));
    var startArea=location.hash==='#planen'?'plan':

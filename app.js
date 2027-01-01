@@ -42,15 +42,16 @@ let hiddenPersons = new Set();
 try{ hiddenPersons = new Set(JSON.parse(localStorage.getItem("stundenliste_hidden_persons")||"[]")); }catch{}
 const serverPersons = new Set();
 let currentRegisterList = [];
+let openPersonMenu = "";
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.1.0";
 // Version & Verlauf (1.14.2): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["2.1.0","2027-01-01","cl210"],["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -304,30 +305,147 @@ document.addEventListener("click",ev=>{
 function refreshOpenNamePickers(){
   for (const state of namePickers.values()) if (state.open) renderNamePicker(state.input);
 }
-async function deletePersonName(name){
+function personColorOwners(){
+  const byKey=new Map();
+  const add=(name,color)=>{
+    const clean=L.cleanPersonName(name), key=L.normName(clean);
+    if (!clean || !color) return;
+    byKey.set(key,{name:clean,color:L.normalizeColor(color)});
+  };
+  add("Boris",L.BORIS_COLOR);
+  for (const p of registeredPersons) add(p.name,p.color);
+  for (const p of currentRegisterList) add(p.name,L.colorFor(p.name,customColors));
+  try{
+    for (const e of JSON.parse(localStorage.getItem("wp_entries")||"[]")) add(e.name,e.color);
+  }catch{}
+  for (const [key,color] of Object.entries(customColors)){
+    const known=byKey.get(L.normName(key));
+    add(known ? known.name : key,color);
+  }
+  return [...byKey.values()];
+}
+async function changePersonColor(name,color,opts={}){
+  const clean=L.cleanPersonName(name), key=L.normName(clean);
+  const check=L.colorChangeCheck(personColorOwners(),clean,color);
+  if (!check.ok){
+    if (opts.alerts!==false){
+      if (check.reason==="reserved") alert(t("blackReserved"));
+      else if (check.reason==="boris") alert(t("colorBorisFixed"));
+      else if (check.reason==="taken") alert(t("colorTaken",{owner:check.owner}));
+      else alert(t("colorTaken",{owner:check.owner||clean}));
+    }
+    return {...check,ok:false,color:L.colorFor(clean,customColors)};
+  }
+  if (L.normalizeColor(L.colorFor(clean,customColors))===check.color)
+    return {ok:true,color:check.color,unchanged:true};
+  customColors[key]=check.color;
+  registeredPersons=L.registerPersonName(registeredPersons,clean,check.color);
+  hiddenPersons.delete(key);
+  markColorChosen(clean);
+  savePersonRegister();
+  openPersonMenu="";
+  render();
+  if (window.Planen && window.Planen.applyPersonColor)
+    window.Planen.applyPersonColor(clean,check.color);
+  else if (window.Planen) window.Planen.render();
+  let serverOk=true;
+  if (shared){
+    try{ await rpc("set_color",{p_code:groupCode(),p_name:clean,p_color:check.color}); serverPersons.add(key); }
+    catch{ serverOk=false; }
+  }
+  if (opts.alerts!==false) alert(serverOk ? t("colorChanged",{name:clean}) : t("colorSavedDevice"));
+  return {ok:true,color:check.color,serverOk};
+}
+async function restoreDeletedPerson(snapshot){
+  const {clean,key,person,color,wasHidden,wasChosen}=snapshot;
+  if (person) registeredPersons=L.registerPersonName(registeredPersons,clean,color||person.color);
+  else if (color) registeredPersons=L.registerPersonName(registeredPersons,clean,color);
+  if (color) customColors[key]=color; else delete customColors[key];
+  if (wasHidden) hiddenPersons.add(key); else hiddenPersons.delete(key);
+  const chosen=chosenColors();
+  if (wasChosen) chosen[key]=true; else delete chosen[key];
+  try{ localStorage.setItem("stundenliste_color_chosen",JSON.stringify(chosen)); }catch{}
+  savePersonRegister(); render();
+  if (window.Planen) window.Planen.render();
+  if (shared && color){
+    await rpc("set_color",{p_code:groupCode(),p_name:clean,p_color:color});
+    serverPersons.add(key);
+  }
+}
+async function deletePersonName(name,alreadyConfirmed=false){
   const clean=L.cleanPersonName(name), key=L.normName(clean);
   if (!clean) return false;
   const entryCount=entries.filter(e=>(e.kind||"ist")==="ist" && L.normName(e.name)===key).length;
   const question=entryCount ? t("personDeleteWithEntries",{name:clean,n:entryCount}) : t("personDeleteConfirm",{name:clean});
-  if (!confirm(question)) return false;
+  if (!alreadyConfirmed && !confirm(question)) return false;
+  const snapshot={
+    clean,key,
+    person:registeredPersons.find(p=>L.normName(p.name)===key) || null,
+    color:customColors[key] || null,
+    wasHidden:hiddenPersons.has(key),
+    wasChosen:!!chosenColors()[key]
+  };
   registeredPersons=registeredPersons.filter(p=>L.normName(p.name)!==key);
   delete customColors[key];
   hiddenPersons.add(key);
+  openPersonMenu="";
   savePersonRegister();
-  if (!shared){ render(); alert(t("personDeleted",{name:clean})); return true; }
+  const showUndo=()=>showUndoToast(t("personDeleteUndo",{name:clean}),
+    {onUndo:()=>restoreDeletedPerson(snapshot)},{personRegister:true});
+  if (!shared){ render(); if (window.Planen) window.Planen.render(); showUndo(); return true; }
   try{
     await rpc("delete_person",{p_code:groupCode(),p_name:clean});
     serverPersons.delete(key);
     hiddenPersons.delete(key);
     savePersonRegister();
-    render();
-    alert(entryCount ? t("personDeletedStillEntries",{name:clean}) : t("personDeleted",{name:clean}));
+    render(); if (window.Planen) window.Planen.render();
+    showUndo();
     return true;
   }catch(err){
-    render();
+    render(); if (window.Planen) window.Planen.render();
+    showUndo();
     alert(t("personDeleteSqlNeeded",{name:clean,msg:err.message}));
     return false;
   }
+}
+function showDeletePersonConfirm(name){
+  const clean=L.cleanPersonName(name), key=L.normName(clean);
+  const entryCount=entries.filter(e=>(e.kind||"ist")==="ist" && L.normName(e.name)===key).length;
+  const text=entryCount ? t("personDeleteWithEntries",{name:clean,n:entryCount}) : t("personDeleteConfirm",{name:clean});
+  showInfoModal(`<h2>${esc(t("deleteName"))}</h2><p>${esc(text)}</p>
+    <div class="row wrap">
+      <button type="button" data-close-info>${esc(t("cancel"))}</button>
+      <button type="button" class="dangerBtn" id="deletePersonYes">${esc(t("deleteName"))}</button>
+    </div>`);
+  $("deletePersonYes").onclick=async()=>{ closeInfoModal(); await deletePersonName(clean,true); };
+}
+function openColorPalette(name){
+  const clean=L.cleanPersonName(name);
+  const owners=personColorOwners();
+  const own=L.normalizeColor(L.colorFor(clean,customColors));
+  const palette=[...new Set([...L.PALETTE,L.BORIS_COLOR])];
+  $("colorPalette").innerHTML = `<div class="card colorPaletteCard"><strong>${esc(t("colorFor",{name:clean}))}</strong>
+    <p class="hint">${esc(t("colorFreeHint"))}</p><div class="row wrap colorSwatches">` +
+    palette.map(c=>{
+      const check=L.colorChangeCheck(owners,clean,c);
+      const taken=!check.ok && own!==L.normalizeColor(c);
+      const label=taken ? t("colorTaken",{owner:check.owner||""}) : c;
+      return `<button type="button" data-swatch="${c}" ${taken?"disabled":""}
+        class="colorSwatch${taken?" isTaken":""}${own===L.normalizeColor(c)?" isOwn":""}"
+        style="background:${c}" aria-label="${esc(label)}" title="${esc(label)}">${taken?"✕":""}</button>`;
+    }).join("") +
+    `</div><label>${esc(t("ownColor"))} <input type="color" id="customColorPick" value="${own}"></label>
+    <p class="hint">${esc(t("blackReservedHint"))}</p>
+    <button type="button" id="colorPaletteClose">${esc(t("close"))}</button></div>`;
+  $("colorPalette").scrollIntoView({behavior:"smooth",block:"center"});
+  const save=async color=>{
+    const res=await changePersonColor(clean,color);
+    if (res.ok) $("colorPalette").innerHTML="";
+    else openColorPalette(clean);
+  };
+  $("colorPalette").querySelectorAll("[data-swatch]").forEach(sw=>sw.onclick=()=>save(sw.dataset.swatch));
+  $("customColorPick").onchange=e=>save(e.target.value);
+  $("colorPaletteClose").onclick=()=>{ $("colorPalette").innerHTML=""; };
 }
 function openPersonRegister(){
   const el=$("legend");
@@ -567,36 +685,34 @@ function render(){
   pf.innerHTML = `<option value="">${esc(t("allPersons"))}</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
   $("legend").innerHTML = `<span class="personRegisterTitle">${esc(t("personRegisterTitle"))}</span>` +
     `<span class="personRegisterPeriod">${esc(t("personRegisterPeriod",{month:monthLabel(ov.focus)}))}</span>` +
-    registerList.map(p=>`<span class="chip personChip ${p.shifts?"":"personZero"}"><span class="dot" style="background:${L.colorFor(p.name,customColors)}"></span><strong>${esc(p.name)}</strong> <small>${esc(p.shifts?tp("shiftCountInMonth",p.shifts,{month:monthLabel(ov.focus)}):t("noEntriesInMonth",{month:monthLabel(ov.focus)}))}</small> <button type="button" data-color-btn="${esc(p.name)}">${esc(t("color"))}</button> <button type="button" class="deletePersonBtn" data-delete-person="${esc(p.name)}">${esc(t("deleteName"))}</button></span>`).join("") +
+    registerList.map(p=>{
+      const key=L.normName(p.name), open=openPersonMenu===key;
+      return `<span class="chip personChip ${p.shifts?"":"personZero"}">
+        <span class="dot" style="background:${L.colorFor(p.name,customColors)}"></span>
+        <strong>${esc(p.name)}</strong>
+        <small>${esc(p.shifts?tp("shiftCountInMonth",p.shifts,{month:monthLabel(ov.focus)}):t("noEntriesInMonth",{month:monthLabel(ov.focus)}))}</small>
+        <button type="button" class="personMenuBtn" data-person-menu="${esc(p.name)}"
+          aria-haspopup="menu" aria-expanded="${open}"
+          aria-label="${esc(t("personMenu",{name:p.name}))}" title="${esc(t("personMenu",{name:p.name}))}">⋯</button>
+        ${open?`<span class="personMenu" role="menu" aria-label="${esc(t("personMenu",{name:p.name}))}">
+          <button type="button" role="menuitem" data-color-btn="${esc(p.name)}">${esc(t("changeColor"))}</button>
+          <button type="button" role="menuitem" class="deletePersonBtn" data-delete-person="${esc(p.name)}">${esc(t("deleteName"))}</button>
+        </span>`:""}
+      </span>`;
+    }).join("") +
     `<span class="chip lbhChip"><span class="dot" style="background:${L.LBH_COLOR}"></span><strong>${esc(t("lbhLegend"))}</strong></span>
      <span class="personRegisterHint">${esc(t("personRegisterHint"))}</span>`;
-  $("legend").querySelectorAll("[data-delete-person]").forEach(btn=>btn.onclick=()=>deletePersonName(btn.dataset.deletePerson));
-  $("legend").querySelectorAll("[data-color-btn]").forEach(btn=>btn.onclick=()=>{
-    const name=btn.dataset.colorBtn;
-    $("colorPalette").innerHTML = `<div class="card" style="margin:8px 0"><strong>${esc(t("colorFor",{name}))}</strong><div class="row wrap" style="margin-top:8px">` +
-      L.PALETTE.map(c=>`<button type="button" data-swatch="${c}" style="background:${c};width:44px;height:44px;border-radius:50%;border:3px solid ${L.colorFor(name,customColors)===c?"#111":"#fff"};box-shadow:0 1px 4px rgba(0,0,0,.3)" aria-label="${c}"></button>`).join("") +
-      `</div><label style="margin-top:10px">${esc(t("ownColor"))} <input type="color" id="customColorPick" value="${L.colorFor(name,customColors)}"></label>
-      <p class="hint" style="margin:8px 0 0">${esc(t("blackReservedHint"))}</p></div>`;
-    const save=async color=>{
-      // Schwarz/Fast-Schwarz ist für LBH reserviert, keine Person darf es wählen.
-      if (L.isReservedColor(color)){ alert(t("blackReserved")); render(); return; }
-      // Erste Farbe bleibt (2.0.0): bereits gewählte Farbe nicht überschreiben.
-      const chosen=chosenColors();
-      if (chosen[L.normName(name)] && L.colorFor(name,customColors)!==color){
-        alert(t("colorFirstWins",{name})); $("colorPalette").innerHTML=""; render(); return;
-      }
-      markColorChosen(name);
-      customColors[name.trim().toLowerCase()]=color;
-      registeredPersons=L.registerPersonName(registeredPersons,name,color);
-      hiddenPersons.delete(L.normName(name));
-      savePersonRegister();
-      $("colorPalette").innerHTML="";
-      render();
-      if (shared){ try{ await rpc("set_color",{p_code:groupCode(),p_name:name,p_color:color}); }
-        catch{ alert(t("colorSavedDevice")); } }
-    };
-    $("colorPalette").querySelectorAll("[data-swatch]").forEach(sw=>sw.onclick=()=>save(sw.dataset.swatch));
-    $("customColorPick").onchange=e=>save(e.target.value);
+  $("legend").querySelectorAll("[data-person-menu]").forEach(btn=>btn.onclick=ev=>{
+    ev.stopPropagation();
+    const key=L.normName(btn.dataset.personMenu);
+    openPersonMenu=openPersonMenu===key ? "" : key;
+    render();
+  });
+  $("legend").querySelectorAll("[data-delete-person]").forEach(btn=>btn.onclick=ev=>{
+    ev.stopPropagation(); openPersonMenu=""; render(); showDeletePersonConfirm(btn.dataset.deletePerson);
+  });
+  $("legend").querySelectorAll("[data-color-btn]").forEach(btn=>btn.onclick=ev=>{
+    ev.stopPropagation(); openPersonMenu=""; render(); openColorPalette(btn.dataset.colorBtn);
   });
 
   refreshOpenNamePickers();
@@ -747,7 +863,7 @@ function render(){
     `<p class="hint">${esc(t("summaryPeriod",{month:monthLabel(ov.focus)}))}<br>${esc(t("summaryHint"))}<br>${esc(t("lbhNotCounted"))}</p>
      <table><tr><th>${esc(t("person"))}</th><th>${esc(t("shifts"))}</th><th>${esc(t("gross"))}</th><th>${esc(t("break"))}</th><th>${esc(t("net"))}</th></tr>` +
     persons.map(p=>{const st=personStats(p)||{shifts:0,grossMin:0,breakMin:0,netMin:0};
-      return `<tr class="${st.shifts?"":"personZeroRow"}"><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong>${st.shifts?"":` <small>${esc(t("noEntriesInMonth",{month:monthLabel(ov.focus)}))}</small>`} ${st.shifts?`<button type="button" data-info-person="${esc(p)}" title="${esc(t("infoTitle",{name:p}))}" aria-label="${esc(t("infoAria",{name:p}))}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">${esc(t("correct"))}</button>`:""} <button type="button" class="summaryCorrectBtn deletePersonBtn" data-delete-person="${esc(p)}">${esc(t("deleteName"))}</button></td><td>${st.shifts}</td><td>${fmtHours(st.grossMin)}</td><td>−${fmtHours(st.breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(st.netMin)}))}</strong></td></tr>`;}).join("") + `</table>
+      return `<tr class="${st.shifts?"":"personZeroRow"}"><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong>${st.shifts?"":` <small>${esc(t("noEntriesInMonth",{month:monthLabel(ov.focus)}))}</small>`} ${st.shifts?`<button type="button" data-info-person="${esc(p)}" title="${esc(t("infoTitle",{name:p}))}" aria-label="${esc(t("infoAria",{name:p}))}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">${esc(t("correct"))}</button>`:""}</td><td>${st.shifts}</td><td>${fmtHours(st.grossMin)}</td><td>−${fmtHours(st.breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(st.netMin)}))}</strong></td></tr>`;}).join("") + `</table>
      <div class="netChart" role="img" aria-label="${esc(t("netChartTitle"))}">
        <strong>${esc(t("netChartTitle"))}</strong>
        ${chartHTML}
@@ -755,7 +871,6 @@ function render(){
      </div>
      <div id="personInfo"></div>`
     : `<p class="empty">${esc(t("noData"))}</p>`;
-  $("masterSummary").querySelectorAll("[data-delete-person]").forEach(btn=>btn.onclick=()=>deletePersonName(btn.dataset.deletePerson));
   $("masterSummary").querySelectorAll("[data-info-person]").forEach(btn=>btn.onclick=()=>{
     const name=btn.dataset.infoPerson, box=$("personInfo");
     if (box.dataset.open===name){ box.innerHTML=""; box.dataset.open=""; return; }
@@ -1440,6 +1555,7 @@ function showUndoToast(message, action, extra={}){
     const act=undoAction; if (!act) return;
     undoAction=null; clearTimeout(undoTimer); toast.hidden=true;
     try{
+      if (act.onUndo) await act.onUndo();
       for (const id of (act.deleteIds||[])) await removeEntry(id);
       for (const e of (act.restore||[])) await persist({...e});
       await load();
@@ -1594,7 +1710,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help20")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1603,7 +1719,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew200").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew210").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1698,16 +1814,9 @@ function markColorChosen(name){
   try{ localStorage.setItem("stundenliste_color_chosen",JSON.stringify(c)); }catch{}
 }
 async function claimColor(name,color){
-  const clean=L.cleanPersonName(name), key=L.normName(clean);
-  if (!clean || L.isReservedColor(color)) return {ok:false,color:L.colorFor(clean,customColors)};
-  const existing=customColors[key];
-  if (chosenColors()[key] && existing && existing!==color)
-    return {ok:false,color:existing};
-  customColors[key]=color; markColorChosen(clean);
-  registeredPersons=L.registerPersonName(registeredPersons,clean,color);
-  hiddenPersons.delete(key); savePersonRegister(); render();
-  if (shared){ try{ await rpc("set_color",{p_code:groupCode(),p_name:clean,p_color:color}); serverPersons.add(key); }catch{} }
-  return {ok:true,color};
+  // Farbwechsel nur auf freie Farbe (2.1.0); vergebene Farbe und
+  // Boris-Magenta werden nie überschrieben.
+  return changePersonColor(name,color,{alerts:false});
 }
 async function ensureBorisMagenta(){
   // Bobbys Wunsch (01.01.2027): Boris = Magenta, in Planen + Stunden.
@@ -1724,10 +1833,20 @@ window.StundenBridge={
   t, tp, esc, locale, groupCode, rpc,
   get shared(){ return shared; },
   colorFor:name=>L.colorFor(name,customColors),
+  registeredColor:name=>customColors[L.normName(name)]||null,
   hasChosenColor:name=>!!chosenColors()[L.normName(name)],
-  claimColor, registerPerson, showInfoModal, closeInfoModal,
+  claimColor, changeColor:changePersonColor, personColorOwners, registerPerson, showInfoModal, closeInfoModal,
   get lang(){ return lang; }
 };
+
+document.addEventListener("click",ev=>{
+  if (!openPersonMenu) return;
+  const inside=ev.target.closest && ev.target.closest(".personChip");
+  if (!inside){ openPersonMenu=""; render(); }
+});
+document.addEventListener("keydown",ev=>{
+  if (ev.key==="Escape" && openPersonMenu){ openPersonMenu=""; render(); }
+});
 
 // ---------- Start ----------
 async function start(){
@@ -1751,4 +1870,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=41").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=42").catch(()=>{});

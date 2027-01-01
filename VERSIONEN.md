@@ -8,6 +8,30 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 2.1.0 — 2027-01-01 (Prüf-Link ?v=42)
+- Namen nur noch über ⋯-Menü löschen
+- Löschen mit Bestätigung + Rückgängig
+- Farbe nur wechseln, wenn sie frei ist
+- Neue Farbe gilt in Stunden + Planen
+- Boris Magenta bleibt geschützt
+- Minor, weil Bedienung und Farbregeln neu sind: Kein direkt
+  sichtbarer „Namen löschen“- oder „Farbe“-Knopf mehr im
+  Personen-Register und keine Lösch-Knöpfe in der Master-
+  Tabelle. Erst ⋯ neben dem Namen öffnet „Farbe ändern“ und
+  „Namen löschen“. Löschen zeigt Name und Folgen, fragt
+  deutlich nach und bietet Rückgängig; Einträge bleiben
+  erhalten. Farbwechsel nur auf eine freie Farbe: vergebene
+  Farben sind durchgestrichen/deaktiviert und werden mit
+  Besitzer-Meldung abgelehnt statt überschrieben. Boris
+  bleibt Magenta und kann es weder verlieren noch an andere
+  abgeben, Schwarz bleibt LBH. Neue Farbe wirkt sofort in
+  Register, Stunden-Übersicht/Timeline, Filter, Master und
+  Planen-Feldern und wird über set_color fürs Team
+  gespeichert; Planen-Einträge der Person werden mit
+  aktualisiert. Kein neuer SQL-Schritt nötig. Neue Texte in
+  allen 7 Sprachen, Hilfe/Demo und „Das ist neu“ angepasst.
+  Keine echten Daten verändert.
+
 ## 2.0.0 — 2027-01-01 (Prüf-Link ?v=41)
 - Planen + Stunden in einer App
 - Wochenplan Mo–So Früh/Spät/Nacht

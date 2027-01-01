@@ -374,7 +374,7 @@ let registry180=L.registerPersonName([],"  Marta   Test ","#123456");
 assert.deepStrictEqual(registry180,[{name:"Marta Test",color:"#123456"}]);
 registry180=L.registerPersonName(registry180,"marta test","#654321");
 assert.strictEqual(registry180.length,1,"Kein Doppeleintrag im Register");
-assert.strictEqual(registry180[0].color,"#123456","Vorhandene Farbe nicht überschreiben");
+assert.strictEqual(registry180[0].color,"#654321","Ausdrücklicher Farbwechsel aktualisiert Register (2.1.0)");
 const merged180=L.mergePersonRegistry(registry180,[
   e(1,"Alex","2026-12-04","07:00","15:00"),
   {...e(2,"Plan Only","2026-12-04","07:00","15:00"),kind:"plan"}
@@ -498,15 +498,15 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "2.0.0"'),"APP_VERSION 2.0.0");
+assert(app1102.includes('const APP_VERSION = "2.1.0"'),"APP_VERSION 2.1.0");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("2.0.0") && !index1102.includes("?v=40") && index1102.includes("?v=41"),
-  "index.html Version + Cache ?v=41");
-assert(app1102.includes('register("sw.js?v=41")'),"Service Worker ?v=40");
-assert(sw1102.includes('"stundenliste-v41"'),"Cache-Version v40");
+assert(index1102.includes("2.1.0") && !index1102.includes("?v=41") && index1102.includes("?v=42"),
+  "index.html Version + Cache ?v=42");
+assert(app1102.includes('register("sw.js?v=42")'),"Service Worker ?v=40");
+assert(sw1102.includes('"stundenliste-v42"'),"Cache-Version v40");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -562,7 +562,7 @@ for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","he
   }
 const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
-assert(app1110.includes('changelogBullets("whatsNew200")'),"Das ist neu aktuell");
+assert(app1110.includes('changelogBullets("whatsNew210")'),"Das ist neu aktuell");
 assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
 assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
 const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -608,7 +608,7 @@ for (const key of ["cl1120","whatsNew1120","impOpenShifts","sameStartEnd","help1
     if (key==="whatsNew1120") assert(text.split("\n").filter(Boolean).length<=5);
   }
 const app1120=require("fs").readFileSync(__dirname+"/app.js","utf8");
-assert(app1120.includes('APP_VERSION = "2.0.0"'));
+assert(app1120.includes('APP_VERSION = "2.1.0"'));
 assert(app1120.includes('["1.12.0","2026-12-31","cl1120"]'));
 assert(app1120.includes('t("help16")'),"Hilfe/Demo Teamplan");
 assert(app1120.includes('t("sameStartEnd")'),"manuell gleiche Zeiten blockiert");
@@ -739,9 +739,9 @@ const plan200=require("fs").readFileSync(__dirname+"/plan.js","utf8");
 assert(app200.includes('["2.0.0","2027-01-01","cl200"]'),"Changelog 2.0.0");
 assert(app200.includes('t("help19")'),"Hilfe Planen");
 assert(app200.includes("#ff00ff")&&app200.includes("ensureBorisMagenta"),"Boris Magenta");
-assert(app200.includes("colorFirstWins"),"Erste Farbe bleibt Stunden");
+assert(app200.includes("colorTaken"),"Vergebene Farbe wird abgelehnt");
 assert(index200.includes('id="areaPlan"')&&index200.includes('id="planArea"')&&index200.includes('id="hoursArea"'),"Bereiche Planen/Stunden");
-assert(index200.includes("plan.js?v=41")&&index200.includes("plan-logic.js?v=41"),"Plan-Skripte Cache v41");
+assert(index200.includes("plan.js?v=42")&&index200.includes("plan-logic.js?v=42"),"Plan-Skripte Cache v41");
 assert(plan200.includes("wp_list")&&plan200.includes("wp_upsert")&&plan200.includes("pendingDeletes"),"Planen Sync bestehende Tabellen");
 assert(plan200.includes("claimColor"),"Planen Farbe über Register");
 const versionen200=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -797,4 +797,50 @@ console.log("Integrations-Tests 2.0.0 bestanden ✔");
   assert.strictEqual(sum.byDay["2027-01-31"],450,"Nachtschicht Monatsgrenze zählt am Starttag");
   assert.strictEqual(sum.totals.shifts,3,"Keine doppelten Einträge in Summe");
   console.log("Fiktiver Komplett-Durchlauf 2.0.0 bestanden ✔");
+})();
+
+
+// 2.1.0: ⋯-Menü, Löschen mit Bestätigung+Rückgängig,
+// Farbwechsel nur auf freie Farbe, Boris Magenta geschützt.
+(function personMenu210(){
+  const owners=[{name:"Amina",color:"#81d4fa"},{name:"Cem",color:"#a5d6a7"}];
+  assert.strictEqual(L.colorChangeCheck(owners,"Dana","#123456").ok,true,"Freie Farbe geht");
+  const taken=L.colorChangeCheck(owners,"Dana","#81D4FA");
+  assert.strictEqual(taken.ok,false,"Vergebene Farbe abgelehnt");
+  assert.strictEqual(taken.owner,"Amina","Besitzer der Farbe genannt");
+  assert.strictEqual(L.colorChangeCheck(owners,"Amina","#81d4fa").ok,true,"Eigene Farbe bleibt erlaubt");
+  assert.strictEqual(L.colorChangeCheck(owners,"Dana","#ff00ff").owner,"Boris","Magenta gehört Boris");
+  assert.strictEqual(L.colorChangeCheck(owners,"Boris","#81d4fa").reason,"boris","Boris verliert Magenta nicht");
+  assert.strictEqual(L.colorChangeCheck(owners,"Boris","#f0f").ok,true,"Boris Magenta ok");
+  assert.strictEqual(L.colorChangeCheck(owners,"Dana","#000000").reason,"reserved","Schwarz bleibt LBH");
+  assert.strictEqual(L.normalizeColor("#F0F"),"#ff00ff");
+  for (const key of ["personMenu","changeColor","colorTaken","colorBorisFixed",
+    "colorChanged","colorFreeHint","personDeleteUndo","help20","cl210","whatsNew210"])
+    for (const lang of I18N.LANGS) {
+      const text=I18N.DICT[lang.code][key];
+      assert(text,lang.code+" "+key+" fehlt");
+      if (key==="cl210"||key==="whatsNew210")
+        assert(text.split("\n").filter(Boolean).length<=5,lang.code+" "+key+" max 5");
+    }
+  const app210=require("fs").readFileSync(__dirname+"/app.js","utf8");
+  const plan210=require("fs").readFileSync(__dirname+"/plan.js","utf8");
+  const css210=require("fs").readFileSync(__dirname+"/styles.css","utf8");
+  assert(app210.includes('["2.1.0","2027-01-01","cl210"]'),"Changelog 2.1.0");
+  assert(app210.includes('data-person-menu='),"Drei-Punkte-Menü im Register");
+  assert(app210.includes('role="menu"')&&app210.includes('data-color-btn='),"Farbe nur im Menü");
+  assert.strictEqual((app210.match(/data-delete-person=/g)||[]).length,1,
+    "Löschen nur einmal: im ⋯-Menü, nicht direkt/Master");
+  assert(app210.includes("showDeletePersonConfirm"),"Löschen mit deutlicher Bestätigung");
+  assert(app210.includes("restoreDeletedPerson")&&app210.includes("personDeleteUndo"),
+    "Löschen mit Rückgängig");
+  assert(app210.includes("changePersonColor")&&app210.includes("colorChangeCheck"),
+    "Farbwechsel prüft freie Farbe");
+  assert(app210.includes("applyPersonColor"),"Farbe wirkt auch in Planen");
+  assert(plan210.includes("applyPersonColor")&&plan210.includes("registeredColor"),
+    "Planen übernimmt Register-Farbe");
+  assert(css210.includes(".personMenuBtn")&&css210.includes("min-height:52px"),
+    "Große Tippfläche für ⋯");
+  const versionen210=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
+  assert(versionen210.includes("## 2.1.0 — 2027-01-01 (Prüf-Link ?v=42)"),"VERSIONEN.md 2.1.0");
+  console.log("Personen-Menü-Tests 2.1.0 bestanden ✔");
 })();
