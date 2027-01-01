@@ -44,13 +44,13 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.14.2";
+const APP_VERSION = "2.0.0";
 // Version & Verlauf (1.14.2): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -101,6 +101,7 @@ function setLanguage(code, rerender=true){
   showAdmin();
   render();
   renderVersion();
+  if (window.Planen) window.Planen.render();
   if (importCandidates.length || importMissing.length || importImageUrl)
     renderImportPreview(importSelectionFromDom());
 }
@@ -579,6 +580,12 @@ function render(){
     const save=async color=>{
       // Schwarz/Fast-Schwarz ist für LBH reserviert, keine Person darf es wählen.
       if (L.isReservedColor(color)){ alert(t("blackReserved")); render(); return; }
+      // Erste Farbe bleibt (2.0.0): bereits gewählte Farbe nicht überschreiben.
+      const chosen=chosenColors();
+      if (chosen[L.normName(name)] && L.colorFor(name,customColors)!==color){
+        alert(t("colorFirstWins",{name})); $("colorPalette").innerHTML=""; render(); return;
+      }
+      markColorChosen(name);
       customColors[name.trim().toLowerCase()]=color;
       registeredPersons=L.registerPersonName(registeredPersons,name,color);
       hiddenPersons.delete(L.normName(name));
@@ -1587,7 +1594,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1596,7 +1603,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew1142").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew200").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1604,7 +1611,7 @@ function showWhatsNew(){
       <button type="button" class="primary" data-close-info>✅ ${esc(t("understood"))}</button>
     </div>`);
   const demoBtn=$("whatsNewDemo");
-  if (demoBtn) demoBtn.onclick=()=>showCollisionHelp();
+  if (demoBtn) demoBtn.onclick=()=>{ closeInfoModal(); if (window.Planen){ window.Planen.setArea("plan"); window.Planen.showDemo(); } else showCollisionHelp(); };
   const btn=$("whatsNewHistory");
   if (btn) btn.onclick=()=>{ closeInfoModal(); const card=$("versionCard"); if (card) card.scrollIntoView({behavior:"smooth",block:"start"}); };
 }
@@ -1682,6 +1689,46 @@ renderVersion();
   update();
 })();
 
+// ---------- Farben: erste Wahl bleibt, Boris Magenta (2.0.0) ----------
+function chosenColors(){
+  try{ return JSON.parse(localStorage.getItem("stundenliste_color_chosen")||"{}"); }catch{ return {}; }
+}
+function markColorChosen(name){
+  const c=chosenColors(); c[L.normName(name)]=true;
+  try{ localStorage.setItem("stundenliste_color_chosen",JSON.stringify(c)); }catch{}
+}
+async function claimColor(name,color){
+  const clean=L.cleanPersonName(name), key=L.normName(clean);
+  if (!clean || L.isReservedColor(color)) return {ok:false,color:L.colorFor(clean,customColors)};
+  const existing=customColors[key];
+  if (chosenColors()[key] && existing && existing!==color)
+    return {ok:false,color:existing};
+  customColors[key]=color; markColorChosen(clean);
+  registeredPersons=L.registerPersonName(registeredPersons,clean,color);
+  hiddenPersons.delete(key); savePersonRegister(); render();
+  if (shared){ try{ await rpc("set_color",{p_code:groupCode(),p_name:clean,p_color:color}); serverPersons.add(key); }catch{} }
+  return {ok:true,color};
+}
+async function ensureBorisMagenta(){
+  // Bobbys Wunsch (01.01.2027): Boris = Magenta, in Planen + Stunden.
+  try{ if (localStorage.getItem("stundenliste_boris_magenta")==="1") return; }catch{}
+  customColors["boris"]="#ff00ff"; markColorChosen("Boris");
+  registeredPersons=L.registerPersonName(registeredPersons,"Boris","#ff00ff");
+  savePersonRegister();
+  try{ localStorage.setItem("stundenliste_boris_magenta","1"); }catch{}
+  if (shared){ try{ await rpc("set_color",{p_code:groupCode(),p_name:"Boris",p_color:"#ff00ff"}); serverPersons.add("boris"); }catch{} }
+  render();
+}
+// Brücke für den Planen-Bereich (plan.js): gleicher Code, Namen, Farben.
+window.StundenBridge={
+  t, tp, esc, locale, groupCode, rpc,
+  get shared(){ return shared; },
+  colorFor:name=>L.colorFor(name,customColors),
+  hasChosenColor:name=>!!chosenColors()[L.normName(name)],
+  claimColor, registerPerson, showInfoModal, closeInfoModal,
+  get lang(){ return lang; }
+};
+
 // ---------- Start ----------
 async function start(){
   if (shared && !groupCode()){ $("codeBox").hidden=false; $("app").hidden=true; return; }
@@ -1695,7 +1742,7 @@ async function start(){
   }
   resetForm();
   scrollToTopOnStart();
-  try{ await load(); scrollToTopOnStart(); maybeShowWhatsNew(); }
+  try{ await load(); await ensureBorisMagenta(); if (window.Planen) window.Planen.onReady(); scrollToTopOnStart(); maybeShowWhatsNew(); }
   catch(err){
     if (shared && /falscher Gruppen-Code|401|403/.test(err.message)){
       localStorage.removeItem("stundenliste_code"); alert(t("groupCodeWrong")); start();
@@ -1704,4 +1751,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=40").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=41").catch(()=>{});

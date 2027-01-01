@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stundenliste</title>
-<link rel="stylesheet" href="styles.css?v=40">
+<link rel="stylesheet" href="styles.css?v=41">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,7 +19,7 @@
   <h1>🕐 <span data-i18n="appTitle">Stundenliste</span></h1>
   <p class="companyLine">SecuriTeam-Sicherheitsdienst GmbH · Im Michelsfeld 6, 53227 Bonn</p>
   <p class="hint" data-i18n="shareHint">Link nur in der Gruppe teilen. Wer den Link und den Gruppen-Code hat, kann eintragen und ändern.</p>
-  <p class="versionPill">🏷️ <span data-i18n="version">Version</span> 1.14.2</p>
+  <p class="versionPill">🏷️ <span data-i18n="version">Version</span> 2.0.0</p>
   <p id="modeBanner" class="banner" hidden></p>
 </header>
 
@@ -31,6 +31,11 @@
 </section>
 
 <main id="app" hidden>
+  <nav class="areaNav noprint" aria-label="Bereich">
+    <button type="button" id="areaHours" aria-pressed="true">🕐 <span data-i18n="areaHours">Stunden</span></button>
+    <button type="button" id="areaPlan" aria-pressed="false">🗓️ <span data-i18n="areaPlan">Planen</span></button>
+  </nav>
+  <div id="hoursArea">
   <section class="card importCard">
     <h2 data-i18n="importTitle">⚡ Schnell: Stunden reinkopieren</h2>
     <p class="hint" data-i18n="importHint">Der einfachste Weg: Text aus WhatsApp hier einfügen oder Screenshot hochladen, Vorschau prüfen, übernehmen – fertig. Korrigierten Zettel einfach erneut hochladen: Die App erkennt selbst, was unverändert, korrigiert, neu oder fehlend ist. Das Bild bleibt auf deinem Gerät.</p>
@@ -140,6 +145,35 @@
     </div>
   </section>
 
+  </div>
+  <section id="planArea" hidden>
+    <p class="hint" data-i18n="planSub">Wer kann wann arbeiten? Tippe in ein Feld, um dich einzutragen.</p>
+    <div id="planSyncBanner" class="banner" hidden></div>
+    <div id="planDemoBanner" class="banner planDemoBanner" hidden></div>
+    <section class="card">
+      <div class="row spread planWeekNav">
+        <button type="button" id="planPrevWeek">◀</button>
+        <div class="planWeekMid"><div id="planWeekRange"></div><div id="planWeekWhich" class="hint"></div></div>
+        <button type="button" id="planNextWeek">▶</button>
+      </div>
+      <button type="button" class="primary" id="planThisWeek"></button>
+    </section>
+    <section class="card">
+      <label><span data-i18n="yourName">Dein Name</span>
+        <input id="planName" maxlength="40" autocomplete="name"></label>
+      <label data-i18n="yourColor">Deine Farbe</label>
+      <div id="planSwatches" class="planSwatches"></div>
+      <p class="hint" id="planColorHint"></p>
+    </section>
+    <div id="planGrid" class="planGrid"></div>
+    <section class="card">
+      <button type="button" id="planDemoBtn" style="width:100%"></button>
+      <details><summary id="planSettingsSummary"></summary>
+        <label class="planCheck"><input type="checkbox" id="planDemoToggle"> <span id="planDemoToggleLabel"></span></label>
+        <button type="button" id="planClearMine" style="width:100%"></button>
+      </details>
+    </section>
+  </section>
   <section class="card noprint" id="versionCard">
     <div class="row spread"><h2 data-i18n="versionHistory">🏷️ Version &amp; Verlauf</h2>
     <button id="whatsNewBtn" type="button" data-i18n="whatsNew">✨ Das ist neu</button></div>
@@ -150,9 +184,11 @@
 <button id="toTopBtn" class="noprint" type="button" hidden data-i18n-aria="toTop" aria-label="Nach oben"><span aria-hidden="true">↑</span> <span data-i18n="toTop">Nach oben</span></button>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="config.js?v=40"></script>
-<script src="i18n.js?v=40"></script>
-<script src="logic.js?v=40"></script>
-<script src="app.js?v=40"></script>
+<script src="config.js?v=41"></script>
+<script src="i18n.js?v=41"></script>
+<script src="logic.js?v=41"></script>
+<script src="app.js?v=41"></script>
+<script src="plan-logic.js?v=41"></script>
+<script src="plan.js?v=41"></script>
 </body>
 </html>

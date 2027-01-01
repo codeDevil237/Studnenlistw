@@ -498,15 +498,15 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "1.14.2"'),"APP_VERSION 1.14.2");
+assert(app1102.includes('const APP_VERSION = "2.0.0"'),"APP_VERSION 2.0.0");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("1.14.2") && !index1102.includes("?v=39") && index1102.includes("?v=40"),
-  "index.html Version + Cache ?v=40");
-assert(app1102.includes('register("sw.js?v=40")'),"Service Worker ?v=40");
-assert(sw1102.includes('"stundenliste-v40"'),"Cache-Version v40");
+assert(index1102.includes("2.0.0") && !index1102.includes("?v=40") && index1102.includes("?v=41"),
+  "index.html Version + Cache ?v=41");
+assert(app1102.includes('register("sw.js?v=41")'),"Service Worker ?v=40");
+assert(sw1102.includes('"stundenliste-v41"'),"Cache-Version v40");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -562,7 +562,7 @@ for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","he
   }
 const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
-assert(app1110.includes('changelogBullets("whatsNew1142")'),"Das ist neu aktuell");
+assert(app1110.includes('changelogBullets("whatsNew200")'),"Das ist neu aktuell");
 assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
 assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
 const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -608,7 +608,7 @@ for (const key of ["cl1120","whatsNew1120","impOpenShifts","sameStartEnd","help1
     if (key==="whatsNew1120") assert(text.split("\n").filter(Boolean).length<=5);
   }
 const app1120=require("fs").readFileSync(__dirname+"/app.js","utf8");
-assert(app1120.includes('APP_VERSION = "1.14.2"'));
+assert(app1120.includes('APP_VERSION = "2.0.0"'));
 assert(app1120.includes('["1.12.0","2026-12-31","cl1120"]'));
 assert(app1120.includes('t("help16")'),"Hilfe/Demo Teamplan");
 assert(app1120.includes('t("sameStartEnd")'),"manuell gleiche Zeiten blockiert");
@@ -726,3 +726,75 @@ assert(app1142.includes('t("help18")'),"Hilfe/Demo Register-Zahlen");
 const versionen1142=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
 assert(versionen1142.includes("## 1.14.2 — 2027-01-01 (Prüf-Link ?v=40)"),"VERSIONEN.md 1.14.2");
 console.log("Register-Tests 1.14.2 bestanden ✔");
+
+// 2.0.0 Integration Planen + Stunden, erste Farbe bleibt, Boris Magenta
+const WP=require("./plan-logic.js");
+assert.strictEqual(WP.entriesInField([WP.makeEntry("p1","Boris","2027-01-04","frueh","06:00","12:00","#ff00ff")],"2027-01-04","frueh")[0].color,"#ff00ff");
+assert.strictEqual(WP.textOn("#ff00ff"),"#ffffff","Magenta mit weißer Schrift lesbar");
+for (const key of ["areaHours","areaPlan","colorFirstWins","colorKept","planAskTimes","planOptionalUntil","help19","cl200","whatsNew200"])
+  for (const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key], lang.code+" "+key+" fehlt");
+const app200=require("fs").readFileSync(__dirname+"/app.js","utf8");
+const index200=require("fs").readFileSync(__dirname+"/index.html","utf8");
+const plan200=require("fs").readFileSync(__dirname+"/plan.js","utf8");
+assert(app200.includes('["2.0.0","2027-01-01","cl200"]'),"Changelog 2.0.0");
+assert(app200.includes('t("help19")'),"Hilfe Planen");
+assert(app200.includes("#ff00ff")&&app200.includes("ensureBorisMagenta"),"Boris Magenta");
+assert(app200.includes("colorFirstWins"),"Erste Farbe bleibt Stunden");
+assert(index200.includes('id="areaPlan"')&&index200.includes('id="planArea"')&&index200.includes('id="hoursArea"'),"Bereiche Planen/Stunden");
+assert(index200.includes("plan.js?v=41")&&index200.includes("plan-logic.js?v=41"),"Plan-Skripte Cache v41");
+assert(plan200.includes("wp_list")&&plan200.includes("wp_upsert")&&plan200.includes("pendingDeletes"),"Planen Sync bestehende Tabellen");
+assert(plan200.includes("claimColor"),"Planen Farbe über Register");
+const versionen200=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
+assert(versionen200.includes("## 2.0.0 — 2027-01-01 (Prüf-Link ?v=41)"),"VERSIONEN.md 2.0.0");
+console.log("Integrations-Tests 2.0.0 bestanden ✔");
+
+// Fiktiver Komplett-Durchlauf 2.0.0 (Bobbys Wunsch 01.01.2027):
+// Team-Woche planen + Stunden importieren/korrigieren, nur Testdaten.
+(function fictionalRun(){
+  const dates=WP.weekDates(WP.mondayOf(new Date(2027,0,1),1));
+  assert.strictEqual(dates[0],"2027-01-04","Planen startet nächste Woche (Mo 04.01.2027)");
+  assert.strictEqual(dates[6],"2027-01-10","Woche Mo–So");
+  const plan=[
+    WP.makeEntry("f1","Amina",dates[0],"frueh","06:00","14:00","#81d4fa"),
+    WP.makeEntry("f2","Cem",dates[0],"frueh","06:00","14:00","#a5d6a7"),
+    WP.makeEntry("f3","Dana",dates[0],"frueh","07:00","14:00","#f48fb1"),
+    WP.makeEntry("f4","Elif",dates[0],"frueh","06:00","13:00","#ce93d8"),
+    WP.makeEntry("f5","Boris",dates[0],"frueh","06:00","12:00","#ff00ff"),
+    WP.makeEntry("f6","Boris",dates[2],"spaet","14:00","22:00","#ff00ff"),
+    WP.makeEntry("f7","Elif",dates[4],"nacht","22:00","06:00","#ce93d8"),
+    WP.makeEntry("f8","Cem",dates[6],"nacht","22:00","06:00","#a5d6a7")];
+  assert.strictEqual(WP.entriesInField(plan,dates[0],"frueh").length,5,"5 Personen in einem Feld");
+  assert.strictEqual(WP.timeLabel("06:00","12:00","frueh"),"06:00–12:00 · nur bis 12:00","nur-bis lesbar");
+  assert.strictEqual(WP.findOverlaps(plan,"Boris",dates[0],"spaet","11:00","19:00",null).length,1,"Überschneidung erkannt");
+  assert.strictEqual(WP.findOverlaps(plan,"Cem",dates[0],"nacht","22:00","06:00",null).length,0,"keine falsche Überschneidung");
+  // Stunden: Militärzeiten + Teamplan/OFFEN + Korrektur alt→neu
+  const imp=L.parseImport("Boris\n04.01 0600-1200\n05.01 0600-1200\n06.01 1400-2200\n07.01 Sa\n7-13:30 Amina\n14:30-20:30 OFFEN",2027,"");
+  assert.strictEqual(imp.entries.length,4,"Import fiktiv: 4 Einträge");
+  assert.deepStrictEqual(imp.openShifts,["14:30-20:30 OFFEN"],"OFFEN keine Person");
+  const existing=imp.entries.map((e,i)=>({...e,id:"h"+i,kind:"ist"}));
+  const corrected=L.parseImport("Boris\n04.01 0600-1300\n06.01 1400-2200\n07.01 0600-1200",2027,"").entries
+    .map(e=>({...e,kind:"ist"}));
+  const cls=L.classifyImport(corrected,existing);
+  assert.strictEqual(cls[0].status,"corrected","Korrektur erkannt");
+  assert.strictEqual(cls[0].oldEnd,"12:00","alt→neu: alt 12:00");
+  assert.strictEqual(cls[1].status,"unchanged","Identisches still überspringen");
+  const missing=L.importMissingEntries(corrected,existing);
+  assert.strictEqual(missing.length,1,"Fehlender Eintrag gemeldet, nicht gelöscht");
+  // Kollision + Pausen + Master-Summen + Monatsgrenze Nacht
+  const hours=[
+    {name:"Boris",date:"2027-01-31",start:"22:00",end:"06:00",kind:"ist"},
+    {name:"boris",date:"2027-01-04",start:"06:00",end:"12:00",kind:"ist"},
+    {name:"Amina",date:"2027-01-04",start:"07:00",end:"13:30",kind:"ist"}];
+  assert.strictEqual(L.conflictPairs(hours).length,1,"Kollision Boris/Amina genau einmal");
+  assert.strictEqual(L.breakDeduction(360),0,"6 Std. keine Pause");
+  assert.strictEqual(L.breakDeduction(361),30,"über 6 Std. 30 Min.");
+  assert.strictEqual(L.breakDeduction(541),45,"über 9 Std. 45 Min.");
+  const sum=L.summarizeEntries(hours);
+  assert.strictEqual(Object.keys(sum.byPerson).length,2,"Boris/boris eine Summe");
+  assert.strictEqual(sum.byPerson.Boris.grossMin,840,"Boris brutto 14 Std.");
+  assert.strictEqual(sum.byPerson.Boris.breakMin,30,"Boris Pause nur Nacht 30 (8 Std.)");
+  assert.strictEqual(sum.byPerson.Boris.netMin,810,"Boris netto exakt");
+  assert.strictEqual(sum.byDay["2027-01-31"],450,"Nachtschicht Monatsgrenze zählt am Starttag");
+  assert.strictEqual(sum.totals.shifts,3,"Keine doppelten Einträge in Summe");
+  console.log("Fiktiver Komplett-Durchlauf 2.0.0 bestanden ✔");
+})();

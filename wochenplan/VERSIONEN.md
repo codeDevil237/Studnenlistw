@@ -1,5 +1,7 @@
 # Wochenplan – Versionen
 
+> Aufgegangen in Stundenliste 2.0.0 (2027-01-01): Der Wochenplan ist jetzt der Bereich „Planen“ in der gemeinsamen App. Der alte Link …/wochenplan/ leitet dorthin weiter. Einträge bleiben erhalten.
+
 ## 0.2.1 – 2027-01-01
 - Frischblick-Fixes: Ausstehende Löschungen tauchen nach Verbindungsproblemen nicht wieder auf, eigene Zeitänderungen werden vom Abgleich nicht zurückgesetzt, ausstehende Änderungen werden beim Verbinden nachgesendet.
 - Warnung vor Ändern/Austragen von Einträgen, die nicht auf diesem Gerät erstellt wurden; „Meine Einträge entfernen“ löscht nur eigene Geräte-Einträge.

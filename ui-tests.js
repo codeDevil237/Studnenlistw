@@ -33,6 +33,7 @@ class FakeEl {
   querySelectorAll(){ return []; }
   closest(){ return null; }
   scrollIntoView(){}
+  focus(){}
   setPointerCapture(){}
   reset(){}
   click(){ if (this.onclick) return this.onclick(); }
@@ -65,6 +66,7 @@ function parseCheckboxes(sourceHtml, attr) {
   }
   return out;
 }
+let planBtnCache={html:"",btns:[]}, swatchCache={html:"",btns:[]};
 const documentStub = {
   title: "",
   documentElement: new FakeEl("html"),
@@ -81,6 +83,18 @@ const documentStub = {
       return parseCheckboxes(elById("impPreview").innerHTML,"data-imp").filter(c=>c.checked);
     if (sel === "[data-imp-missing]:checked")
       return parseCheckboxes(elById("impPreview").innerHTML,"data-imp-missing").filter(c=>c.checked);
+    if (sel === "[data-plan-date]") {
+      const h=elById("planGrid").innerHTML;
+      if (planBtnCache.html!==h) planBtnCache={html:h,btns:[...h.matchAll(/data-plan-date="([^"]+)" data-plan-shift="([^"]+)"/g)].map(m=>{
+        const b=new FakeEl("button"); b.dataset.planDate=m[1]; b.dataset.planShift=m[2]; return b; })};
+      return planBtnCache.btns;
+    }
+    if (sel === "[data-plan-color]") {
+      const h=elById("planSwatches").innerHTML;
+      if (swatchCache.html!==h) swatchCache={html:h,btns:[...h.matchAll(/data-plan-color="([^"]+)"/g)].map(m=>{
+        const b=new FakeEl("button"); b.dataset.planColor=m[1]; return b; })};
+      return swatchCache.btns;
+    }
     return [];
   }
 };
@@ -101,6 +115,14 @@ const seed = [
   {id:"plan1",name:"Alex",date:day(2),start:"07:00",end:"15:00",note:"",demo:false,kind:"plan"}
 ];
 localStorage.setItem("stundenliste_entries", JSON.stringify(seed));
+// Fiktiver Durchlauf Planen: naechste Woche, 4 Teammitglieder Mo frueh
+const WPlogic = require("./plan-logic.js");
+const planDates = WPlogic.weekDates(WPlogic.mondayOf(new Date(),1));
+const planSeed = ["Amina","Cem","Dana","Elif"].map((n,i)=>WPlogic.makeEntry(
+  "plan-seed-"+i,n,planDates[0],"frueh","06:00","14:00",WPlogic.PALETTE[i]));
+localStorage.setItem("wp_entries", JSON.stringify(planSeed));
+localStorage.setItem("wp_myName", JSON.stringify("Boris"));
+localStorage.setItem("wp_ownIds", JSON.stringify([]));
 localStorage.setItem("stundenliste_seeded","1");
 localStorage.setItem("stundenliste_last_seen_version","1.10.1");
 sessionStorage.setItem("stundenliste_admin","test-master");
@@ -115,6 +137,7 @@ const context = {
   console, setTimeout, clearTimeout, Intl, Date, JSON, Math, Promise, Set, Map,
   document: documentStub, localStorage, sessionStorage,
   navigator: {}, crypto: require("crypto").webcrypto,
+  location: {hash:""}, innerWidth: 390, addEventListener(){},
   alert: m => alerts.push(String(m)),
   confirm: m => { confirmMessages.push(String(m)); return confirmResult; },
   prompt: () => null,
@@ -134,7 +157,7 @@ const context = {
 context.window = context;
 context.globalThis = context;
 vm.createContext(context);
-for (const file of ["i18n.js","logic.js","app.js"])
+for (const file of ["i18n.js","logic.js","app.js","plan-logic.js","plan.js"])
   vm.runInContext(fs.readFileSync(path.join(dir,file),"utf8"), context, {filename:file});
 const tick = () => new Promise(r=>setTimeout(r,10));
 const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries"));
@@ -241,10 +264,10 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(context._scrollTopCalls>=1 && context._lastScroll[1]===0,"Beim Start nach oben gescrollt");
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("1.14.2"), "What's New 1.14.2");
-  assert(whatsHtml.includes("Fokus-Monat"), "What's New erklärt Register-Korrektur");
+  assert(whatsHtml.includes("2.0.0"), "What's New 2.0.0");
+  assert(whatsHtml.includes("Planen"), "What's New erklärt Planen");
   assert(whatsHtml.includes('id="whatsNewDemo"'), "What's New mit Demo-Knopf");
-  assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,3, "What's New kurz: 3 Stichpunkte");
+  assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,4, "What's New kurz: 4 Stichpunkte");
   assert(!whatsHtml.includes("coverageBar"), "What's New ohne alte Abdeckungs-Grafik");
   context.showCollisionHelp();
   assert(elById("infoModal").innerHTML.includes("LBH"), "Hilfe erklärt LBH");
@@ -471,19 +494,19 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const clickVersion = (kind, value) => versionEl.onclick({target:{closest: sel =>
     sel.includes(kind) ? {dataset: kind==="data-version-all" ? {versionAll:value} : {versionToggle:value}} : null}});
   // Ausgangslage herstellen (neueste offen, Rest zu), falls vorher geändert
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.14.2");
-  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,21, "21 Versionen als Zeilen");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.0.0");
+  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,22, "22 Versionen als Zeilen");
   assert.strictEqual(openCount(),1, "Nur neueste Version offen");
-  assert(versionHtml().includes('data-version-toggle="1.14.2"'), "Neueste Zeile vorhanden");
-  assert(/data-version-toggle="1\.14\.2"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
+  assert(versionHtml().includes('data-version-toggle="2.0.0"'), "Neueste Zeile vorhanden");
+  assert(/data-version-toggle="2\.0\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
   assert(/data-version-toggle="1\.10\.2"[^>]*aria-expanded="false"/.test(versionHtml()), "Ältere eingeklappt (aria)");
   assert(versionHtml().includes("2026-12-31"), "Datum in der Zeile");
   assert(versionHtml().includes(I18N.DICT.de.cl1101.split("\n")[0]), "Kurzzeile der älteren Version");
   assert(versionHtml().includes(I18N.DICT.de.versionShowAll), "Alle anzeigen vorhanden");
   assert(versionHtml().includes(I18N.DICT.de.versionCollapseAll), "Alle einklappen vorhanden");
-  const newestBullets = versionHtml().split('id="versionBody-1-14-2"')[1].split("</ul>")[0];
+  const newestBullets = versionHtml().split('id="versionBody-2-0-0"')[1].split("</ul>")[0];
   assert((newestBullets.match(/<li>/g)||[]).length<=5, "Neueste offen mit max. 5 Stichpunkten");
-  assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,4, "Neueste: 4 Stichpunkte");
+  assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,5, "Neueste: 5 Stichpunkte");
   // Ältere Version antippen: auf, dann wieder zu
   clickVersion("data-version-toggle","1.10.1");
   assert.strictEqual(openCount(),2, "Toggle öffnet ältere Version");
@@ -492,7 +515,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(openCount(),1, "Toggle klappt wieder zu");
   // Alle anzeigen / alle einklappen
   clickVersion("data-version-all","open");
-  assert.strictEqual(openCount(),21, "Alle anzeigen öffnet alle");
+  assert.strictEqual(openCount(),22, "Alle anzeigen öffnet alle");
   assert(versionHtml().includes('data-version-all="open" disabled'), "Alle anzeigen dann deaktiviert");
   clickVersion("data-version-all","close");
   assert.strictEqual(openCount(),0, "Alle einklappen schließt alle");
@@ -507,8 +530,73 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(documentStub.documentElement.dir,"rtl");
   assert(versionHtml().includes(I18N.DICT.ar.cl190.split("\n")[0]), "Kurzzeile Arabisch (RTL)");
   context.setLanguage("de"); await tick();
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.14.2");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.0.0");
   assert.strictEqual(openCount(),1, "Zurück zur Ausgangslage: neueste offen");
+
+  // --- Fiktiver Komplett-Durchlauf 2.0.0: Planen <-> Stunden ---
+  context.setLanguage("de"); await tick();
+  elById("areaPlan").onclick(); await tick();
+  assert.strictEqual(elById("planArea").hidden,false,"Planen-Bereich sichtbar");
+  assert.strictEqual(elById("hoursArea").hidden,true,"Stunden-Bereich versteckt");
+  assert(elById("planGrid").innerHTML.includes("Amina"),"Planen zeigt Team-Namen");
+  assert(elById("planGrid").innerHTML.includes("4 Personen"),"4 Personen im Feld gezaehlt");
+  const planField=(date,shift)=>documentStub.querySelectorAll("[data-plan-date]")
+    .find(b=>b.dataset.planDate===date&&b.dataset.planShift===shift);
+  // Boris tippt besetztes Feld -> Zeiten veraendern? -> nur bis 12:00
+  planField(planDates[0],"frueh").onclick(); await tick();
+  assert(elById("infoModal").innerHTML.includes(I18N.DICT.de.planAskTimes),"Frage Zeiten veraendern");
+  elById("planAskUntil").onclick(); await tick();
+  elById("planEndTime").value="12:00";
+  elById("planEndTime").oninput();
+  elById("planSaveTimes").onclick(); await tick();
+  let wpNow=JSON.parse(localStorage.getItem("wp_entries"));
+  const borisPlan=wpNow.find(e=>e.name==="Boris");
+  assert(borisPlan && borisPlan.end==="12:00","Boris nur bis 12:00 eingetragen");
+  assert.strictEqual(borisPlan.color,"#ff00ff","Boris Magenta in Planen");
+  assert(elById("planGrid").innerHTML.includes("5 Personen"),"5 Personen im Feld");
+  assert(elById("planGrid").innerHTML.includes("nur bis 12:00"),"nur-bis lesbar am Namen");
+  assert(elById("planGrid").innerHTML.includes("#ff00ff"),"Magenta-Chip sichtbar");
+  // Austragen + Rueckgaengig (Toast sichtbar)
+  planField(planDates[0],"frueh").onclick(); await tick();
+  elById("planRemove").onclick(); await tick();
+  wpNow=JSON.parse(localStorage.getItem("wp_entries"));
+  assert(!wpNow.some(e=>e.name==="Boris"),"Boris ausgetragen");
+  assert.strictEqual(elById("planToast").hidden,false,"Rueckgaengig-Toast sichtbar");
+  elById("planToastUndo").onclick(); await tick();
+  wpNow=JSON.parse(localStorage.getItem("wp_entries"));
+  assert(wpNow.some(e=>e.name==="Boris"&&e.color==="#ff00ff"),"Rueckgaengig stellt Boris Magenta wieder her");
+  // Erste Farbe bleibt: Boris kann Magenta nicht verlieren
+  const swatch=c=>documentStub.querySelectorAll("[data-plan-color]").find(b=>b.dataset.planColor===c);
+  await swatch("#81d4fa").onclick(); await tick();
+  assert(elById("planToast").innerHTML.includes(I18N.DICT.de.colorKept.slice(0,20)),"Farbkonflikt klare Meldung");
+  wpNow=JSON.parse(localStorage.getItem("wp_entries"));
+  assert(wpNow.find(e=>e.name==="Boris").color==="#ff00ff","Magenta bleibt trotz Farbversuch");
+  // Demo klar getrennt: Demo an, Tippen aendert keine echten Eintraege
+  const beforeDemo=localStorage.getItem("wp_entries");
+  elById("planDemoToggle").checked=true; elById("planDemoToggle").onchange(); await tick();
+  assert.strictEqual(elById("planDemoBanner").hidden,false,"Demo-Banner sichtbar");
+  assert(elById("planGrid").innerHTML.includes("5 Personen"),"Demo zeigt 5 Personen frueh");
+  planField(planDates[1],"spaet").onclick(); await tick();
+  assert.strictEqual(localStorage.getItem("wp_entries"),beforeDemo,"Demo veraendert keine echten Eintraege");
+  elById("planDemoToggle").checked=false; elById("planDemoToggle").onchange(); await tick();
+  // Demo-Intro interaktiv bis 5 Personen
+  elById("planDemoBtn").onclick(); await tick();
+  for(let i=0;i<4;i++) elById("planDemoField").onclick();
+  assert(elById("planDemoHint").textContent.includes("5"),"Demo-Intro zaehlt bis 5");
+  // Sprache Arabisch RTL in Planen, dann zurueck + Bereich Stunden
+  context.setLanguage("ar"); await tick();
+  assert.strictEqual(documentStub.documentElement.dir,"rtl","AR RTL");
+  assert(elById("planGrid").innerHTML.includes(I18N.DICT.ar.earlyShift),"Planen Arabisch Frueh");
+  context.setLanguage("de"); await tick();
+  elById("areaHours").onclick(); await tick();
+  assert.strictEqual(elById("hoursArea").hidden,false,"Zurueck zu Stunden");
+  assert.strictEqual(elById("planArea").hidden,true,"Planen versteckt");
+  // Das-ist-neu-Demo-Knopf oeffnet Planen-Demo (nicht Kollisionen)
+  context.showWhatsNew(); await tick();
+  elById("whatsNewDemo").onclick(); await tick();
+  assert.strictEqual(elById("planArea").hidden,false,"WhatsNew-Demo wechselt zu Planen");
+  assert(elById("infoModal").innerHTML.includes("planDemoField"),"WhatsNew-Demo ist Planen-Demo");
+  elById("areaHours").onclick(); await tick();
 
   console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig, Versionsverlauf)");
 })().catch(err => { console.error(err); process.exit(1); });

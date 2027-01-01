@@ -8,6 +8,29 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 2.0.0 — 2027-01-01 (Prüf-Link ?v=41)
+- Planen + Stunden in einer App
+- Wochenplan Mo–So Früh/Spät/Nacht
+- Gleicher Code, Namen und Farben
+- Erste Farbe bleibt, Boris Magenta
+- Alter Wochenplan-Link leitet weiter
+- Integration des Wochenplans (bis 0.2.1) als Bereich
+  „Planen“ neben „Stunden“, zwei große Bereichs-Knöpfe
+  oben, ein Link, ein Gruppen-Code. Bestehende Stunden-
+  und Wochenplan-Einträge bleiben erhalten (gleiche
+  Supabase-Tabellen/Funktionen, lokale wp_*-Schlüssel).
+  Planen: Mo–So, Früh/Spät/Nacht, Start nächste Woche,
+  Feld wächst bis 5+ Personen, „Zeiten verändern?“,
+  optional „nur bis“/„erst ab“, Warnungen vor fremden
+  Einträgen/Vergangenheit/Überschneidung, ausstehende
+  Löschungen/Änderungen überleben Verbindungsabbrüche.
+  Wer eine Farbe zuerst wählt, behält sie (klare Meldung
+  statt Überschreiben); Boris ist Magenta in beiden
+  Bereichen, andere Farben unverändert. Alle Planen-
+  Texte in 7 Sprachen, Demo/Hilfe/„Das ist neu“
+  angepasst. Alter Link …/wochenplan/ leitet auf die
+  gemeinsame App (Bereich Planen) weiter.
+
 ## 1.14.2 — 2027-01-01 (Prüf-Link ?v=40)
 - Register-Zahlen nur noch Fokus-Monat
 - Schichtzahl steht mit Monat dabei
