@@ -20,13 +20,13 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.11.0";
-// Version & Verlauf (1.11.0): je Version [Nummer, Datum, i18n-Schlüssel].
+const APP_VERSION = "1.12.0";
+// Version & Verlauf (1.12.0): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -672,9 +672,10 @@ function render(){
   // Nachtschichten zählen genau einmal am Starttag.
   const stats = L.summarizeEntries(all);
   const byPerson = stats.byPerson, byDay = stats.byDay;
-  const maxNet = Math.max(0,...persons.map(p=>byPerson[p] ? byPerson[p].netMin : 0));
+  const personStats = p => Object.values(byPerson).find(x=>L.normName(x.name)===L.normName(p));
+  const maxNet = Math.max(0,...persons.map(p=>personStats(p) ? personStats(p).netMin : 0));
   const chartHTML = persons.map(p=>{
-    const netMin=byPerson[p] ? byPerson[p].netMin : 0;
+    const netMin=personStats(p) ? personStats(p).netMin : 0;
     const bar=L.proportionalBar(netMin,maxNet,stats.totals.netMin);
     return `<div class="netChartRow">
       <span class="netChartName"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span><strong>${esc(p)}</strong></span>
@@ -685,7 +686,7 @@ function render(){
   $("masterSummary").innerHTML = persons.length ?
     `<p class="hint">${esc(t("summaryHint"))}<br>${esc(t("lbhNotCounted"))}</p>
      <table><tr><th>${esc(t("person"))}</th><th>${esc(t("shifts"))}</th><th>${esc(t("gross"))}</th><th>${esc(t("break"))}</th><th>${esc(t("net"))}</th></tr>` +
-    persons.map(p=>{const st=byPerson[p]||{shifts:0,grossMin:0,breakMin:0,netMin:0};
+    persons.map(p=>{const st=personStats(p)||{shifts:0,grossMin:0,breakMin:0,netMin:0};
       return `<tr class="${st.shifts?"":"personZeroRow"}"><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong>${st.shifts?"":` <small>${esc(t("noEntries"))}</small>`} ${st.shifts?`<button type="button" data-info-person="${esc(p)}" title="${esc(t("infoTitle",{name:p}))}" aria-label="${esc(t("infoAria",{name:p}))}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">${esc(t("correct"))}</button>`:""} <button type="button" class="summaryCorrectBtn deletePersonBtn" data-delete-person="${esc(p)}">${esc(t("deleteName"))}</button></td><td>${st.shifts}</td><td>${fmtHours(st.grossMin)}</td><td>−${fmtHours(st.breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(st.netMin)}))}</strong></td></tr>`;}).join("") + `</table>
      <div class="netChart" role="img" aria-label="${esc(t("netChartTitle"))}">
        <strong>${esc(t("netChartTitle"))}</strong>
@@ -699,12 +700,12 @@ function render(){
     const name=btn.dataset.infoPerson, box=$("personInfo");
     if (box.dataset.open===name){ box.innerHTML=""; box.dataset.open=""; return; }
     box.dataset.open=name;
-    const rows=all.filter(e=>e.name===name).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
+    const rows=all.filter(e=>L.normName(e.name)===L.normName(name)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
       .map(e=>{const d=L.interval(e).durationMin;
         return `<tr><td>${esc(fmtDay(e.date))}</td><td>${e.start}–${e.end}</td><td>${esc(t("durationH",{h:fmtHours(d)}))}</td><td>${L.breakDeduction(d)?"−"+t("durationM",{m:L.breakDeduction(d)}):"–"}</td><td><strong>${esc(t("durationH",{h:fmtHours(L.netMinutes(d))}))}</strong></td></tr>`;}).join("");
     box.innerHTML=`<div class="card" style="margin:8px 0"><strong>${esc(t("recheck",{name}))}</strong>
       <table><tr><th>${esc(t("day"))}</th><th>${esc(t("time"))}</th><th>${esc(t("gross"))}</th><th>${esc(t("break"))}</th><th>${esc(t("net"))}</th></tr>${rows}
-      <tr><td colspan="2"><strong>${esc(t("sum"))}</strong></td><td><strong>${esc(t("durationH",{h:fmtHours(byPerson[name].grossMin)}))}</strong></td><td>−${fmtHours(byPerson[name].breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(byPerson[name].netMin)}))}</strong></td></tr></table></div>`;
+      <tr><td colspan="2"><strong>${esc(t("sum"))}</strong></td><td><strong>${esc(t("durationH",{h:fmtHours(personStats(name).grossMin)}))}</strong></td><td>−${fmtHours(personStats(name).breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(personStats(name).netMin)}))}</strong></td></tr></table></div>`;
   });
   $("daySummary").innerHTML = Object.keys(byDay).sort().map(d=>
     `<div class="daySummaryRow"><span>${esc(fmtShortDay(d))}</span><strong>${esc(t("netHours",{hours:fmtHours(byDay[d])}))}</strong></div>`).join("") || `<p class="empty">${esc(t("noData"))}</p>`;
@@ -730,6 +731,11 @@ $("entryForm").addEventListener("submit", async ev => {
   const entry = {id: editingId || uid(), name:$("fName").value.trim(), date:$("fDate").value,
     start:$("fStart").value, end:$("fEnd").value, note:$("fNote").value.trim(),
     demo: old ? old.demo : false, kind: old ? (old.kind||"ist") : "ist", createdAt: old ? old.createdAt : now, updatedAt: now};
+  if (entry.start && entry.start===entry.end){
+    alert(t("sameStartEnd"));
+    $("fEnd").focus();
+    return;
+  }
   const conf = L.conflictsDetailedFor(entry,
     entries.filter(e=>(e.kind||"ist")===(entry.kind||"ist")));
   const dur = L.interval(entry).durationMin;
@@ -811,7 +817,8 @@ $("copyText").onclick = async () => {
     if (e.date!==last){ text += "\n" + fmtDay(e.date) + "\n"; last=e.date; }
     const d=L.interval(e).durationMin;
     text += t("copyLineGross",{range:e.start+"–"+e.end,name:e.name,hours:fmtHours(d)}) + (L.breakDeduction(d)?t("copyLineBreak",{min:L.breakDeduction(d),hours:fmtHours(L.netMinutes(d))}):"") + ")\n";
-    totals[e.name]=(totals[e.name]||0)+L.netMinutes(d);
+    const totalKey=Object.keys(totals).find(n=>L.normName(n)===L.normName(e.name)) || e.name;
+    totals[totalKey]=(totals[totalKey]||0)+L.netMinutes(d);
   }
   text += "\n" + t("sumsNet") + "\n" + Object.entries(totals).map(([n,m])=>`${n}: ${t("netHours",{hours:fmtHours(m)})}`).join("\n");
   const lbhGaps = monthLbhGaps();
@@ -850,6 +857,7 @@ let importMissing = [];
 let importCheck = [];
 let importErrors = [];
 let importMissingName = [];
+let importOpenShifts = [];
 let importAssumedName = "";
 let importKindSel = "ist";
 let importImageUrl = "";
@@ -1053,13 +1061,17 @@ function renderImportPreview(selection){
     ${group("new",t("impGroupNew"),t("impGroupNewExplain"))}
     ${missingHtml}
     ${group("unchanged",t("impGroupUnchanged"),t("impGroupUnchangedExplain"))}
-    ` : (importImageUrl?importImageHtml():"")+(importMissingName.length
+    ` : (importImageUrl?importImageHtml():"")+(importOpenShifts.length && !importMissingName.length && !importErrors.length
+      ? `<p class="warn" role="alert">${esc(t("impOpenShifts",{list:importOpenShifts.join(" | ")}))}</p>`
+      : importMissingName.length
       ? `<p class="warn" role="alert">${esc(t("impNameMissing"))}</p>`
       : `<p class="empty">${esc(t("impNoneRecognized"))}</p>`);
   if (importMissingName.length && (importCandidates.length||importMissing.length))
     $("impPreview").innerHTML += `<p class="warn" role="alert">${esc(t("impNameMissing"))}</p>`;
   if (importErrors.length)
     $("impPreview").innerHTML += `<p class="warn">${esc(t("impNotRecognized",{list:importErrors.join(" | ")}))}</p>`;
+  if (importOpenShifts.length && (importCandidates.length||importMissing.length))
+    $("impPreview").innerHTML += `<p class="warn">${esc(t("impOpenShifts",{list:importOpenShifts.join(" | ")}))}</p>`;
   const nSelected=selection.chosen.size+selection.missing.size;
   $("impDoBtn").hidden=!(importCandidates.length||importMissing.length);
   $("impDoBtn").disabled=!nSelected;
@@ -1071,10 +1083,11 @@ function renderImportPreview(selection){
 async function showImportPreview(){
   const year = +$("impYear").value || new Date().getFullYear();
   const fallbackName = $("impName").value.trim() || $("fName").value.trim() || localStorage.getItem("stundenliste_name") || "";
-  const {entries:found, errors, missingName} = L.parseImport($("impText").value, year, fallbackName);
+  const {entries:found, errors, missingName, openShifts} = L.parseImport($("impText").value, year, fallbackName);
   importKindSel=$("impKind").value;
   importErrors=errors;
   importMissingName=missingName||[];
+  importOpenShifts=openShifts||[];
   importAssumedName=(found.find(e=>e.nameAssumed)||{}).name||"";
   const raw = found.map(e => ({...e, id:uid(), demo:false, kind:importKindSel}));
   importCheck = entries;
@@ -1125,7 +1138,7 @@ $("impPreview").addEventListener("click",ev=>{
   const btn=ev.target.closest && ev.target.closest("[data-imp-action]");
   if (!btn) return;
   if (btn.dataset.impAction==="cancel"){
-    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importAssumedName=""; clearImportImage();
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importAssumedName=""; clearImportImage();
     $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
     $("impStatus").textContent=t("impCancelled");
     return;
@@ -1189,7 +1202,7 @@ $("impDoBtn").onclick = async () => {
     for (const name of [...new Set(importCandidates.map(c=>c.name))]) await registerPerson(name);
   const firstDate=(chosen[0]||deletions[0]).date;
   month = firstDate.slice(0,7);
-  importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importAssumedName=""; clearImportImage();
+  importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importAssumedName=""; clearImportImage();
   $("impText").value=""; $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
   $("impStatus").textContent=t("impDone",{c:corrected.length,n:fresh.length,d:deletions.length});
   await load();
@@ -1203,7 +1216,7 @@ $("impImage").addEventListener("change", async ev => {
   importImageUrl = URL.createObjectURL(file);
   importViewMode = "split";
   if (!window.Tesseract){
-    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importAssumedName="";
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importAssumedName="";
     renderImportPreview();
     $("impStatus").textContent = t("ocrUnavailable");
     ev.target.value = "";
@@ -1234,7 +1247,7 @@ $("impImage").addEventListener("change", async ev => {
     await showImportPreview();
     if (!importCandidates.length && !importMissingName.length) $("impStatus").textContent = t("ocrNoTimes");
   }catch(err){
-    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importAssumedName="";
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importAssumedName="";
     renderImportPreview();
     $("impStatus").textContent = t("ocrFailed");
   }
@@ -1521,7 +1534,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1530,7 +1543,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew1110").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew1120").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1637,4 +1650,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=34").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=35").catch(()=>{});

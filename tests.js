@@ -498,15 +498,15 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "1.11.0"'),"APP_VERSION 1.11.0");
+assert(app1102.includes('const APP_VERSION = "1.12.0"'),"APP_VERSION 1.11.0");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("1.11.0") && !index1102.includes("?v=33") && index1102.includes("?v=34"),
-  "index.html Version + Cache ?v=34");
-assert(app1102.includes('register("sw.js?v=34")'),"Service Worker ?v=34");
-assert(sw1102.includes('"stundenliste-v34"'),"Cache-Version v34");
+assert(index1102.includes("1.12.0") && !index1102.includes("?v=34") && index1102.includes("?v=35"),
+  "index.html Version + Cache ?v=35");
+assert(app1102.includes('register("sw.js?v=35")'),"Service Worker ?v=35");
+assert(sw1102.includes('"stundenliste-v35"'),"Cache-Version v35");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -562,9 +562,56 @@ for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","he
   }
 const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
-assert(app1110.includes('changelogBullets("whatsNew1110")'),"Das ist neu 1.11.0");
+assert(app1110.includes('changelogBullets("whatsNew1120")'),"Das ist neu aktuell");
 assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
 assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
 const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
 assert(versionen1110.includes("## 1.11.0 — 2026-12-31 (Prüf-Link ?v=34)"),"VERSIONEN.md 1.11.0");
 console.log("1.11.0-Tests bestanden ✔");
+
+// 1.12.0 Frischblick-Audit: Teamplan-Namen, OFFEN, unmögliche
+// Daten, gleiche Zeiten, Jahreswechsel, Namensschreibweise.
+const team=L.parseImport([
+  "05.12 Sa","2-7 Jamil","7-13:30 Boris","22-2 Yousif Kaskous",
+  "01.01 Fr","6-14:30 Siar","14:30-20:30 OFFEN"
+].join("\n"),2026,"Boris");
+assert.deepStrictEqual(team.entries.map(e=>[e.name,e.date,e.start,e.end]),[
+  ["Jamil","2026-12-05","02:00","07:00"],
+  ["Boris","2026-12-05","07:00","13:30"],
+  ["Yousif Kaskous","2026-12-05","22:00","02:00"],
+  ["Siar","2027-01-01","06:00","14:30"]],JSON.stringify(team));
+assert.deepStrictEqual(team.openShifts,["14:30-20:30 OFFEN"],"OFFEN ist keine Person");
+const inline=L.parseImport("Boris 05.12 08:00-12:00\nMario 05.12 12:00-16:00",2026,"");
+assert.deepStrictEqual(inline.entries.map(e=>e.name),["Boris","Mario"],"Name in derselben Zeile");
+for (const bad of ["31.02 08:00-12:00","29.02 08:00-12:00","31.04 08:00-12:00",
+                   "05.12 0800-0800","05.12 00:00-24:00"]){
+  const r=L.parseImport("Boris\n"+bad,2026,"");
+  assert.strictEqual(r.entries.length,0,bad+" abgelehnt");
+  assert.strictEqual(r.errors.length,1,bad+" sichtbar");
+}
+const leap=L.parseImport("Boris\n29.02 08:00-12:00",2028,"");
+assert.strictEqual(leap.entries[0].date,"2028-02-29","Schaltjahr geht");
+const newYear=L.parseImport("Boris\n30.12 22:00-06:00\n03.01 12:30-20:30\n04.01 16:00-2400",2026,"");
+assert.deepStrictEqual(newYear.entries.map(e=>e.date),
+  ["2026-12-30","2027-01-03","2027-01-04"],"Jahreswechsel richtiges Jahr");
+assert.strictEqual(newYear.entries[2].end,"00:00","24:00 als Ende = Mitternacht");
+const caseStats=L.summarizeEntries([
+  {name:"Boris",date:"2026-12-05",start:"08:00",end:"12:00"},
+  {name:"boris",date:"2026-12-06",start:"08:00",end:"12:00"}]);
+assert.strictEqual(Object.keys(caseStats.byPerson).length,1,"Boris/boris eine Person");
+assert.strictEqual(caseStats.byPerson.Boris.grossMin,480);
+for (const key of ["cl1120","whatsNew1120","impOpenShifts","sameStartEnd","help16"])
+  for (const lang of I18N.LANGS) {
+    const text=I18N.DICT[lang.code][key];
+    assert(text, lang.code+" "+key+" fehlt");
+    if (key==="cl1120") assert(text.split("\n").filter(Boolean).length<=5);
+    if (key==="whatsNew1120") assert(text.split("\n").filter(Boolean).length<=5);
+  }
+const app1120=require("fs").readFileSync(__dirname+"/app.js","utf8");
+assert(app1120.includes('APP_VERSION = "1.12.0"'));
+assert(app1120.includes('["1.12.0","2026-12-31","cl1120"]'));
+assert(app1120.includes('t("help16")'),"Hilfe/Demo Teamplan");
+assert(app1120.includes('t("sameStartEnd")'),"manuell gleiche Zeiten blockiert");
+const versionen1120=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
+assert(versionen1120.includes("## 1.12.0 — 2026-12-31 (Prüf-Link ?v=35)"),"VERSIONEN.md 1.12.0");
+console.log("1.12.0-Audit-Tests bestanden ✔");

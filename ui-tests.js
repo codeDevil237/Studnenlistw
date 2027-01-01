@@ -228,8 +228,8 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.deepStrictEqual([monthGaps[0].startMin,monthGaps[0].endMin],[360,420]);
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("1.11.0"), "What's New 1.11.0");
-  assert(whatsHtml.includes("0800-1330"), "What's New erklärt Militärzeiten");
+  assert(whatsHtml.includes("1.12.0"), "What's New 1.12.0");
+  assert(whatsHtml.includes("7-13:30 Boris"), "What's New erklärt Teamplan");
   assert(whatsHtml.includes('id="whatsNewDemo"'), "What's New mit Demo-Knopf");
   assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,4, "What's New kurz: 4 Stichpunkte");
   assert(!whatsHtml.includes("coverageBar"), "What's New ohne alte Abdeckungs-Grafik");
@@ -355,6 +355,13 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(preview.includes("Name fehlt"), "Namensfrage in Vorschau");
   assert(!preview.includes("Nicht erkannt:"), "Kein pauschales Nicht-erkannt bei fehlendem Namen");
   elById("impName").value = "";
+  // 1.12.0: Teamplan-Zeilen + OFFEN in der Vorschau
+  elById("impText").value = "05.12 Sa\n7-13:30 Boris\n14:30-20:30 OFFEN";
+  await context.showImportPreview();
+  preview = elById("impPreview").innerHTML;
+  assert(preview.includes("Boris") && preview.includes("07:00"), "Teamplan-Zeile in Vorschau");
+  assert(preview.includes("Offene Schicht"), "OFFEN als offene Schicht gemeldet");
+  assert(!preview.includes("Name übernommen"), "Expliziter Name nicht als übernommen markiert");
 
   // --- 1.8.0: Personen-Register bleibt ohne Einträge ---
   await context.registerPerson("Marta Test");
@@ -451,19 +458,19 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const clickVersion = (kind, value) => versionEl.onclick({target:{closest: sel =>
     sel.includes(kind) ? {dataset: kind==="data-version-all" ? {versionAll:value} : {versionToggle:value}} : null}});
   // Ausgangslage herstellen (neueste offen, Rest zu), falls vorher geändert
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.11.0");
-  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,16, "16 Versionen als Zeilen");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.12.0");
+  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,17, "17 Versionen als Zeilen");
   assert.strictEqual(openCount(),1, "Nur neueste Version offen");
-  assert(versionHtml().includes('data-version-toggle="1.11.0"'), "Neueste Zeile vorhanden");
-  assert(/data-version-toggle="1\.11\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
+  assert(versionHtml().includes('data-version-toggle="1.12.0"'), "Neueste Zeile vorhanden");
+  assert(/data-version-toggle="1\.12\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
   assert(/data-version-toggle="1\.10\.2"[^>]*aria-expanded="false"/.test(versionHtml()), "Ältere eingeklappt (aria)");
   assert(versionHtml().includes("2026-12-31"), "Datum in der Zeile");
   assert(versionHtml().includes(I18N.DICT.de.cl1101.split("\n")[0]), "Kurzzeile der älteren Version");
   assert(versionHtml().includes(I18N.DICT.de.versionShowAll), "Alle anzeigen vorhanden");
   assert(versionHtml().includes(I18N.DICT.de.versionCollapseAll), "Alle einklappen vorhanden");
-  const newestBullets = versionHtml().split('id="versionBody-1-11-0"')[1].split("</ul>")[0];
+  const newestBullets = versionHtml().split('id="versionBody-1-12-0"')[1].split("</ul>")[0];
   assert((newestBullets.match(/<li>/g)||[]).length<=5, "Neueste offen mit max. 5 Stichpunkten");
-  assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,4, "Neueste: 4 Stichpunkte");
+  assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,5, "Neueste: 5 Stichpunkte");
   // Ältere Version antippen: auf, dann wieder zu
   clickVersion("data-version-toggle","1.10.1");
   assert.strictEqual(openCount(),2, "Toggle öffnet ältere Version");
@@ -472,7 +479,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(openCount(),1, "Toggle klappt wieder zu");
   // Alle anzeigen / alle einklappen
   clickVersion("data-version-all","open");
-  assert.strictEqual(openCount(),16, "Alle anzeigen öffnet alle");
+  assert.strictEqual(openCount(),17, "Alle anzeigen öffnet alle");
   assert(versionHtml().includes('data-version-all="open" disabled'), "Alle anzeigen dann deaktiviert");
   clickVersion("data-version-all","close");
   assert.strictEqual(openCount(),0, "Alle einklappen schließt alle");
@@ -487,7 +494,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(documentStub.documentElement.dir,"rtl");
   assert(versionHtml().includes(I18N.DICT.ar.cl190.split("\n")[0]), "Kurzzeile Arabisch (RTL)");
   context.setLanguage("de"); await tick();
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.11.0");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","1.12.0");
   assert.strictEqual(openCount(),1, "Zurück zur Ausgangslage: neueste offen");
 
   console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig, Versionsverlauf)");

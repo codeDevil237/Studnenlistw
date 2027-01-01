@@ -8,6 +8,26 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 1.12.0 — 2026-12-31 (Prüf-Link ?v=35)
+- Teamplan-Zeilen mit Namen gehen jetzt
+- OFFEN ist keine Person mehr
+- 31.02. und gleiche Zeiten abgelehnt
+- Jahreswechsel landet im richtigen Jahr
+- Boris/boris = eine Summe
+- Frischblick-Audit auf Bobbys Wunsch: Import liest jetzt
+  Teamplan-Zeilen wie „7-13:30 Boris“ und „Boris 05.12
+  08:00-12:00“ (vorher ohne Namensfeld gar nicht, mit
+  Namensfeld falsch zugeordnet). „OFFEN“ wird als offene
+  Schicht gemeldet statt als Person eingetragen. Unmögliche
+  Daten (31.02., 29.02. ohne Schaltjahr) und gleiche
+  Start-/Endzeit (wäre still eine 24-Stunden-Schicht) werden
+  im Import sichtbar abgelehnt und manuell blockiert.
+  24:00 geht als Schichtende. Zettel über den Jahreswechsel
+  (30.12. → 03.01.) landen im Folgejahr statt im selben.
+  Summen führen „Boris“/„boris“ als eine Person zusammen.
+  Neue Texte in allen 7 Sprachen, Hilfe/Demo und
+  „Das ist neu“ aktualisiert. Keine echten Daten verändert.
+
 ## 1.11.0 — 2026-12-31 (Prüf-Link ?v=34)
 - Militärzeiten ohne Doppelpunkt gehen jetzt
 - z. B. 05.12 0800-1330 = 08:00–13:30

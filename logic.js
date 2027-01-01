@@ -174,62 +174,128 @@
   // Fehlt auch der, landen die Zeilen in missingName statt pauschal
   // als „nicht erkannt“, damit die App gezielt nach dem Namen fragen
   // kann.
+  function validCalendarDate(y,m,d){
+    const dt=new Date(Date.UTC(y,m-1,d));
+    return dt.getUTCFullYear()===y && dt.getUTCMonth()===m-1 && dt.getUTCDate()===d;
+  }
+  const OPEN_SHIFT_WORDS=new Set(["offen","open","unbesetzt","vakant","vacant"]);
+  function cleanImportWords(text){
+    return String(text||"").replace(WEEKDAYS," ")
+      .replace(/[^\p{L}\p{M}'’.-]+/gu," ").replace(/\s+/g," ").trim();
+  }
+  function importNameFrom(text){
+    const clean=cleanImportWords(text);
+    if(!clean || clean.length>40) return "";
+    if(OPEN_SHIFT_WORDS.has(clean.toLowerCase())) return "";
+    return clean;
+  }
+  function isOpenShiftText(text){
+    const clean=cleanImportWords(text).toLowerCase();
+    return OPEN_SHIFT_WORDS.has(clean);
+  }
   function parseImport(text, defaultYear, defaultName){
-    const entries=[], errors=[], missingName=[];
-    let currentName=(defaultName||"").trim(), lastDate=null;
+    const entries=[], errors=[], missingName=[], openShifts=[];
+    let currentName=(defaultName||"").trim(), lastDate=null, lastDateParts=null;
     let nameAssumed=!!currentName;
     const rangeRe=/(?<!\d)(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)\s*(?:-|–|—|bis)\s*(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)(?!\d)/g;
+    const resolveDate=(dd,mm,explicitYear)=>{
+      let year=explicitYear;
+      if(!year){
+        year=defaultYear;
+        // Zettel über den Jahreswechsel: Das Jahr wird so gewählt,
+        // dass das Datum zeitlich am nächsten am vorherigen liegt
+        // (30.12. -> 03.01. ist das Folgejahr, danach bleibt Januar
+        // im Folgejahr). Erste Zeile: Jahr aus dem Formular.
+        if(lastDateParts){
+          const lastMs=Date.UTC(lastDateParts.y,lastDateParts.m-1,lastDateParts.d);
+          let best=null;
+          for(const cand of [lastDateParts.y-1,lastDateParts.y,lastDateParts.y+1]){
+            if(!validCalendarDate(cand,mm,dd)) continue;
+            const diff=Math.abs(Date.UTC(cand,mm-1,dd)-lastMs);
+            if(best===null || diff<best.diff) best={year:cand,diff};
+          }
+          if(best) year=best.year;
+        }
+      }
+      if(!validCalendarDate(year,mm,dd)) return null;
+      return {date:year+"-"+String(mm).padStart(2,"0")+"-"+String(dd).padStart(2,"0"),
+              parts:{y:year,m:mm,d:dd}};
+    };
     for (const rawLine of String(text||"").split(/\n+/)){
       const line=rawLine.trim(); if(!line) continue;
       const matches=[...line.matchAll(rangeRe)];
       if(!matches.length){
         const dm=line.match(/(\d{1,2})\.(\d{1,2})\.?(?:(\d{4}|\d{2}))?(?!\d)/);
-        // Nur echte Datumszeile (Wochentag + Datum, keine weiteren
-        // Ziffern) – sonst würde z. B. „05.12 08000-1330“ hier
-        // still als Datum geschluckt.
         if(dm && line.replace(WEEKDAYS,"").replace(dm[0],"").replace(/[.\/\s-]/g,"")===""){
-          const year=dm[3] ? (+dm[3]<100 ? 2000+ +dm[3] : +dm[3]) : defaultYear;
-          lastDate=year+"-"+String(+dm[2]).padStart(2,"0")+"-"+String(+dm[1]).padStart(2,"0");
+          const explicit=dm[3] ? (+dm[3]<100 ? 2000+ +dm[3] : +dm[3]) : null;
+          const resolved=resolveDate(+dm[1],+dm[2],explicit);
+          if(!resolved){ if(!errors.includes(line)) errors.push(line); continue; }
+          lastDate=resolved.date; lastDateParts=resolved.parts;
           continue;
         }
-        // Sieht aus wie eine Zeitspanne, passt aber in kein Format
-        // (z. B. fünfstellig 08000-1330): sichtbar melden statt
-        // still zu schlucken.
         if(/\d{3,}\s*[-–—]\s*\d|\d\s*[-–—]\s*\d{3,}/.test(line)){
           if(!errors.includes(line)) errors.push(line);
           continue;
         }
-        // Namenszeile: kurz, keine Ziffern (z. B. "Mario", "Halil Neu")
         const clean=line.replace(/^[-•·~]\s*/,"").trim();
-        if(!/\d/.test(clean) && clean.length<=40){ currentName=clean; nameAssumed=false; }
+        if(!/\d/.test(clean) && clean.length<=40 && !isOpenShiftText(clean)){
+          currentName=clean; nameAssumed=false;
+        }
         continue;
       }
-      let pos=0, lineOk=false;
-      for(const match of matches){
+      let pos=0, lineOk=false, lineOpen=false;
+      matches.forEach((match,idx)=>{
         const prefix=line.slice(pos, match.index); pos=match.index+match[0].length;
+        const next=matches[idx+1];
+        const suffix=line.slice(pos, next?next.index:line.length);
         const dates=[...prefix.matchAll(/(\d{1,2})\.(\d{1,2})\.?(?:(\d{4}|\d{2}))?(?!\d)/g)];
-        let date=lastDate, note="";
+        let date=lastDate, note="", inlineName="";
         if(dates.length){
           const d=dates[dates.length-1];
-          let year=d[3] ? (+d[3]<100 ? 2000+ +d[3] : +d[3]) : defaultYear;
-          const dd=+d[1], mm=+d[2];
-          if(dd>=1&&dd<=31&&mm>=1&&mm<=12){
-            date=year+"-"+String(mm).padStart(2,"0")+"-"+String(dd).padStart(2,"0");
-            lastDate=date;
-          }
-          note=prefix.slice(d.index+d[0].length);
-        } else note=prefix;
-        note=note.replace(WEEKDAYS,"").replace(/^[\s\/:.,-]+|[\s\/:.,-]+$/g,"").trim();
-        const start=normTime(match[1]), end=normTime(match[2]);
-        if(!date||!start||!end){ if(!errors.includes(line)) errors.push(line); continue; }
-        if(!currentName){ if(!missingName.includes(line)) missingName.push(line); continue; }
-        entries.push({name:currentName,date,start,end,note,
-          ...(nameAssumed?{nameAssumed:true}:{})});
+          const explicit=d[3] ? (+d[3]<100 ? 2000+ +d[3] : +d[3]) : null;
+          const resolved=resolveDate(+d[1],+d[2],explicit);
+          if(!resolved){ if(!errors.includes(line)) errors.push(line); return; }
+          date=resolved.date; lastDate=date; lastDateParts=resolved.parts;
+          const beforeDate=prefix.slice(0,d.index), afterDate=prefix.slice(d.index+d[0].length);
+          inlineName=importNameFrom(beforeDate) || importNameFrom(afterDate);
+          note=inlineName ? "" : cleanImportWords(afterDate);
+        } else {
+          inlineName=importNameFrom(prefix);
+          note=inlineName ? "" : cleanImportWords(prefix);
+        }
+        // Teamplan-Format: „7-13:30 Boris“. Ein Name hinter der
+        // Zeit gilt ausdrücklich für diese Zeile und schlägt den
+        // übernommenen Namen. „OFFEN“ ist keine Person.
+        // Namens-Überschrift schlägt ein Wort in der Zeile: Das ist
+        // dann Bereich/Notiz („Lh 2-7“ unter „Jamil“), kein Name.
+        if(inlineName && currentName && !nameAssumed){ note=inlineName; inlineName=""; }
+        const suffixName=importNameFrom(suffix);
+        const open=isOpenShiftText(suffix) || isOpenShiftText(prefix);
+        if(open){
+          if(!openShifts.includes(line)) openShifts.push(line);
+          lineOpen=true; return;
+        }
+        // Steht der Name als Überschrift über den Zeilen, ist ein
+        // Wort hinter der Zeit eine Notiz (z. B. „Lh“), kein Name.
+        if(suffixName && !inlineName && (!currentName || nameAssumed)) inlineName=suffixName;
+        else if(suffixName) note=(note+" "+suffixName).trim();
+        const start=normTime(match[1]);
+        let end=normTime(match[2]);
+        // 24:00 ist als Schichtende üblich und bedeutet 00:00 am
+        // Folgetag; als Start ist 24:00 dagegen kein gültiger Wert.
+        if(!end && /^(?:24(?::00|\.00)?|2400)$/.test(match[2].trim())) end="00:00";
+        if(!date||!start||!end||start===end){
+          if(!errors.includes(line)) errors.push(line); return;
+        }
+        const name=inlineName || currentName;
+        if(!name){ if(!missingName.includes(line)) missingName.push(line); return; }
+        entries.push({name,date,start,end,note,
+          ...(!inlineName && nameAssumed?{nameAssumed:true}:{})});
         lineOk=true;
-      }
-      if(!lineOk && !errors.includes(line) && !missingName.includes(line)) errors.push(line);
+      });
+      if(!lineOk && !lineOpen && !errors.includes(line) && !missingName.includes(line)) errors.push(line);
     }
-    return {entries, errors, missingName};
+    return {entries, errors, missingName, openShifts};
   }
   // Offene Zeiten an einem Tag innerhalb eines Fensters (Minuten, Ende darf 1440 sein)
   function uncovered(entries, date, winStart, winEnd){
@@ -306,7 +372,9 @@
     const totals={grossMin:0,breakMin:0,netMin:0,shifts:0};
     for (const e of entries){
       const gross=interval(e).durationMin, pause=breakDeduction(gross), net=gross-pause;
-      const person=byPerson[e.name] ||= {name:e.name,grossMin:0,breakMin:0,netMin:0,shifts:0};
+      // „Boris“ und „boris“ sind dieselbe Person, keine zwei Summen.
+      let person=Object.values(byPerson).find(x=>normName(x.name)===normName(e.name));
+      if(!person){ person={name:cleanPersonName(e.name),grossMin:0,breakMin:0,netMin:0,shifts:0}; byPerson[person.name]=person; }
       person.grossMin+=gross; person.breakMin+=pause; person.netMin+=net; person.shifts++;
       byDay[e.date]=(byDay[e.date]||0)+net;
       totals.grossMin+=gross; totals.breakMin+=pause; totals.netMin+=net; totals.shifts++;
