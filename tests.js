@@ -503,10 +503,10 @@ assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste z
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("1.14.0") && !index1102.includes("?v=36") && index1102.includes("?v=37"),
-  "index.html Version + Cache ?v=37");
-assert(app1102.includes('register("sw.js?v=37")'),"Service Worker ?v=37");
-assert(sw1102.includes('"stundenliste-v37"'),"Cache-Version v37");
+assert(index1102.includes("1.14.0") && !index1102.includes("?v=37") && index1102.includes("?v=38"),
+  "index.html Version + Cache ?v=38");
+assert(app1102.includes('register("sw.js?v=38")'),"Service Worker ?v=38");
+assert(sw1102.includes('"stundenliste-v38"'),"Cache-Version v38");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -616,7 +616,7 @@ const versionen1120=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8")
 assert(versionen1120.includes("## 1.12.0 — 2026-12-31 (Prüf-Link ?v=35)"),"VERSIONEN.md 1.12.0");
 console.log("1.12.0-Audit-Tests bestanden ✔");
 
-// Übersicht 1.14.0: Fokus-Monat zuerst, vorheriger nur bis 15.,
+// Übersicht 1.14.0: Fokus-Monat zuerst, vorheriger nur bis 20.,
 // nächster darunter, kein leerer November (App-Start Dezember 2026)
 // 01.01.: Dezember sichtbar, Fokus Januar, Anzeige-Reihenfolge Fokus zuerst
 const ov = L.overviewRange("2027-01","2027-01-01");
@@ -629,28 +629,28 @@ assert.strictEqual(ov.dates[ov.dates.length-1],"2027-02-28");
 assert.strictEqual(ov.dates.length, 31+31+28);
 assert.strictEqual(ov.monthDates["2027-01"][0],"2027-01-01");
 assert.strictEqual(ov.loadStart,"2026-11-29"); assert.strictEqual(ov.loadEnd,"2027-03-02");
-// 15.01.: Dezember noch sichtbar; 16.01.: nicht mehr in Standard-Übersicht
-assert.strictEqual(L.overviewRange("2027-01","2027-01-15").prevShown,true);
-const ov16 = L.overviewRange("2027-01","2027-01-16");
+// 20.01.: Dezember noch sichtbar; 21.01.: nicht mehr in Standard-Übersicht
+assert.strictEqual(L.overviewRange("2027-01","2027-01-20").prevShown,true);
+const ov16 = L.overviewRange("2027-01","2027-01-21");
 assert.strictEqual(ov16.prevShown,false);
 assert.deepStrictEqual(ov16.months,["2027-01","2027-02"]);
 assert.deepStrictEqual(ov16.displayMonths,["2027-01","2027-02"]);
 assert.strictEqual(ov16.start,"2027-01-01"); assert.strictEqual(ov16.end,"2027-03-01");
 // Dezember bleibt über ◀ erreichbar: Fokus Dezember, kein November
-const ovDec = L.overviewRange("2026-12","2027-01-16");
+const ovDec = L.overviewRange("2026-12","2027-01-21");
 assert.deepStrictEqual(ovDec.months,["2026-12","2027-01"]);
 assert.deepStrictEqual(ovDec.displayMonths,["2026-12","2027-01"]);
 assert.strictEqual(ovDec.prevBeforeStart,true);
 assert(!ovDec.dates.some(d=>d.startsWith("2026-11")),"kein leerer November");
-// Jahreswechsel allgemein: Fokus Dezember 2027, November bis 15.12.
+// Jahreswechsel allgemein: Fokus Dezember 2027, November bis 20.12.
 const ovY = L.overviewRange("2027-12","2027-12-10");
 assert.deepStrictEqual(ovY.displayMonths,["2027-12","2027-11","2028-01"]);
-assert.strictEqual(L.overviewRange("2027-12","2027-12-16").prevShown,false);
+assert.strictEqual(L.overviewRange("2027-12","2027-12-21").prevShown,false);
 // Nachtschicht über Monatsgrenze zählt genau einmal (Starttag)
 const ovEntries=[e(1,"A","2026-12-31","22:00","06:00"),e(2,"A","2027-02-28","22:00","06:00")];
 const ovSum=L.summarizeEntries(ovEntries.filter(x=>x.date>=ov.start&&x.date<ov.end));
 assert.strictEqual(ovSum.totals.shifts ?? ovSum.byPerson[Object.keys(ovSum.byPerson)[0]].shifts, 2);
-// Nach 15.01. zählt die Dezember-Nachtschicht nicht in Januar-Summen,
+// Nach 20.01. zählt die Dezember-Nachtschicht nicht in Januar-Summen,
 // bleibt aber im Lade-Puffer für Fortsetzung/Kollision am 01.01.
 assert(ov16.loadStart<="2026-12-31","Dezember-Puffer geladen");
 const ov16Sum=L.summarizeEntries(ovEntries.filter(x=>x.date>=ov16.start&&x.date<ov16.end));
@@ -668,5 +668,5 @@ const app1140=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1140.includes('["1.14.0","2027-01-01","cl1140"]'),"Changelog 1.14.0");
 assert(app1140.includes('t("help17")'),"Hilfe/Demo Fokus-Monat");
 const versionen1140=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(versionen1140.includes("## 1.14.0 — 2027-01-01 (Prüf-Link ?v=37)"),"VERSIONEN.md 1.14.0");
+assert(versionen1140.includes("## 1.14.0 — 2027-01-01 (Prüf-Link ?v=38)"),"VERSIONEN.md 1.14.0");
 console.log("Übersicht-Tests 1.14.0 bestanden ✔");

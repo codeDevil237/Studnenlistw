@@ -155,9 +155,9 @@
     return {start:fmtDate(start), end:fmtDate(end), loadStart:fmtDate(start-2*dayMs), loadEnd:fmtDate(end+dayMs)};
   }
   // Übersicht (1.14.0, Bobbys Vorgabe): Der Fokus-Monat steht zuerst
-  // und prominent. Der vorherige Monat bleibt nur bis zum 15. des
+  // und prominent. Der vorherige Monat bleibt nur bis zum 20. des
   // Fokus-Monats in der Standard-Übersicht stehen (z. B. Dezember bis
-  // 15.01.), danach ist er ausgeblendet, aber über ◀ erreichbar –
+  // 20.01.), danach ist er ausgeblendet, aber über ◀ erreichbar –
   // Daten werden nie gelöscht. Vor Dezember 2026 wird nichts gezeigt,
   // weil die App im Dezember angefangen hat (kein leerer November).
   // Der nächste Monat bleibt bis zu seinem Ende sichtbar, optisch
@@ -172,7 +172,7 @@
     const prev=shift(-1), focus=ym, next=shift(1);
     const today = todayStr || fmtDate(Date.now());
     const prevBeforeStart = prev < OVERVIEW_FIRST_MONTH;
-    const prevShown = !prevBeforeStart && today <= focus+"-15";
+    const prevShown = !prevBeforeStart && today <= focus+"-20";
     const months = prevShown ? [prev,focus,next] : [focus,next];
     const displayMonths = prevShown ? [focus,prev,next] : [focus,next];
     const monthDates={};

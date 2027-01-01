@@ -381,7 +381,7 @@ function demoEntries(){
 // ---------- Anzeige ----------
 const monthEntries = () => entries.filter(e => e.date.startsWith(month) && (e.kind||"ist")==="ist");
 // Übersicht (1.14.0): Fokus-Monat zuerst und prominent, vorheriger
-// Monat nur bis zum 15. des Fokus-Monats, nächster Monat darunter.
+// Monat nur bis zum 20. des Fokus-Monats, nächster Monat darunter.
 const overview = () => L.overviewRange(month, today());
 const overviewEntries = () => { const r=overview();
   return entries.filter(e => e.date>=r.start && e.date<r.end && (e.kind||"ist")==="ist"); };
@@ -1687,4 +1687,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=37").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=38").catch(()=>{});

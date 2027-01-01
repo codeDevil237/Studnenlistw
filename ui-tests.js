@@ -229,7 +229,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   // 1.14.0: Fokus-Monat zuerst und prominent, Nachbarn ruhiger
   const listHtml1140 = elById("list").innerHTML;
   const sepCount = (listHtml1140.match(/monthSeparator monthSeparator-/g)||[]).length;
-  assert(sepCount===2 || sepCount===3, "2-3 Monats-Überschriften (Vormonat nur bis 15.): "+sepCount);
+  assert(sepCount===2 || sepCount===3, "2-3 Monats-Überschriften (Vormonat nur bis 20.): "+sepCount);
   assert(listHtml1140.indexOf('data-month-role="focus"') < listHtml1140.indexOf('data-month-role="next"'),
     "Fokus-Monat steht vor dem nächsten Monat");
   assert(listHtml1140.includes(I18N.DICT.de.overviewFocusBadge), "Fokus-Badge sichtbar");

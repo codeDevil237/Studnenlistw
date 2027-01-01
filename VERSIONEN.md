@@ -8,17 +8,17 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
-## 1.14.0 — 2027-01-01 (Prüf-Link ?v=37)
+## 1.14.0 — 2027-01-01 (Prüf-Link ?v=38)
 - Aktueller Monat steht im Fokus
-- Vorheriger Monat nur bis zum 15.
+- Vorheriger Monat nur bis zum 20.
 - Nächster Monat darunter, ruhiger
 - Kein leerer November mehr
 - Bobbys Korrektur zur 1.13.0: Die drei Monate liefen zu
   gleichrangig durch. Jetzt steht der aktuelle bzw. mit
   ◀ ▶ gewählte Fokus-Monat zuerst und groß in der
-  Übersicht, der vorherige Monat bleibt nur bis zum 15.
+  Übersicht, der vorherige Monat bleibt nur bis zum 20.
   des Fokus-Monats darunter stehen (Dezember 2026 bis
-  15.01.2027) und ist danach ausgeblendet, aber über ◀
+  20.01.2027) und ist danach ausgeblendet, aber über ◀
   erreichbar – Daten werden nie gelöscht. Vor Dezember
   2026 wird nichts gezeigt, weil die App im Dezember
   angefangen hat (kein leerer November). Der nächste
