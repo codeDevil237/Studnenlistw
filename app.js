@@ -36,13 +36,13 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.13.0";
-// Version & Verlauf (1.13.0): je Version [Nummer, Datum, i18n-Schlüssel].
+const APP_VERSION = "1.14.0";
+// Version & Verlauf (1.14.0): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -380,8 +380,9 @@ function demoEntries(){
 
 // ---------- Anzeige ----------
 const monthEntries = () => entries.filter(e => e.date.startsWith(month) && (e.kind||"ist")==="ist");
-// Übersicht (1.13.0): letzter Monat bis Ende des nächsten Monats.
-const overview = () => L.overviewRange(month);
+// Übersicht (1.14.0): Fokus-Monat zuerst und prominent, vorheriger
+// Monat nur bis zum 15. des Fokus-Monats, nächster Monat darunter.
+const overview = () => L.overviewRange(month, today());
 const overviewEntries = () => { const r=overview();
   return entries.filter(e => e.date>=r.start && e.date<r.end && (e.kind||"ist")==="ist"); };
 const monthLabel = ym => { const [y,m]=ym.split("-").map(Number);
@@ -533,9 +534,14 @@ document.addEventListener("click",ev=>{
 
 function render(){
   const ov = overview();
-  $("monthTitle").textContent = monthLabel(ov.months[0]) + " – " + monthLabel(ov.months[2]);
+  $("monthTitle").textContent = monthLabel(ov.focus);
   const hintEl=$("overviewHint");
-  if (hintEl) hintEl.textContent = t("overviewHint",{from:monthLabel(ov.months[0]),to:monthLabel(ov.months[2])});
+  if (hintEl){
+    let hint = t("overviewHint",{focus:monthLabel(ov.focus),next:monthLabel(ov.next)});
+    if (ov.prevShown) hint += t("overviewHintPrev",{prev:monthLabel(ov.prev)});
+    else if (!ov.prevBeforeStart) hint += t("overviewHintPrevHidden",{prev:monthLabel(ov.prev)});
+    hintEl.textContent = hint;
+  }
   const all = overviewEntries();
   const bad = badIds(entries);
   const monthAll = all; // Übersicht 3 Monate; Chef-Plan nur in der Master-Analyse
@@ -598,18 +604,21 @@ function render(){
   const q = $("search").value.trim().toLowerCase();
   const filtered = entries.filter(e => (e.kind||"ist")==="ist" &&
     (!pf.value || e.name===pf.value) && (!q || (e.name+" "+e.note).toLowerCase().includes(q)));
-  const allDates = ov.dates;
+  const allDates = ov.dates; // chronologisch für Statistik/Abdeckung
+  const displayDates = ov.displayMonths.flatMap(mm=>ov.monthDates[mm]);
   const segmentDates = new Set();
   for (const date of allDates)
     if (filtered.some(e=>L.daySegment(e,date))) segmentDates.add(date);
-  const datesToShow = (!q && !pf.value) ? allDates : allDates.filter(d=>segmentDates.has(d));
+  const datesToShow = (!q && !pf.value) ? displayDates : displayDates.filter(d=>segmentDates.has(d));
   const typeName = {frueh:t("earlyShift"),spaet:t("lateShift"),nacht:t("nightShift")};
   let html = `<div class="timelineHead" aria-hidden="true"><span></span><span class="timelineScaleWrap">${timelineScaleHTML()}</span></div>`;
   let lastMonthShown = "";
   for (const date of datesToShow){
     if (date.slice(0,7) !== lastMonthShown){
       lastMonthShown = date.slice(0,7);
-      html += `<h3 class="monthSeparator" data-month="${lastMonthShown}">${esc(monthLabel(lastMonthShown))}</h3>`;
+      const role = lastMonthShown===ov.focus ? "focus" : (lastMonthShown===ov.prev ? "prev" : "next");
+      const badge = role==="focus" ? t("overviewFocusBadge") : (role==="prev" ? t("overviewPrevBadge") : t("overviewNextBadge"));
+      html += `<h3 class="monthSeparator monthSeparator-${role}" data-month="${lastMonthShown}" data-month-role="${role}"><span>${esc(monthLabel(lastMonthShown))}</span><span class="monthBadge">${esc(badge)}</span></h3>`;
     }
     const segments = filtered.map(e=>({e,seg:L.daySegment(e,date)})).filter(x=>x.seg)
       .sort((a,b)=>a.seg.startMin-b.seg.startMin || a.e.name.localeCompare(b.e.name,"de"));
@@ -657,7 +666,7 @@ function render(){
     const rowsHTML = [...shiftRowsHTML,
       ...lbh.map(gap=>({startMin:gap.startMin, html:lbhRowHTML(gap, date)}))]
       .sort((a,b)=>a.startMin-b.startMin).map(x=>x.html).join("");
-    html += `<section class="dayTimeline ${dayPairs.length?"hasConflict":""} ${segments.length?"":"isEmpty"}" data-day="${date}">
+    html += `<section class="dayTimeline ${date.slice(0,7)===ov.focus?"monthFocusDay":"monthSideDay"} ${dayPairs.length?"hasConflict":""} ${segments.length?"":"isEmpty"}" data-day="${date}">
       <div class="dateRail" aria-label="${esc(fmtDay(date))}"><strong>${esc(dayNum)}</strong><small>${esc(monthShort)} · ${esc(weekday)}</small></div>
       <div class="dayContent">
         <div class="dayTimelineMeta">${segments.length?esc(starting.length?tp("shiftsDay",starting.length):t("continuationOnlyShort")):esc(t("free"))}
@@ -1571,7 +1580,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew1130").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew1140").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1678,4 +1687,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=36").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=37").catch(()=>{});
