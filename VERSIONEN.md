@@ -8,6 +8,27 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 1.13.0 — 2027-01-01 (Prüf-Link ?v=36)
+- Übersicht: letzter bis Ende nächster Monat
+- Monats-Überschriften in der Liste
+- Start-Fehler beim Update behoben
+- App lädt fehlende Dateien neu
+- Bobbys Vorgabe: In der Übersicht bleibt der letzte Monat
+  bis zum Ende des nächsten Monats stehen (z. B. Dezember 2026
+  bis Ende Februar 2027), mit Monats-Überschriften; ◀ ▶
+  wechselt den mittleren Monat. Geladen wird der ganze
+  Zeitraum, Summen/Abdeckung passen zum gezeigten Zeitraum,
+  Nachtschichten über Monatsgrenzen zählen einmal am Starttag.
+  Export/Analyse bleiben beim mittleren Monat.
+- Bugfix: Beim Update konnte ein Cache-Mix (neue index.html,
+  fehlende logic.js) mit „undefined is not an object
+  (L.monthRange)“ abstürzen. Service Worker cached keine
+  Fehlerantworten mehr, Fallback vergleicht ohne ?v=, und die
+  App lädt bei fehlenden Dateien einmal automatisch neu statt
+  kryptisch abzustürzen. Neue Texte in allen 7 Sprachen,
+  Hilfe/Demo und „Das ist neu“ aktualisiert. Keine echten
+  Daten verändert.
+
 ## 1.12.0 — 2026-12-31 (Prüf-Link ?v=35)
 - Teamplan-Zeilen mit Namen gehen jetzt
 - OFFEN ist keine Person mehr

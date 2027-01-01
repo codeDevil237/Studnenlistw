@@ -498,15 +498,15 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "1.12.0"'),"APP_VERSION 1.11.0");
+assert(app1102.includes('const APP_VERSION = "1.13.0"'),"APP_VERSION 1.13.0");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("1.12.0") && !index1102.includes("?v=34") && index1102.includes("?v=35"),
-  "index.html Version + Cache ?v=35");
-assert(app1102.includes('register("sw.js?v=35")'),"Service Worker ?v=35");
-assert(sw1102.includes('"stundenliste-v35"'),"Cache-Version v35");
+assert(index1102.includes("1.13.0") && !index1102.includes("?v=35") && index1102.includes("?v=36"),
+  "index.html Version + Cache ?v=36");
+assert(app1102.includes('register("sw.js?v=36")'),"Service Worker ?v=36");
+assert(sw1102.includes('"stundenliste-v36"'),"Cache-Version v36");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -562,7 +562,7 @@ for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","he
   }
 const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
-assert(app1110.includes('changelogBullets("whatsNew1120")'),"Das ist neu aktuell");
+assert(app1110.includes('changelogBullets("whatsNew1130")'),"Das ist neu aktuell");
 assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
 assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
 const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -608,10 +608,24 @@ for (const key of ["cl1120","whatsNew1120","impOpenShifts","sameStartEnd","help1
     if (key==="whatsNew1120") assert(text.split("\n").filter(Boolean).length<=5);
   }
 const app1120=require("fs").readFileSync(__dirname+"/app.js","utf8");
-assert(app1120.includes('APP_VERSION = "1.12.0"'));
+assert(app1120.includes('APP_VERSION = "1.13.0"'));
 assert(app1120.includes('["1.12.0","2026-12-31","cl1120"]'));
 assert(app1120.includes('t("help16")'),"Hilfe/Demo Teamplan");
 assert(app1120.includes('t("sameStartEnd")'),"manuell gleiche Zeiten blockiert");
 const versionen1120=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
 assert(versionen1120.includes("## 1.12.0 — 2026-12-31 (Prüf-Link ?v=35)"),"VERSIONEN.md 1.12.0");
 console.log("1.12.0-Audit-Tests bestanden ✔");
+
+// Übersicht 1.13.0: letzter Monat bis Ende nächster Monat, Jahreswechsel
+const ov = L.overviewRange("2027-01");
+assert.deepStrictEqual(ov.months, ["2026-12","2027-01","2027-02"]);
+assert.strictEqual(ov.start,"2026-12-01"); assert.strictEqual(ov.end,"2027-03-01");
+assert.strictEqual(ov.dates[0],"2026-12-01");
+assert.strictEqual(ov.dates[ov.dates.length-1],"2027-02-28");
+assert.strictEqual(ov.dates.length, 31+31+28);
+assert.strictEqual(ov.loadStart,"2026-11-29"); assert.strictEqual(ov.loadEnd,"2027-03-02");
+// Nachtschicht über Monatsgrenze zählt genau einmal (Starttag)
+const ovEntries=[e(1,"A","2026-12-31","22:00","06:00"),e(2,"A","2027-02-28","22:00","06:00")];
+const ovSum=L.summarizeEntries(ovEntries.filter(x=>x.date>=ov.start&&x.date<ov.end));
+assert.strictEqual(ovSum.totals.shifts ?? ovSum.byPerson[Object.keys(ovSum.byPerson)[0]].shifts, 2);
+console.log("Übersicht-Tests bestanden ✔");

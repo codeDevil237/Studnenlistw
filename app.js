@@ -1,3 +1,19 @@
+// Start-Schutz (1.13.0): Fehlt eine Datei (z. B. logic.js im
+// Update-/Cache-Mix), nicht kryptisch abstürzen („L.monthRange“),
+// sondern einmal automatisch neu laden, danach klar melden.
+if (!window.StundenLogik || !window.StundenI18n){
+  let tried=false;
+  try{ tried=sessionStorage.getItem("stundenliste_boot_retry")==="1";
+       sessionStorage.setItem("stundenliste_boot_retry","1"); }catch{}
+  if (!tried){ location.reload(); }
+  else document.body.innerHTML='<main style="max-width:560px;margin:40px auto;padding:20px;font-family:system-ui,sans-serif">'
+    +'<h1>Stundenliste</h1><p>Die App konnte nicht vollständig geladen werden. '
+    +'Bitte Internet prüfen und neu laden.</p>'
+    +'<p>The app could not load completely. Please check your connection and reload.</p>'
+    +'<button type="button" onclick="location.reload()" style="min-height:52px;padding:12px 20px;font-size:17px">↻ Neu laden / Reload</button></main>';
+  throw new Error("boot-incomplete");
+}
+try{ sessionStorage.removeItem("stundenliste_boot_retry"); }catch{}
 const L = window.StundenLogik;
 const cfg = window.STUNDEN_CONFIG || {};
 const shared = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
@@ -20,13 +36,13 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.12.0";
-// Version & Verlauf (1.12.0): je Version [Nummer, Datum, i18n-Schlüssel].
+const APP_VERSION = "1.13.0";
+// Version & Verlauf (1.13.0): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -309,7 +325,7 @@ function openPersonRegister(){
   if (el) el.scrollIntoView({behavior:"smooth",block:"center"});
 }
 async function load(){
-  const r = L.monthRange(month);
+  const r = L.overviewRange(month);
   if (shared){
     const rows = await rpc("list_entries",{p_code:groupCode(),p_from:r.loadStart,p_to:r.loadEnd});
     entries = (rows||[]).map(fromDb);
@@ -364,6 +380,12 @@ function demoEntries(){
 
 // ---------- Anzeige ----------
 const monthEntries = () => entries.filter(e => e.date.startsWith(month) && (e.kind||"ist")==="ist");
+// Übersicht (1.13.0): letzter Monat bis Ende des nächsten Monats.
+const overview = () => L.overviewRange(month);
+const overviewEntries = () => { const r=overview();
+  return entries.filter(e => e.date>=r.start && e.date<r.end && (e.kind||"ist")==="ist"); };
+const monthLabel = ym => { const [y,m]=ym.split("-").map(Number);
+  return new Date(y,m-1,1).toLocaleDateString(locale(),{month:"long",year:"numeric"}); };
 const badIds = list => new Set([...L.conflictIds(list.filter(e=>(e.kind||"ist")==="ist")),
                                 ...L.conflictIds(list.filter(e=>e.kind==="plan"))]);
 function fmtDay(s){
@@ -510,11 +532,13 @@ document.addEventListener("click",ev=>{
 });
 
 function render(){
-  const [y,m] = month.split("-").map(Number);
-  $("monthTitle").textContent = new Date(y,m-1,1).toLocaleDateString(locale(),{month:"long",year:"numeric"});
-  const all = monthEntries();
+  const ov = overview();
+  $("monthTitle").textContent = monthLabel(ov.months[0]) + " – " + monthLabel(ov.months[2]);
+  const hintEl=$("overviewHint");
+  if (hintEl) hintEl.textContent = t("overviewHint",{from:monthLabel(ov.months[0]),to:monthLabel(ov.months[2])});
+  const all = overviewEntries();
   const bad = badIds(entries);
-  const monthAll = entries.filter(e=>e.date.startsWith(month) && (e.kind||"ist")==="ist"); // Chef-Plan nur in der Master-Analyse
+  const monthAll = all; // Übersicht 3 Monate; Chef-Plan nur in der Master-Analyse
   const registerList = personRegisterList(monthAll);
   currentRegisterList = registerList;
   const persons = registerList.map(p=>p.name);
@@ -548,9 +572,10 @@ function render(){
   });
 
   refreshOpenNamePickers();
+  const inOverview = d => d>=ov.start && d<ov.end;
   const istPairs = L.conflictPairs(entries.filter(e=>(e.kind||"ist")==="ist"))
-    .filter(pair=>pair.a.date.startsWith(month) || pair.b.date.startsWith(month) ||
-      pair.startDate.startsWith(month) || pair.endDate.startsWith(month));
+    .filter(pair=>inOverview(pair.a.date) || inOverview(pair.b.date) ||
+      inOverview(pair.startDate) || inOverview(pair.endDate));
   const pairsByEntry = new Map();
   for (const pair of istPairs) for (const e of [pair.a,pair.b]){
     if (!pairsByEntry.has(e.id)) pairsByEntry.set(e.id,[]);
@@ -573,16 +598,19 @@ function render(){
   const q = $("search").value.trim().toLowerCase();
   const filtered = entries.filter(e => (e.kind||"ist")==="ist" &&
     (!pf.value || e.name===pf.value) && (!q || (e.name+" "+e.note).toLowerCase().includes(q)));
-  const [yy,mm] = month.split("-").map(Number);
-  const daysInMonth = new Date(yy,mm,0).getDate();
-  const allDates = Array.from({length:daysInMonth},(_,i)=>month+"-"+String(i+1).padStart(2,"0"));
+  const allDates = ov.dates;
   const segmentDates = new Set();
   for (const date of allDates)
     if (filtered.some(e=>L.daySegment(e,date))) segmentDates.add(date);
   const datesToShow = (!q && !pf.value) ? allDates : allDates.filter(d=>segmentDates.has(d));
   const typeName = {frueh:t("earlyShift"),spaet:t("lateShift"),nacht:t("nightShift")};
   let html = `<div class="timelineHead" aria-hidden="true"><span></span><span class="timelineScaleWrap">${timelineScaleHTML()}</span></div>`;
+  let lastMonthShown = "";
   for (const date of datesToShow){
+    if (date.slice(0,7) !== lastMonthShown){
+      lastMonthShown = date.slice(0,7);
+      html += `<h3 class="monthSeparator" data-month="${lastMonthShown}">${esc(monthLabel(lastMonthShown))}</h3>`;
+    }
     const segments = filtered.map(e=>({e,seg:L.daySegment(e,date)})).filter(x=>x.seg)
       .sort((a,b)=>a.seg.startMin-b.seg.startMin || a.e.name.localeCompare(b.e.name,"de"));
     const starting = segments.filter(x=>x.e.date===date);
@@ -811,7 +839,7 @@ $("exportCsv").onclick = () => {
 $("copyText").onclick = async () => {
   if (!exportGuard()) return;
   const all = monthEntries().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-  let text = t("appTitle") + " " + $("monthTitle").textContent + "\n", last="";
+  let text = t("appTitle") + " " + monthLabel(month) + "\n", last="";
   const totals={};
   for (const e of all){
     if (e.date!==last){ text += "\n" + fmtDay(e.date) + "\n"; last=e.date; }
@@ -1534,7 +1562,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1543,7 +1571,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew1120").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew1130").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1650,4 +1678,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=35").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=36").catch(()=>{});

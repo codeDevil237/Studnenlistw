@@ -584,3 +584,6 @@ body{padding-bottom:120px}
 #toTopBtn:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 #toTopBtn:active{transform:translateY(1px)}
 @media print{#toTopBtn{display:none!important}body{padding-bottom:16px}}
+
+.monthSeparator{margin:18px 2px 8px;padding:8px 10px;border-radius:10px;background:linear-gradient(150deg,#1f2937,#334155);color:#fff;font-size:17px}
+#overviewHint{margin:4px 2px 8px}

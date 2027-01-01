@@ -154,6 +154,18 @@
     const start=Date.UTC(y,m-1,1), end=Date.UTC(y,m,1);
     return {start:fmtDate(start), end:fmtDate(end), loadStart:fmtDate(start-2*dayMs), loadEnd:fmtDate(end+dayMs)};
   }
+  // Übersicht (1.13.0): letzter Monat bis Ende des nächsten Monats.
+  // month = mittlerer Monat; months = [vorher, mitte, nachher].
+  function overviewRange(ym){
+    const [y,m]=ym.split("-").map(Number);
+    const fmt=(yy,mm)=>yy+"-"+String(mm).padStart(2,"0");
+    const months=[-1,0,1].map(off=>{const d=new Date(Date.UTC(y,m-1+off,1));return fmt(d.getUTCFullYear(),d.getUTCMonth()+1);});
+    const start=Date.UTC(y,m-2,1), end=Date.UTC(y,m+1,1);
+    const dates=[];
+    for(let t=start;t<end;t+=dayMs) dates.push(fmtDate(t));
+    return {months, start:fmtDate(start), end:fmtDate(end),
+      loadStart:fmtDate(start-2*dayMs), loadEnd:fmtDate(end+dayMs), dates};
+  }
   // ---- Import aus kopiertem Text / OCR ----
   function normTime(t){
     t=t.trim();
@@ -599,6 +611,6 @@
     return {query:cleanQuery,prefix,contains,total:prefix.length+contains.length,
       exact,isNew:!!cleanQuery && !exact};
   }
-  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries};
+  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,overviewRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);
