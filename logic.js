@@ -559,7 +559,10 @@
   // Einträge einer Person gelöscht werden. Nur aktives Löschen des
   // Namens entfernt ihn. Chef-Plan-Namen werden nicht registriert.
   function cleanPersonName(name){ return String(name||"").trim().replace(/\s+/g," "); }
-  function mergePersonRegistry(registered, entries, hidden){
+  // Namen kommen aus registered + entries (gezeigter Zeitraum),
+  // gezählt wird aber nur countEntries (Fokus-Monat), damit die
+  // Register-Zahlen beim Monatswechsel nicht den Vormonat mitnehmen.
+  function mergePersonRegistry(registered, entries, hidden, countEntries){
     const hiddenSet=new Set([...(hidden||[])].map(normName));
     const byKey=new Map();
     for (const person of registered||[]){
@@ -568,6 +571,12 @@
       byKey.set(normName(name),{name,color:(person&&person.color)||colorFor(name),registered:true,shifts:0});
     }
     for (const e of entries||[]){
+      if ((e.kind||"ist")!=="ist") continue;
+      const name=cleanPersonName(e.name), key=normName(name);
+      if (!name || byKey.has(key)) continue;
+      byKey.set(key,{name,color:colorFor(name),registered:false,shifts:0});
+    }
+    for (const e of countEntries===undefined ? (entries||[]) : (countEntries||[])){
       if ((e.kind||"ist")!=="ist") continue;
       const name=cleanPersonName(e.name), key=normName(name);
       if (!name) continue;

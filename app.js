@@ -44,13 +44,13 @@ const serverPersons = new Set();
 let currentRegisterList = [];
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "1.14.1";
-// Version & Verlauf (1.14.1): je Version [Nummer, Datum, i18n-Schlüssel].
+const APP_VERSION = "1.14.2";
+// Version & Verlauf (1.14.2): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -178,8 +178,8 @@ async function registerEntryPerson(entry){
   if (!entry || (entry.kind||"ist")!=="ist" || entry.demo) return;
   await registerPerson(entry.name);
 }
-function personRegisterList(monthAll){
-  return L.mergePersonRegistry(registeredPersons,monthAll,hiddenPersons)
+function personRegisterList(shownEntries, focusEntries){
+  return L.mergePersonRegistry(registeredPersons,shownEntries,hiddenPersons,focusEntries)
     .sort((a,b)=>a.name.localeCompare(b.name,locale()));
 }
 
@@ -191,8 +191,8 @@ function personRegisterList(monthAll){
 const namePickers = new Map();
 function namePickerPeople(){
   if (currentRegisterList.length) return currentRegisterList;
-  const monthAll=entries.filter(e=>e.date.startsWith(month) && (e.kind||"ist")==="ist");
-  return personRegisterList(monthAll);
+  const shown=overviewEntries();
+  return personRegisterList(shown, monthEntries());
 }
 function closeNamePicker(input){
   const state=namePickers.get(input && input.id);
@@ -216,7 +216,7 @@ function renderNamePicker(input){
     return `<button type="button" class="nameOption ${index===state.active?"isActive":""}" id="${input.id}Option${index}" role="option" aria-selected="${index===state.active}" data-name-option="${index}">
       <span class="dot" style="background:${L.colorFor(name,customColors)}"></span>
       <span class="nameOptionName">${esc(name)}</span>
-      ${shifts===0?`<small>${esc(t("noEntries"))}</small>`:shifts?`<small>${esc(tp("shiftCount",shifts))}</small>`:""}
+      ${shifts===0?`<small>${esc(t("noEntriesInMonth",{month:monthLabel(month)}))}</small>`:shifts?`<small>${esc(tp("shiftCountInMonth",shifts,{month:monthLabel(month)}))}</small>`:""}
     </button>`;
   };
   let html=`<span class="nameOptionsHead">${esc(tp("namePickerCount",result.total))}</span>`;
@@ -554,15 +554,19 @@ function render(){
     hintEl.textContent = hint;
   }
   const all = overviewEntries();
+  const focusAll = monthEntries();
+  const periodLabel = ov.prevShown ? monthLabel(ov.prev)+" – "+monthLabel(ov.focus) : monthLabel(ov.focus);
   const bad = badIds(entries);
-  const monthAll = all; // Übersicht Fokus+Vormonat; Chef-Plan nur Master-Analyse
-  const registerList = personRegisterList(monthAll);
+  // Register-Zahlen zählen nur den Fokus-Monat (1.14.2), Namen
+  // bleiben aus dem gezeigten Zeitraum erhalten.
+  const registerList = personRegisterList(all, focusAll);
   currentRegisterList = registerList;
   const persons = registerList.map(p=>p.name);
   const pf = $("personFilter"), cur = pf.value;
   pf.innerHTML = `<option value="">${esc(t("allPersons"))}</option>` + persons.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
   $("legend").innerHTML = `<span class="personRegisterTitle">${esc(t("personRegisterTitle"))}</span>` +
-    registerList.map(p=>`<span class="chip personChip ${p.shifts?"":"personZero"}"><span class="dot" style="background:${L.colorFor(p.name,customColors)}"></span><strong>${esc(p.name)}</strong> <small>${esc(p.shifts?tp("shiftCount",p.shifts):t("noEntries"))}</small> <button type="button" data-color-btn="${esc(p.name)}">${esc(t("color"))}</button> <button type="button" class="deletePersonBtn" data-delete-person="${esc(p.name)}">${esc(t("deleteName"))}</button></span>`).join("") +
+    `<span class="personRegisterPeriod">${esc(t("personRegisterPeriod",{month:monthLabel(ov.focus)}))}</span>` +
+    registerList.map(p=>`<span class="chip personChip ${p.shifts?"":"personZero"}"><span class="dot" style="background:${L.colorFor(p.name,customColors)}"></span><strong>${esc(p.name)}</strong> <small>${esc(p.shifts?tp("shiftCountInMonth",p.shifts,{month:monthLabel(ov.focus)}):t("noEntriesInMonth",{month:monthLabel(ov.focus)}))}</small> <button type="button" data-color-btn="${esc(p.name)}">${esc(t("color"))}</button> <button type="button" class="deletePersonBtn" data-delete-person="${esc(p.name)}">${esc(t("deleteName"))}</button></span>`).join("") +
     `<span class="chip lbhChip"><span class="dot" style="background:${L.LBH_COLOR}"></span><strong>${esc(t("lbhLegend"))}</strong></span>
      <span class="personRegisterHint">${esc(t("personRegisterHint"))}</span>`;
   $("legend").querySelectorAll("[data-delete-person]").forEach(btn=>btn.onclick=()=>deletePersonName(btn.dataset.deletePerson));
@@ -603,7 +607,7 @@ function render(){
     const involved=[...new Set(istPairs.flatMap(pair=>[pair.a.name,pair.b.name]))]
       .sort((a,b)=>a.localeCompare(b,locale()));
     $("conflicts").innerHTML =
-    `<div class="conflictsTitle"><strong>${esc(tp("collisionsMonth",istPairs.length))}</strong>
+    `<div class="conflictsTitle"><strong>${esc(tp("collisionsPeriod",istPairs.length,{period:periodLabel}))}</strong>
      <span>${esc(t("collisionsMonthHint"))}</span></div>` +
     `<div class="correctBtnRow">` + involved.map(name=>
       `<button type="button" class="correctPersonBtn" data-correct-person="${esc(name)}">
@@ -697,7 +701,7 @@ function render(){
   const cov = L.coverageStats(entries, allDates);
   const covSeg = (cls,pct,label)=>pct>0?`<span class="coverageSeg ${cls}" style="width:${pct.toFixed(4)}%" title="${esc(label)}"></span>`:"";
   $("summary").innerHTML = cov.activeDays ?
-    `<p class="hint">${esc(t("coverageHint"))}</p>
+    `<p class="hint">${esc(t("coveragePeriod",{period:periodLabel}))}<br>${esc(t("coverageHint"))}</p>
      <div class="coverageBar" role="img" aria-label="${esc(t("coverageTitle"))}: ${esc(t("coverageTeam"))} ${fmtNum(cov.teamPct,1)} %, LBH ${fmtNum(cov.lbhPct,1)} %, ${esc(t("coverageRest"))} ${fmtNum(cov.restPct,1)} %">
        ${covSeg("coverageTeam",cov.teamPct,t("coverageTeam"))}${covSeg("coverageLbh",cov.lbhPct,"LBH")}${covSeg("coverageRest",cov.restPct,t("coverageRest"))}
      </div>
@@ -719,7 +723,7 @@ function render(){
   // Stunden-Auswertung nur im Master-Bereich (Datenschutz 1.10.0):
   // Ohne Master-Code wird sie gar nicht erst ins DOM geschrieben.
   // Nachtschichten zählen genau einmal am Starttag.
-  const stats = L.summarizeEntries(all);
+  const stats = L.summarizeEntries(focusAll);
   const byPerson = stats.byPerson, byDay = stats.byDay;
   const personStats = p => Object.values(byPerson).find(x=>L.normName(x.name)===L.normName(p));
   const maxNet = Math.max(0,...persons.map(p=>personStats(p) ? personStats(p).netMin : 0));
@@ -733,10 +737,10 @@ function render(){
     </div>`;
   }).join("");
   $("masterSummary").innerHTML = persons.length ?
-    `<p class="hint">${esc(t("summaryHint"))}<br>${esc(t("lbhNotCounted"))}</p>
+    `<p class="hint">${esc(t("summaryPeriod",{month:monthLabel(ov.focus)}))}<br>${esc(t("summaryHint"))}<br>${esc(t("lbhNotCounted"))}</p>
      <table><tr><th>${esc(t("person"))}</th><th>${esc(t("shifts"))}</th><th>${esc(t("gross"))}</th><th>${esc(t("break"))}</th><th>${esc(t("net"))}</th></tr>` +
     persons.map(p=>{const st=personStats(p)||{shifts:0,grossMin:0,breakMin:0,netMin:0};
-      return `<tr class="${st.shifts?"":"personZeroRow"}"><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong>${st.shifts?"":` <small>${esc(t("noEntries"))}</small>`} ${st.shifts?`<button type="button" data-info-person="${esc(p)}" title="${esc(t("infoTitle",{name:p}))}" aria-label="${esc(t("infoAria",{name:p}))}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">${esc(t("correct"))}</button>`:""} <button type="button" class="summaryCorrectBtn deletePersonBtn" data-delete-person="${esc(p)}">${esc(t("deleteName"))}</button></td><td>${st.shifts}</td><td>${fmtHours(st.grossMin)}</td><td>−${fmtHours(st.breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(st.netMin)}))}</strong></td></tr>`;}).join("") + `</table>
+      return `<tr class="${st.shifts?"":"personZeroRow"}"><td style="white-space:nowrap"><span class="dot" style="background:${L.colorFor(p,customColors)}"></span> <strong>${esc(p)}</strong>${st.shifts?"":` <small>${esc(t("noEntriesInMonth",{month:monthLabel(ov.focus)}))}</small>`} ${st.shifts?`<button type="button" data-info-person="${esc(p)}" title="${esc(t("infoTitle",{name:p}))}" aria-label="${esc(t("infoAria",{name:p}))}" style="width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;vertical-align:middle">ℹ️</button> <button type="button" class="summaryCorrectBtn" data-correct-person="${esc(p)}">${esc(t("correct"))}</button>`:""} <button type="button" class="summaryCorrectBtn deletePersonBtn" data-delete-person="${esc(p)}">${esc(t("deleteName"))}</button></td><td>${st.shifts}</td><td>${fmtHours(st.grossMin)}</td><td>−${fmtHours(st.breakMin)}</td><td><strong>${esc(t("durationH",{h:fmtHours(st.netMin)}))}</strong></td></tr>`;}).join("") + `</table>
      <div class="netChart" role="img" aria-label="${esc(t("netChartTitle"))}">
        <strong>${esc(t("netChartTitle"))}</strong>
        ${chartHTML}
@@ -749,7 +753,7 @@ function render(){
     const name=btn.dataset.infoPerson, box=$("personInfo");
     if (box.dataset.open===name){ box.innerHTML=""; box.dataset.open=""; return; }
     box.dataset.open=name;
-    const rows=all.filter(e=>L.normName(e.name)===L.normName(name)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
+    const rows=focusAll.filter(e=>L.normName(e.name)===L.normName(name)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
       .map(e=>{const d=L.interval(e).durationMin;
         return `<tr><td>${esc(fmtDay(e.date))}</td><td>${e.start}–${e.end}</td><td>${esc(t("durationH",{h:fmtHours(d)}))}</td><td>${L.breakDeduction(d)?"−"+t("durationM",{m:L.breakDeduction(d)}):"–"}</td><td><strong>${esc(t("durationH",{h:fmtHours(L.netMinutes(d))}))}</strong></td></tr>`;}).join("");
     box.innerHTML=`<div class="card" style="margin:8px 0"><strong>${esc(t("recheck",{name}))}</strong>
@@ -1583,7 +1587,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1592,7 +1596,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew1141").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew1142").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1700,4 +1704,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=39").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=40").catch(()=>{});

@@ -498,15 +498,15 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "1.14.1"'),"APP_VERSION 1.14.1");
+assert(app1102.includes('const APP_VERSION = "1.14.2"'),"APP_VERSION 1.14.2");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("1.14.1") && !index1102.includes("?v=38") && index1102.includes("?v=39"),
-  "index.html Version + Cache ?v=39");
-assert(app1102.includes('register("sw.js?v=39")'),"Service Worker ?v=39");
-assert(sw1102.includes('"stundenliste-v39"'),"Cache-Version v39");
+assert(index1102.includes("1.14.2") && !index1102.includes("?v=39") && index1102.includes("?v=40"),
+  "index.html Version + Cache ?v=40");
+assert(app1102.includes('register("sw.js?v=40")'),"Service Worker ?v=40");
+assert(sw1102.includes('"stundenliste-v40"'),"Cache-Version v40");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -562,7 +562,7 @@ for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","he
   }
 const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
-assert(app1110.includes('changelogBullets("whatsNew1141")'),"Das ist neu aktuell");
+assert(app1110.includes('changelogBullets("whatsNew1142")'),"Das ist neu aktuell");
 assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
 assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
 const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -608,7 +608,7 @@ for (const key of ["cl1120","whatsNew1120","impOpenShifts","sameStartEnd","help1
     if (key==="whatsNew1120") assert(text.split("\n").filter(Boolean).length<=5);
   }
 const app1120=require("fs").readFileSync(__dirname+"/app.js","utf8");
-assert(app1120.includes('APP_VERSION = "1.14.1"'));
+assert(app1120.includes('APP_VERSION = "1.14.2"'));
 assert(app1120.includes('["1.12.0","2026-12-31","cl1120"]'));
 assert(app1120.includes('t("help16")'),"Hilfe/Demo Teamplan");
 assert(app1120.includes('t("sameStartEnd")'),"manuell gleiche Zeiten blockiert");
@@ -683,3 +683,46 @@ assert(!app1140.includes("ov.next"),"kein Folgemonat im Code");
 const versionen1140=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
 assert(versionen1140.includes("## 1.14.1 — 2027-01-01 (Prüf-Link ?v=39)"),"VERSIONEN.md 1.14.1");
 console.log("Übersicht-Tests 1.14.1 bestanden ✔");
+
+// 1.14.2: Register-Zahlen nur Fokus-Monat, Beschriftung mit Monat,
+// Monatswechsel zählt neu (Dezember-Zahlen nicht in Januar mitnehmen)
+const regShown=[
+  e(11,"Boris","2026-12-05","08:00","13:30"),e(12,"Boris","2026-12-07","22:00","10:00"),
+  e(13,"Jamil","2026-12-06","07:00","15:00"),e(14,"Boris","2026-12-31","22:00","06:00"),
+  e(15,"Boris","2027-01-03","12:30","20:30"),e(16,"Malek","2027-01-04","06:00","14:00")];
+const regDec=L.mergePersonRegistry([{name:"Yousif Kaskous",color:"#7c3aed"}],regShown,[],
+  regShown.filter(x=>x.date.startsWith("2026-12")));
+const regJan=L.mergePersonRegistry([{name:"Yousif Kaskous",color:"#7c3aed"}],regShown,[],
+  regShown.filter(x=>x.date.startsWith("2027-01")));
+const regCount=(list,name)=>list.find(p=>p.name===name).shifts;
+assert.strictEqual(regCount(regDec,"Boris"),3,"Dezember Boris 3 inkl. Nachtschicht 31.12.");
+assert.strictEqual(regCount(regDec,"Jamil"),1); assert.strictEqual(regCount(regDec,"Malek"),0);
+assert.strictEqual(regCount(regJan,"Boris"),1,"Januar Boris neu gezählt, nicht Dezember mitgenommen");
+assert.strictEqual(regCount(regJan,"Jamil"),0,"Jamil im Januar 0, Name bleibt im Register");
+assert.strictEqual(regCount(regJan,"Malek"),1);
+assert.strictEqual(regCount(regJan,"Yousif Kaskous"),0);
+assert.strictEqual(regJan.find(p=>p.name==="Yousif Kaskous").color,"#7c3aed","Farbe unverändert");
+// Master-Summen Fokus-Monat: Dezember-Nachtschicht nicht in Januar
+assert.strictEqual(L.summarizeEntries(regShown.filter(x=>x.date.startsWith("2027-01"))).totals.shifts,2);
+for (const key of ["shiftCountInMonth_one","shiftCountInMonth_other","noEntriesInMonth",
+  "personRegisterPeriod","collisionsPeriod_one","collisionsPeriod_other","coveragePeriod",
+  "summaryPeriod","help18","cl1142","whatsNew1142"])
+  for (const lang of I18N.LANGS) {
+    const text=I18N.DICT[lang.code][key];
+    assert(text, lang.code+" "+key+" fehlt");
+    if (key.startsWith("shiftCountInMonth")||key==="noEntriesInMonth"||key==="personRegisterPeriod"||key==="summaryPeriod")
+      assert(text.includes("{month}"), lang.code+" "+key+" ohne Monat");
+    if (key.startsWith("collisionsPeriod")||key==="coveragePeriod")
+      assert(text.includes("{period}"), lang.code+" "+key+" ohne Zeitraum");
+    if (key==="cl1142"||key==="whatsNew1142")
+      assert(text.split("\n").filter(Boolean).length<=5);
+  }
+assert(I18N.DICT.de.shiftCountInMonth_other.includes("Schichten im {month}"));
+const app1142=require("fs").readFileSync(__dirname+"/app.js","utf8");
+assert(app1142.includes('["1.14.2","2027-01-01","cl1142"]'),"Changelog 1.14.2");
+assert(app1142.includes('personRegisterList(all, focusAll)'),"Register zählt Fokus-Monat");
+assert(app1142.includes('L.summarizeEntries(focusAll)'),"Master-Summen Fokus-Monat");
+assert(app1142.includes('t("help18")'),"Hilfe/Demo Register-Zahlen");
+const versionen1142=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
+assert(versionen1142.includes("## 1.14.2 — 2027-01-01 (Prüf-Link ?v=40)"),"VERSIONEN.md 1.14.2");
+console.log("Register-Tests 1.14.2 bestanden ✔");

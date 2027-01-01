@@ -8,6 +8,27 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 1.14.2 — 2027-01-01 (Prüf-Link ?v=40)
+- Register-Zahlen nur noch Fokus-Monat
+- Schichtzahl steht mit Monat dabei
+- Monatswechsel zählt neu, nichts mitgenommen
+- Farben bleiben unverändert
+- Bugfix nach Bobbys Screenshots: Das Personen-Register
+  zählte Fokus- plus Vormonat, darum standen im Januar
+  dieselben Zahlen wie im Dezember (Boris 18, Jamil 15,
+  Malek 2). Jetzt zählt jede Schichtzahl nur den
+  Fokus-Monat und steht mit Monat dabei (z. B. „18
+  Schichten im Dezember 2026“, im Januar neu gezählt).
+  Namen aus dem gezeigten Zeitraum bleiben im Register,
+  Farben werden nicht geändert oder zurückgesetzt.
+  Master-Summen zählen ebenfalls nur den Fokus-Monat;
+  Abdeckung und Kollisionen nennen ihren Zeitraum
+  (Fokus plus Vormonat bis 20.) ausdrücklich.
+  Nachtschichten über Monatsgrenzen zählen einmal am
+  Starttag. Neue Texte in allen 7 Sprachen, Hilfe/Demo
+  und „Das ist neu“ angepasst. Keine echten Daten
+  verändert.
+
 ## 1.14.1 — 2027-01-01 (Prüf-Link ?v=39)
 - Kein Folgemonat mehr in der Übersicht
 - Nur aktueller und vorheriger Monat
