@@ -1,5 +1,11 @@
 # Wochenplan – Versionen
 
+## 0.2.1 – 2027-01-01
+- Frischblick-Fixes: Ausstehende Löschungen tauchen nach Verbindungsproblemen nicht wieder auf, eigene Zeitänderungen werden vom Abgleich nicht zurückgesetzt, ausstehende Änderungen werden beim Verbinden nachgesendet.
+- Warnung vor Ändern/Austragen von Einträgen, die nicht auf diesem Gerät erstellt wurden; „Meine Einträge entfernen“ löscht nur eigene Geräte-Einträge.
+- Warnung bei Eintrag in der Vergangenheit und bei eigener Überschneidung (auch Nacht vom Vortag).
+- Kaputter Gerätespeicher: Rettungs-Kopie plus Warnung statt stillem Demo-Ersatz; unmögliche Daten/kaputte Farben werden verworfen.
+
 ## 0.2.0 – 2027-01-01
 - Früh-, Spät- und Nachtfelder wachsen mit der Personenzahl: Auch 5 Personen in einer Schicht stehen komplett mit Name und Zeiten lesbar untereinander, ohne Überlappung oder versteckte Einträge (Handy und großer Bildschirm).
 - Alle können sich gleichzeitig in dieselbe Schicht eintragen; der Team-Abgleich löscht eigene, noch nicht bestätigte Einträge nicht mehr.

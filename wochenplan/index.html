@@ -118,34 +118,53 @@ details li{margin:4px 0}
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">↩ Rückgängig</button></div>
 
-<script src="logic.js?v=2"></script>
+<script src="logic.js?v=3"></script>
 <script>
 (function(){
 'use strict';
-var VERSION='0.2.0';
+var VERSION='0.2.1';
 var SUPABASE_URL='https://dwmrwwcqiobwsrvxfwjb.supabase.co';
 var SUPABASE_KEY='sb_publishable_IVRXPuPruNUZl1Zisb-dVg_AUvGb8k4'; // öffentlicher Publishable Key, Daten schützt der Gruppen-Code
 var DAY_NAMES=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+var storageWarning=false;
 var store={
- get:function(k,d){try{var v=localStorage.getItem('wp_'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+ get:function(k,d){try{var v=localStorage.getItem('wp_'+k);return v===null?d:JSON.parse(v);}catch(e){
+   // Kaputter Speicher: Rohfassung als Rettungs-Kopie behalten, sichtbar warnen.
+   try{localStorage.setItem('wp_'+k+'_rettung',localStorage.getItem('wp_'+k)||'');}catch(_){}
+   storageWarning=true;return d;}},
  set:function(k,v){try{localStorage.setItem('wp_'+k,JSON.stringify(v));}catch(e){}}
 };
+function cleanIds(v){return Array.isArray(v)?v.filter(function(x){return typeof x==='string'&&x;}):[];}
+var rawEntries=store.get('entries',[]);
+var cleanEntries=WP.sanitizeEntries(rawEntries);
+if(cleanEntries===null){storageWarning=true;cleanEntries=[];}
+else if(Array.isArray(rawEntries)&&cleanEntries.length!==rawEntries.length)storageWarning=true;
 var state={
  weekOffset:1, // Start: nächste Woche (Bobys Wunsch), ◀ ▶ wechselt
- entries:store.get('entries',[]),
- persons:store.get('persons',[]),
+ entries:cleanEntries,
+ persons:(function(v){return Array.isArray(v)?v.filter(function(x){return x&&WP.normName(x.name);}):[];})(store.get('persons',[])),
  myName:store.get('myName',''),
  myColor:store.get('myColor',''),
  code:store.get('code',''),
- sync:false, demo:false, undo:null, pendingIds:store.get('pendingIds',[])
+ sync:false, demo:false, undo:null,
+ pendingIds:cleanIds(store.get('pendingIds',[])),
+ pendingDeletes:cleanIds(store.get('pendingDeletes',[])),
+ ownIds:cleanIds(store.get('ownIds',null))
 };
+// Altbestand vor 0.2.1: eigene lokale Einträge einmalig als eigene markieren.
+if(store.get('ownIds',null)===null){
+ var myK0=WP.nameKey(state.myName);
+ state.ownIds=state.entries.filter(function(e){return myK0&&WP.nameKey(e.name)===myK0;})
+   .map(function(e){return e.id;});
+}
 if(!state.myColor)state.myColor=WP.PALETTE[0];
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function uid(){return (crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c=='x'?r:(r&0x3|0x8)).toString(16);}));}
 function fmtDate(iso){var d=WP.parseISO(iso);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.';}
 function monday(){return WP.mondayOf(new Date(),state.weekOffset);}
-function saveLocal(){store.set('pendingIds',state.pendingIds);store.set('entries',state.entries);store.set('persons',state.persons);store.set('myName',state.myName);store.set('myColor',state.myColor);}
+function saveLocal(){store.set('pendingIds',state.pendingIds);store.set('pendingDeletes',state.pendingDeletes);store.set('ownIds',state.ownIds);store.set('entries',state.entries);store.set('persons',state.persons);store.set('myName',state.myName);store.set('myColor',state.myColor);}
+function isOwn(e){return state.ownIds.indexOf(e.id)>=0;}
 
 /* ---------- Demo-Daten (klar getrennt, nur Anzeige) ---------- */
 function demoEntries(){
@@ -171,20 +190,43 @@ function rpc(fn,args){
   });
 }
 function syncBanner(msg,ok){var b=$('syncBanner');b.hidden=!msg;b.textContent=msg||'';b.className='banner'+(ok?' ok':'');}
+var loadSeq=0;
+function flushPending(){
+ if(!state.sync)return;
+ state.pendingDeletes.slice().forEach(function(id){
+   rpc('wp_delete',{p_code:state.code,p_id:id}).then(function(){
+     state.pendingDeletes=state.pendingDeletes.filter(function(x){return x!==id;});saveLocal();
+   }).catch(function(){});
+ });
+ state.entries.filter(function(e){return state.pendingIds.indexOf(e.id)>=0;})
+   .forEach(function(e){pushEntry(e);});
+}
 function loadRemote(){
+ var seq=++loadSeq;
  var dates=WP.weekDates(monday());
  return rpc('wp_list',{p_code:state.code,p_from:dates[0],p_to:WP.isoDate(WP.addDays(monday(),7))})
  .then(function(rows){
+   if(seq!==loadSeq)return; // veraltete Antwort (Woche gewechselt) ignorieren
    state.sync=true;
-   var remote=(rows||[]).map(function(r){
-     return {id:r.id,name:r.name,date:r.work_date,shift:r.shift,start:String(r.start_time).slice(0,5),end:String(r.end_time).slice(0,5),color:r.color};});
+   var remote=WP.sanitizeEntries((rows||[]).map(function(r){
+     return {id:r.id,name:r.name,date:r.work_date,shift:r.shift,start:String(r.start_time).slice(0,5),end:String(r.end_time).slice(0,5),color:r.color};}))||[];
    var remoteIds={};remote.forEach(function(e){remoteIds[e.id]=true;});
-   state.pendingIds=state.pendingIds.filter(function(id){return !remoteIds[id];});
-   state.entries=WP.mergeEntries(state.entries,remote,dates,state.pendingIds);
-   saveLocal();render();
-   syncBanner('✅ Team-Sync aktiv – alle mit dem Gruppen-Code sehen dieselbe Woche.',true);
+   // Löschung auf dem Server schon durch: ausstehende Löschung erledigt.
+   state.pendingDeletes=state.pendingDeletes.filter(function(id){return remoteIds[id];});
+   state.pendingIds=state.pendingIds.filter(function(id){
+     if(!remoteIds[id])return true;
+     var local=state.entries.filter(function(e){return e.id===id;})[0];
+     var srv=remote.filter(function(e){return e.id===id;})[0];
+     return local&&srv&&(local.start!==srv.start||local.end!==srv.end||local.name!==srv.name||local.color!==srv.color);
+   });
+   state.entries=WP.mergeEntries(state.entries,remote,dates,state.pendingIds,state.pendingDeletes);
+   saveLocal();render();flushPending();
+   var offen=state.pendingIds.length+state.pendingDeletes.length;
+   syncBanner(offen?'✅ Team-Sync aktiv – '+offen+' Änderung(en) werden noch ans Team gesendet.'
+     :'✅ Team-Sync aktiv – alle mit dem Gruppen-Code sehen dieselbe Woche.',true);
    $('syncState').textContent='Verbunden. Einträge werden fürs Team gespeichert.';
  }).catch(function(e){
+   if(seq!==loadSeq)return;
    state.sync=false;render();
    if(/wp_list|404|PGRST202/.test(e.message)){
      syncBanner('ℹ️ Team-Sync ist noch nicht aktiv (einmaliger SQL-Schritt fehlt). Die App funktioniert auf diesem Gerät; Einträge sieht noch nur du.');
@@ -193,23 +235,33 @@ function loadRemote(){
      syncBanner('⚠️ Gruppen-Code falsch. Bitte Code prüfen – bis dahin nur auf diesem Gerät gespeichert.');
      $('syncState').textContent='Code falsch.';
    }else{
-     syncBanner('⚠️ Team-Sync gerade nicht erreichbar. Einträge werden auf diesem Gerät gespeichert.');
+     syncBanner('⚠️ Team-Sync gerade nicht erreichbar. Einträge werden auf diesem Gerät gespeichert und später gesendet.');
      $('syncState').textContent='Verbindung fehlgeschlagen: '+e.message;
    }
  });
 }
 function pushEntry(e){
+ state.pendingDeletes=state.pendingDeletes.filter(function(id){return id!==e.id;});
  if(state.pendingIds.indexOf(e.id)<0)state.pendingIds.push(e.id);
  saveLocal();
  if(!state.sync)return;
+ var snapshot=JSON.stringify(e);
  rpc('wp_upsert',{p_code:state.code,p_id:e.id,p_name:e.name,p_date:e.date,p_shift:e.shift,p_start:e.start,p_end:e.end,p_color:e.color})
- .then(function(){state.pendingIds=state.pendingIds.filter(function(id){return id!==e.id;});saveLocal();})
- .catch(function(){syncBanner('⚠️ Eintrag konnte nicht ans Team gesendet werden – er steht auf diesem Gerät und wird nicht vom Abgleich gelöscht.');});
+ .then(function(){
+   var cur=state.entries.filter(function(x){return x.id===e.id;})[0];
+   if(cur&&JSON.stringify(cur)===snapshot){
+     state.pendingIds=state.pendingIds.filter(function(id){return id!==e.id;});saveLocal();
+   }else if(cur){pushEntry(cur);} // währenddessen geändert: neu senden
+ }).catch(function(){syncBanner('⚠️ Eintrag konnte nicht ans Team gesendet werden – er steht auf diesem Gerät und wird beim nächsten Verbinden gesendet.');});
 }
 function pushDelete(id){
- state.pendingIds=state.pendingIds.filter(function(x){return x!==id;});saveLocal();
+ state.pendingIds=state.pendingIds.filter(function(x){return x!==id;});
+ if(state.code&&state.pendingDeletes.indexOf(id)<0)state.pendingDeletes.push(id);
+ saveLocal();
  if(!state.sync)return;
- rpc('wp_delete',{p_code:state.code,p_id:id}).catch(function(){});
+ rpc('wp_delete',{p_code:state.code,p_id:id}).then(function(){
+   state.pendingDeletes=state.pendingDeletes.filter(function(x){return x!==id;});saveLocal();
+ }).catch(function(){syncBanner('⚠️ Austragen konnte nicht ans Team gesendet werden – wird beim nächsten Verbinden nachgeholt, der Eintrag taucht nicht wieder auf.');});
 }
 
 /* ---------- Eintragen / Austragen ---------- */
@@ -219,9 +271,26 @@ function rememberPerson(){
  state.persons=state.persons.map(function(p){if(WP.nameKey(p.name)===k){found=true;return{name:name,color:state.myColor};}return p;});
  if(!found)state.persons.push({name:name,color:state.myColor});
 }
+function confirmAction(title,text,yesLabel,fn){
+ openModal('<button class="backbtn" id="mBack">← Zurück</button><h2>'+esc(title)+'</h2><p>'+text+'</p>'+
+  '<div class="row"><button id="mNo">Abbrechen</button>'+
+  '<button id="mYes" style="background:var(--accent);color:var(--accentText);font-weight:700">'+esc(yesLabel)+'</button></div>');
+ $('mBack').onclick=closeModal;$('mNo').onclick=closeModal;
+ $('mYes').onclick=function(){closeModal();fn();};
+}
+// Warnt bei Vergangenheit und eigener Überschneidung, trägt dann erst ein.
+function guardedAdd(date,shift,start,end){
+ var warnings=[];
+ if(date<WP.isoDate(new Date()))warnings.push('📅 Das Datum liegt in der <b>Vergangenheit</b> ('+fmtDate(date)+').');
+ var ov=WP.findOverlaps(state.entries,state.myName,date,shift,start,end,null);
+ if(ov.length)warnings.push('⚠️ Das überschneidet sich mit deinem Eintrag: '+
+   ov.map(function(e){return fmtDate(e.date)+' '+WP.SHIFTS[e.shift].label+' '+esc(WP.timeLabel(e.start,e.end,e.shift));}).join(', ')+'.');
+ if(!warnings.length){addEntry(date,shift,start,end);return;}
+ confirmAction('Wirklich eintragen?',warnings.join('<br>'),'Ja, eintragen',function(){addEntry(date,shift,start,end);});
+}
 function addEntry(date,shift,start,end){
  var e=WP.makeEntry(uid(),state.myName,date,shift,start,end,state.myColor);
- state.entries.push(e);rememberPerson();saveLocal();pushEntry(e);render();
+ state.entries.push(e);if(state.ownIds.indexOf(e.id)<0)state.ownIds.push(e.id);rememberPerson();saveLocal();pushEntry(e);render();
  toast('✅ '+e.name+' eingetragen: '+DAY_NAMES[WP.weekDates(monday()).indexOf(date)]+' '+WP.SHIFTS[shift].label+' '+WP.timeLabel(start,end,shift),function(){
    state.entries=state.entries.filter(function(x){return x.id!==e.id;});saveLocal();pushDelete(e.id);render();});
 }
@@ -257,14 +326,18 @@ function askTimes(date,shift,others){
   '<div style="height:10px"></div><button id="mUntil" style="width:100%">⏰ Optional: Ich kann nur bis …</button>'+
   '<div style="height:10px"></div><button id="mYes" style="width:100%">Ja, Start- und Endzeit ändern</button>');
  $('mBack').onclick=closeModal;
- $('mNo').onclick=function(){closeModal();var t=WP.defaultTimes(shift);addEntry(date,shift,t.start,t.end);};
+ $('mNo').onclick=function(){closeModal();var t=WP.defaultTimes(shift);guardedAdd(date,shift,t.start,t.end);};
  $('mUntil').onclick=function(){timeEditor(date,shift,null,'end');};
  $('mYes').onclick=function(){timeEditor(date,shift,null);};
 }
 function timeEditor(date,shift,existing,focusPart){
  var t=existing?{start:existing.start,end:existing.end}:WP.defaultTimes(shift);
+ var foreign=existing&&!isOwn(existing);
+ var dupes=existing?state.entries.filter(function(e){return e.date===date&&e.shift===shift&&WP.nameKey(e.name)===WP.nameKey(existing.name);}).length:0;
  openModal('<button class="backbtn" id="mBack">← Zurück</button>'+
   '<h2>🕐 Zeiten – '+esc(WP.SHIFTS[shift].label)+' '+fmtDate(date)+'</h2>'+
+  (foreign?'<p class="banner">⚠️ Dieser Eintrag von <b>'+esc(existing.name)+'</b> wurde nicht auf diesem Gerät erstellt. Nur ändern/austragen, wenn das wirklich gewollt ist – sonst oben deinen eigenen Namen prüfen.</p>':'')+
+  (dupes>1?'<p class="banner">ℹ️ '+esc(existing.name)+' steht '+dupes+'-mal in diesem Feld (z. B. von zwei Geräten). Hier änderst du nur einen davon.</p>':'')+
   '<p class="sub">Optional: Nur ändern, wenn du später anfängst oder früher gehen musst – z. B. „nur bis 12:00“. Ohne Änderung bleibt die volle Standardzeit.</p>'+
   '<label>Start: <span id="startLbl"></span></label>'+
   '<input type="range" id="startRange" min="0" max="1425" step="15">'+
@@ -296,12 +369,24 @@ function timeEditor(date,shift,existing,focusPart){
  $('mSave').onclick=function(){
    var s=$('startTime').value,e=$('endTime').value,v=WP.validateTimes(s,e,shift);
    if(!v.ok){$('timeErr').textContent=v.error;return;}
+   var doSave=function(){
+     if(existing){existing.start=s;existing.end=e;saveLocal();pushEntry(existing);render();
+       toast('✅ Zeiten geändert: '+WP.timeLabel(s,e,shift),null);}
+     else guardedAdd(date,shift,s,e);
+   };
    closeModal();
-   if(existing){existing.start=s;existing.end=e;saveLocal();pushEntry(existing);render();
-     toast('✅ Zeiten geändert: '+WP.timeLabel(s,e,shift),null);}
-   else addEntry(date,shift,s,e);
+   if(foreign)confirmAction('Fremden Eintrag ändern?','Du änderst die Zeiten von <b>'+esc(existing.name)+'</b> auf '+esc(WP.timeLabel(s,e,shift))+'.','Ja, ändern',doSave);
+   else if(existing){
+     var ov=WP.findOverlaps(state.entries,existing.name,date,shift,s,e,existing.id);
+     if(ov.length)confirmAction('Überschneidung','⚠️ Das überschneidet sich mit: '+ov.map(function(x){return fmtDate(x.date)+' '+WP.SHIFTS[x.shift].label+' '+esc(WP.timeLabel(x.start,x.end,x.shift));}).join(', ')+'.','Trotzdem speichern',doSave);
+     else doSave();
+   } else doSave();
  };
- if(existing)$('mRemove').onclick=function(){closeModal();removeEntry(existing);};
+ if(existing)$('mRemove').onclick=function(){
+   closeModal();
+   if(foreign)confirmAction('Fremden Eintrag austragen?','Du trägst <b>'+esc(existing.name)+'</b> hier aus. Das sieht das ganze Team.','Ja, austragen',function(){removeEntry(existing);});
+   else removeEntry(existing);
+ };
 }
 
 function onFieldTap(date,shift){
@@ -313,7 +398,7 @@ function onFieldTap(date,shift){
  }
  if(d.action==='remove'){timeEditor(date,shift,d.entry);return;}
  if(d.action==='ask-times'){askTimes(date,shift,d.others);return;}
- addEntry(date,shift,d.times.start,d.times.end);
+ guardedAdd(date,shift,d.times.start,d.times.end);
 }
 
 /* ---------- Rendern ---------- */
@@ -346,7 +431,9 @@ function render(){
    return '<button class="swatch'+(c===state.myColor?' sel':'')+'" data-color="'+c+'" style="background:'+c+'" aria-label="Farbe '+c+'"></button>';
  }).join('');
  Array.prototype.forEach.call(document.querySelectorAll('.swatch'),function(b){
-   b.onclick=function(){state.myColor=b.dataset.color;rememberPerson();saveLocal();render();};
+   b.onclick=function(){state.myColor=b.dataset.color;rememberPerson();
+     state.entries.forEach(function(e){if(isOwn(e)&&WP.nameKey(e.name)===WP.nameKey(state.myName)&&e.color!==state.myColor){e.color=state.myColor;pushEntry(e);}});
+     saveLocal();render();};
  });
 }
 
@@ -378,10 +465,10 @@ function showDemo(){
 }
 function showWhatsNew(){
  openModal('<h2>✨ Das ist neu – Version '+VERSION+'</h2>'+
-  '<ul><li>Früh-, Spät- und Nachtfelder wachsen mit – auch 5 Personen stehen komplett lesbar untereinander</li>'+
-  '<li>Alle können sich gleichzeitig in dieselbe Schicht eintragen</li>'+
-  '<li>Optional angeben: „Ich kann nur bis …“ – ohne Änderung bleibt die volle Schichtzeit</li>'+
-  '<li>Abweichende Start- oder Endzeit steht lesbar am Namen</li></ul>'+
+  '<ul><li>Gelöschte Einträge tauchen nach Verbindungsproblemen nicht wieder auf</li>'+
+  '<li>Eigene Zeitänderungen werden vom Team-Abgleich nicht zurückgesetzt</li>'+
+  '<li>Warnung, bevor du einen Eintrag von einem anderen Gerät änderst oder austrägst</li>'+
+  '<li>Warnung bei Eintrag in der Vergangenheit oder eigener Überschneidung</li></ul>'+
   '<div class="row"><button id="mDemo">🎬 Demo ansehen</button>'+
   '<button id="mOk" style="background:var(--accent);color:var(--accentText);font-weight:700">Los geht\u2019s</button></div>');
  $('mDemo').onclick=showDemo;
@@ -391,11 +478,13 @@ $('demoBtn').onclick=showDemo;
 
 /* ---------- Verlauf ---------- */
 $('versionBadge').textContent='🏷️ Version '+VERSION;
-$('changelogBody').innerHTML='<details open><summary>'+VERSION+' – Felder wachsen mit</summary><ul>'+
+$('changelogBody').innerHTML='<details open><summary>'+VERSION+' – Frischblick-Fixes</summary><ul>'+
+ '<li>Ausstehende Löschungen/Änderungen überleben Verbindungsabbrüche</li>'+
+ '<li>Warnung vor fremden Einträgen, Vergangenheit und Überschneidungen</li>'+
+ '<li>Kaputter Gerätespeicher: Rettungs-Kopie plus Warnung statt Demo-Ersatz</li></ul></details>'+
+ '<details><summary>0.2.0 – Felder wachsen mit</summary><ul>'+
  '<li>Auch 5 Personen in einer Schicht stehen komplett lesbar untereinander</li>'+
- '<li>Gleichzeitiges Eintragen ins selbe Feld ohne Überschreiben</li>'+
- '<li>Optionale Endzeit „nur bis …“, sonst volle Standardzeit</li>'+
- '<li>Demo zeigt 5 Personen im Frühdienst</li></ul></details>'+
+ '<li>Optionale Endzeit „nur bis …“, sonst volle Standardzeit</li></ul></details>'+
  '<details><summary>0.1.0 – erste Version</summary><ul>'+
  '<li>Wochenübersicht Mo–So, Früh/Spät/Nacht, Tippen zum Eintragen</li>'+
  '<li>Volle Namen in Personenfarbe, „Zeiten verändern?“ mit Schiebern</li>'+
@@ -417,9 +506,10 @@ $('connectBtn').onclick=function(){
 $('demoToggle').onchange=function(){state.demo=this.checked;render();};
 $('clearMineBtn').onclick=function(){
  var dates=WP.weekDates(monday()),k=WP.nameKey(state.myName);
- var mine=state.entries.filter(function(e){return dates.indexOf(e.date)>=0&&WP.nameKey(e.name)===k;});
+ var mine=state.entries.filter(function(e){return dates.indexOf(e.date)>=0&&WP.nameKey(e.name)===k&&isOwn(e);});
+ var foreignMine=state.entries.filter(function(e){return dates.indexOf(e.date)>=0&&WP.nameKey(e.name)===k&&!isOwn(e);}).length;
  if(!k){toast('✏️ Bitte zuerst deinen Namen eingeben.',null);return;}
- if(!mine.length){toast('ℹ️ Keine Einträge von dir in dieser Woche.',null);return;}
+ if(!mine.length){toast(foreignMine?'ℹ️ Nur Einträge von anderen Geräten mit diesem Namen – die lösche ich hier nicht pauschal.':'ℹ️ Keine Einträge von dir in dieser Woche.',null);return;}
  openModal('<button class="backbtn" id="mBack">← Zurück</button><h2>Meine Einträge entfernen?</h2>'+
   '<p>'+mine.length+' Eintrag/Einträge von <b>'+esc(state.myName)+'</b> in dieser Woche werden entfernt:</p><ul>'+
   mine.map(function(e){return '<li>'+fmtDate(e.date)+' '+WP.SHIFTS[e.shift].label+' '+esc(WP.timeLabel(e.start,e.end,e.shift))+'</li>';}).join('')+
@@ -450,7 +540,11 @@ document.addEventListener('touchend',function(e){
  touchX=null;
 },{passive:true});
 
+window.addEventListener('offline',function(){state.sync=false;syncBanner('⚠️ Keine Verbindung. Einträge werden auf diesem Gerät gespeichert und später ans Team gesendet.');});
+window.addEventListener('online',function(){if(state.code)loadRemote();});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){render();if(state.code&&!state.sync)loadRemote();}});
 render();
+if(storageWarning)syncBanner('⚠️ Gespeicherte Daten auf diesem Gerät waren beschädigt. Eine Rettungs-Kopie wurde behalten; bitte Einträge prüfen. Nichts wurde durch Demo-Daten ersetzt.');
 if(state.code)loadRemote();
 else syncBanner('ℹ️ Noch nur auf diesem Gerät. Fürs Team: unten in den Einstellungen den Gruppen-Code eingeben und verbinden.');
 if(store.get('seenVersion','')!==VERSION){store.set('seenVersion',VERSION);showWhatsNew();}

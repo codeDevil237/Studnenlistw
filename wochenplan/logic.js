@@ -80,14 +80,61 @@
   }
   // Team-Abgleich: Serverstand plus eigene, noch nicht bestätigte Einträge.
   // So löschen gleichzeitige Einträge verschiedener Personen einander nicht.
-  function mergeEntries(local,remote,dates,pendingIds){
+  // Ausstehende eigene Änderungen gewinnen gegen den alten Serverstand desselben
+  // Eintrags, ausstehende Löschungen bleiben gelöscht (kein Wiederauftauchen).
+  function mergeEntries(local,remote,dates,pendingIds,pendingDeleteIds){
     var pending={}; (pendingIds||[]).forEach(function(id){pending[id]=true;});
-    var remoteIds={}; (remote||[]).forEach(function(e){remoteIds[e.id]=true;});
-    var outside=(local||[]).filter(function(e){return dates.indexOf(e.date)<0;});
-    var ownPending=(local||[]).filter(function(e){
-      return dates.indexOf(e.date)>=0&&pending[e.id]&&!remoteIds[e.id];
+    var deleted={}; (pendingDeleteIds||[]).forEach(function(id){deleted[id]=true;});
+    var localById={}; (local||[]).forEach(function(e){localById[e.id]=e;});
+    var outside=(local||[]).filter(function(e){return dates.indexOf(e.date)<0&&!deleted[e.id];});
+    var merged=(remote||[]).filter(function(e){return !deleted[e.id];}).map(function(e){
+      return (pending[e.id]&&localById[e.id])?localById[e.id]:e;
     });
-    return outside.concat(remote||[],ownPending);
+    var remoteIds={}; (remote||[]).forEach(function(e){remoteIds[e.id]=true;});
+    var ownPending=(local||[]).filter(function(e){
+      return dates.indexOf(e.date)>=0&&pending[e.id]&&!remoteIds[e.id]&&!deleted[e.id];
+    });
+    return outside.concat(merged,ownPending);
+  }
+  // Nur saubere Einträge übernehmen; kaputte Zeilen werden verworfen statt die
+  // App zu sprengen. Farbe strikt als Hex, sonst Standardfarbe.
+  function sanitizeEntries(list){
+    if(!Array.isArray(list))return null;
+    var seen={},out=[];
+    list.forEach(function(e){
+      if(!e||typeof e!=='object')return;
+      var name=normName(e.name);
+      if(!e.id||seen[e.id]||!name||name.length>40)return;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(e.date||''))return;
+      var d=parseISO(e.date);
+      if(isoDate(d)!==e.date)return; // z. B. 31.02. wird nicht still gerollt
+      if(SHIFT_KEYS.indexOf(e.shift)<0)return;
+      if(!validateTimes(e.start,e.end,e.shift).ok)return;
+      seen[e.id]=true;
+      out.push({id:String(e.id),name:name,date:e.date,shift:e.shift,start:e.start,end:e.end,
+        color:/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:PALETTE[0]});
+    });
+    return out;
+  }
+  // Absolute Minuten ab Mitternacht des Eintragstags (Nacht kann >1440 sein).
+  function entrySpan(e){
+    var s=timeToMin(e.start),en=timeToMin(e.end);
+    if(s===null||en===null)return null;
+    if(en<=s)en+=1440;
+    return {from:s,to:en};
+  }
+  // Eigene Überschneidungen finden (auch Nacht vom Vortag in den Frühdienst).
+  function findOverlaps(entries,name,date,shift,start,end,excludeId){
+    var k=nameKey(name),cand={date:date,start:start,end:end},cs=entrySpan(cand);
+    if(!cs)return [];
+    return (entries||[]).filter(function(e){
+      if(e.id===excludeId||nameKey(e.name)!==k)return false;
+      var dayDiff=Math.round((parseISO(date)-parseISO(e.date))/86400000);
+      if(dayDiff<-1||dayDiff>1)return false;
+      var es=entrySpan(e); if(!es)return false;
+      var from=es.from-dayDiff*1440,to=es.to-dayDiff*1440;
+      return from<cs.to&&cs.from<to;
+    });
   }
   // Lesbare Textfarbe auf Personenfarbe (Kontrast, WCAG-nah).
   function textOn(hex){
@@ -107,7 +154,8 @@
     addDays:addDays,mondayOf:mondayOf,weekDates:weekDates,normName:normName,nameKey:nameKey,
     timeToMin:timeToMin,minToTime:minToTime,validateTimes:validateTimes,timeLabel:timeLabel,
     defaultTimes:defaultTimes,entriesInField:entriesInField,findMine:findMine,tapDecision:tapDecision,
-    makeEntry:makeEntry,mergeEntries:mergeEntries,textOn:textOn,colorForName:colorForName};
+    makeEntry:makeEntry,mergeEntries:mergeEntries,sanitizeEntries:sanitizeEntries,
+    entrySpan:entrySpan,findOverlaps:findOverlaps,textOn:textOn,colorForName:colorForName};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.WP=api;
 })(typeof window!=='undefined'?window:globalThis);
