@@ -178,6 +178,7 @@ body.hide-sums .big,body.hide-sums .eur{filter:blur(9px)}
  .scrolltop{background:#24382a;border-color:#7fc79b;color:#a8dcbc}
  .planbadge{background:#e08a5f;color:#2b251c}
 }
+@media(max-width:430px){header{padding:8px 10px;gap:6px}header h1{font-size:18px}.hbtn{padding:8px 10px;font-size:15px}.badge{font-size:12px;padding:2px 7px}}
 </style>
 </head>
 <body>
@@ -191,7 +192,7 @@ body.hide-sums .big,body.hide-sums .eur{filter:blur(9px)}
   </div>
 </div>
 <header>
-  <h1>Elono Business <span class="eur">2.8.1</span></h1>
+  <h1>Elono Business <span class="eur" id="appVersion">2.9.3</span></h1>
   <span class="badge" id="testBadge"></span>
   <button class="hbtn" id="searchBtn" onclick="openSearch()" aria-label="Search">🔍</button>
   <button class="hbtn" id="roleBtn" onclick="toggleRole()"></button>
@@ -274,7 +275,7 @@ function seed(){
  for(let d=new Date(dailyStart);d<today;d=addDays(d,1)){
   const c=sanitCounts(d),amount=sanitAmount(c);
   const diff=isoDate(d)===dstr(3)?-500:0;
-  sanitDays.push({date:isoDate(d),toilet:c.toilet,wash:c.wash,toiletPrice:100,washPrice:200,cashCounted:amount+diff,diffNote:diff?"Beispiel: 500 FCFA Wechselgeld an Kundin zurückgegeben, Beleg liegt bei.":""});
+  sanitDays.push({seed:true,example:true,date:isoDate(d),toilet:c.toilet,wash:c.wash,toiletPrice:100,washPrice:200,cashCounted:amount+diff,diffNote:diff?"Beispiel: 500 FCFA Wechselgeld an Kundin zurückgegeben, Beleg liegt bei.":""});
   add(d,"inc",amount,"sanit","service",d.getDay()===0?"mtn":"cash","Beispiel: Toilette "+c.toilet+" × 100 + Waschen "+c.wash+" × 200");
  }
  const todayCounts=sanitCounts(today),todayAmount=sanitAmount(todayCounts);
@@ -376,12 +377,12 @@ function seed(){
   return animalEvents.filter(x=>x.species===species).reduce((n,x)=>n+((x.type==="born"||x.type==="bought")?x.qty:(x.type==="sold"||x.type==="died"||x.type==="slaughtered")?-x.qty:0),start);
  }
  const eggRecords=[];
- for(let d=new Date(dailyStart);d<=today;d=addDays(d,1))eggRecords.push({date:isoDate(d),qty:38+(pseudo(d,19)-5),days:1});
+ for(let d=new Date(dailyStart);d<=today;d=addDays(d,1))eggRecords.push({seed:true,example:true,date:isoDate(d),qty:38+(pseudo(d,19)-5),days:1});
  for(let m=0;m<12;m++){
   const first=monthDate(coverStart,m,1),last=monthDate(coverStart,m,31),end=last<addDays(dailyStart,-1)?last:addDays(dailyStart,-1);
   if(end<first||first>today)continue;
   let qty=0,days=0;for(let d=new Date(first);d<=end&&d<=today;d=addDays(d,1)){qty+=38+(pseudo(d,19)-5);days++}
-  if(days)eggRecords.push({date:isoDate(end),qty:qty,days:days,monthlyTotal:true});
+  if(days)eggRecords.push({seed:true,example:true,date:isoDate(end),qty:qty,days:days,monthlyTotal:true});
  }
  entries.sort((a,b)=>b.date<a.date?-1:b.date>a.date?1:b.id.localeCompare(a.id));
  const contacts=[
@@ -401,7 +402,7 @@ function seed(){
   animals:{pigs:{start:14,count:animalCount("pigs",14),sick:1},chickens:{start:70,count:animalCount("chickens",70),sick:2},eggs:eggRecords.filter(x=>x.date===dstr(0)).reduce((n,x)=>n+x.qty,0)},
   animalEvents:animalEvents,eggRecords:eggRecords,seasons:seasons,
   sanitDays:sanitDays,
-  sanitToday:{toilet:todayCounts.toilet,wash:todayCounts.wash,toiletPrice:100,washPrice:200,cash:todayAmount},
+  sanitToday:{seed:true,example:true,toilet:todayCounts.toilet,wash:todayCounts.wash,toiletPrice:100,washPrice:200,cash:todayAmount},
   debts:[
    {id:"d1",who:"Beispiel: Kundin Ernte",contactId:"c5",dir:"us",biz:"land1",original:120000,amount:70000,due:dstr(6),payments:[{date:dstr(9),amount:50000,note:"Teilzahlung Maniok"}]},
    {id:"d2",who:"Beispiel: Futter-Lieferant",contactId:"c4",dir:"we",biz:"vieh",original:85000,amount:35000,due:dstr(-5),payments:[{date:dstr(16),amount:30000,note:"Teilzahlung Futter"},{date:dstr(6),amount:20000,note:"Teilzahlung Futter"}]},
@@ -431,8 +432,18 @@ function seed(){
 let lang=localStorage.getItem("elono_lang")||"";
 let role=localStorage.getItem("elono_role")||"master";
 let view="home", curBiz="land1";
-let S; try{S=JSON.parse(localStorage.getItem("elono_v1"))||seed()}catch(e){S=seed()}
-function save(){localStorage.setItem("elono_v1",JSON.stringify(S))}
+let S,elonoCorruptRaw="";
+try{const raw=localStorage.getItem("elono_v1");S=raw?JSON.parse(raw):seed();
+ if(!S||typeof S!=="object"||!Array.isArray(S.entries)||!S.animals||typeof S.animals!=="object")throw new Error("bad shape");
+}catch(e){try{elonoCorruptRaw=localStorage.getItem("elono_v1")||""}catch(_){}
+ if(elonoCorruptRaw){try{if(!localStorage.getItem("elono_v1_corrupt"))localStorage.setItem("elono_v1_corrupt",elonoCorruptRaw)}catch(_){}}
+ S=seed()}
+let elonoSaveFailAt=0;
+function save(){try{localStorage.setItem("elono_v1",JSON.stringify(S));return true}
+ catch(e){const now=Date.now();
+  if(now-elonoSaveFailAt>30000){elonoSaveFailAt=now;
+   try{alert(typeof t293==="function"?t293("saveFail"):"⚠️ Speicher voll / Storage full / Mémoire pleine")}catch(_){}}
+  return false}}
 function t(k){return T[lang||"fr"][k]||k}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function fcfa(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")+" FCFA"}
@@ -503,7 +514,7 @@ function updConv(){const v=parseFloat(document.getElementById("fAmount").value)|
 function photoPrev(inp){if(inp.files&&inp.files[0]){const r=new FileReader();r.onload=e=>document.getElementById("photoBox").innerHTML='<img class="preview" src="'+e.target.result+'">';r.readAsDataURL(inp.files[0])}}
 function saveEntry(){const v=parseFloat(document.getElementById("fAmount").value)||0;if(v<=0){toast("⚠️ "+t("amount"));return}
  const amount=form.cur==="eur"?Math.round(v*RATE):Math.round(v);
- S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:form.type,amount,biz:document.getElementById("fBiz").value,cat:document.getElementById("fCat").value,pay:document.getElementById("fPay").value,note:document.getElementById("fNote").value,mine:true});
+ S.entries.unshift({id:uid293("e"),date:dstr(0),type:form.type,amount,biz:document.getElementById("fBiz").value,cat:document.getElementById("fCat").value,pay:document.getElementById("fPay").value,note:document.getElementById("fNote").value,mine:true});
  save();toast(t("saved"));if(role==="master")go("home");else render()}
 function previewImport(){const biz=document.getElementById("fBiz").value;form.importRows=[];
  document.getElementById("impText").value.split("\n").forEach(line=>{const m=line.trim().match(/^([+-])\s*([\d\s.,]+)\s*(.*)$/);if(!m)return;
@@ -512,7 +523,7 @@ function previewImport(){const biz=document.getElementById("fBiz").value;form.im
  document.getElementById("impBox").innerHTML=form.importRows.length?form.importRows.map(x=>entryRow(x)).join("")+'<button class="btn" style="margin-top:10px" onclick="confirmImport()">'+t("confirmImport")+"</button>":"—"}
 function confirmImport(){let added=0,skip=0;form.importRows.forEach(r=>{
  if(S.entries.some(x=>x.type===r.type&&x.amount===r.amount&&x.biz===r.biz&&x.note===r.note&&x.date===r.date))skip++;
- else{S.entries.unshift(Object.assign({id:"e"+Date.now()+added},r));added++}});
+ else{S.entries.unshift(Object.assign({id:uid293("e")},r));added++}});
  save();form.importRows=[];toast("✅ "+added+" "+t("imported")+" · "+skip+" "+t("skipped"));render()}
 function vMore(){const tiles=[["assets","🏞️",t("assets")],["animals","🐷",t("animals")],["sanit","🚿",t("sanitTitle").split("—")[0]],["debts","💳",t("debtsStock")],["transfers","💶",t("transfers")],["plans","📋",t("plans")],["contacts","👥",vt("contacts")],["version","🏷️",vt("version")]];
  return '<button class="btn warn" id="demoBtnMore" onclick="startDemo()">'+wt("demoBtn")+'</button><div style="height:14px"></div><div class="card"><h2>'+t("moreTitle")+'</h2><div class="tiles">'+tiles.map(x=>'<button class="tile" onclick="go(\''+x[0]+'\')"><span class="ic">'+x[1]+"</span>"+x[2]+"</button>").join("")+"</div></div>"}
@@ -569,7 +580,7 @@ function vPlans(){return '<div class="card"><h2>📋 '+vt("tasks")+'</h2><div cl
 function cycleTask(id){const p=S.tasks.find(x=>x.id===id);p.st=(p.st+1)%5;save();render()}
 function addTaskHistory(id){const v=document.getElementById("hist-"+id).value.trim();if(!v)return;const p=S.tasks.find(x=>x.id===id);p.history=p.history||[];p.history.push({date:dstr(0),who:role==="master"?"Master":"Worker",text:v});save();render()}
 function addTask(){const text=document.getElementById("ntText").value.trim();if(!text){toast("⚠️ "+vt("taskText"));return}
- S.tasks.unshift({id:"tk"+Date.now(),text,biz:document.getElementById("ntBiz").value,st:3,resp:document.getElementById("ntResp").value,contact:document.getElementById("ntContact").value,waiting:"",due:document.getElementById("ntDue").value,next:document.getElementById("ntNext").value,cost:+document.getElementById("ntCost").value||0,history:[{date:dstr(0),who:"Master",text:vt("newTask")}]});save();toast(t("saved"));render()}
+ S.tasks.unshift({id:uid293("tk"),text,biz:document.getElementById("ntBiz").value,st:3,resp:document.getElementById("ntResp").value,contact:document.getElementById("ntContact").value,waiting:"",due:document.getElementById("ntDue").value,next:document.getElementById("ntNext").value,cost:+document.getElementById("ntCost").value||0,history:[{date:dstr(0),who:"Master",text:vt("newTask")}]});save();toast(t("saved"));render()}
 function vTransfers(){return '<div class="card"><h2>'+t("transfers")+'</h2><div class="warnbox">'+t("transfersNote")+"</div>"
  +S.transfers.map(x=>{const rec=Math.round((x.eur-x.fee)*RATE);return '<div class="row"><div><b>'+x.eur+" €</b> − "+x.fee+' €<div class="mut">'+x.date+" · "+bn(x.biz)+'</div></div><div style="text-align:right"><b>'+fcfa(rec)+'</b><div class="mut">'+t("received")+"</div></div></div>"}).join("")+"</div>"
  +'<div class="card"><h2>➕</h2><label>'+t("sentEur")+'</label><input id="trEur" type="number" inputmode="decimal" value="100" oninput="updTransfer()">'
@@ -580,9 +591,9 @@ function updTransfer(){if(!document.getElementById("trEur"))return;const e=+docu
  document.getElementById("trRec").textContent=fcfa(Math.max(0,e-f)*RATE)}
 function addTransfer(){const eurV=+document.getElementById("trEur").value||0,feeV=+document.getElementById("trFee").value||0;
  if(eurV<=0||feeV<0||feeV>eurV){toast("⚠️ "+t("amount"));return}
- S.transfers.unshift({id:"t"+Date.now(),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
+ S.transfers.unshift({id:uid293("t"),date:dstr(0),eur:eurV,fee:feeV,biz:document.getElementById("trBiz").value});save();toast(t("saved"));render()}
 /* ===== Elono Business 2.0.0 ===== */
-const APP_VERSION="2.9.2";
+const APP_VERSION="2.9.3";
 const V2T={
 fr:{speak:"🎤 Parler",speakHint:"Parlez ou écrivez ici. Ex. : « Aujourd'hui nourriture achetée 20000 espèces » ou « Vendu des œufs 5000 MTN ».",dictate:"🎤 Dicter",parse:"👀 Comprendre",confirmTitle:"✅ C'est correct ?",saveAll:"💾 Tout enregistrer",remove:"✖ Retirer",noSpeech:"🎤 La dictée directe ne marche pas sur ce téléphone/navigateur. Utilisez le micro du clavier dans le champ, ou écrivez.",listening:"🔴 J'écoute… parlez maintenant",
 bridge:"🤖 Import depuis Mika (Muse)",bridgeHint:"Dites à votre Mika : « Crée un bloc d'import Elono » et collez le bloc ici. Format par ligne :",bridgeBtn:"👀 Aperçu de l'import",
@@ -732,7 +743,7 @@ function updCard(i,f,v){if(f==="amount")v=Math.round(+v||0);pendingCards[i][f]=v
 function saveCards(){let added=0,skip=0;pendingCards.forEach(r=>{
  if(r.amount<=0)return;
  if(S.entries.some(x=>x.type===r.type&&x.amount===r.amount&&x.biz===r.biz&&x.note===r.note&&x.date===r.date))skip++;
- else{S.entries.unshift(Object.assign({id:"e"+Date.now()+added},r));added++}});
+ else{S.entries.unshift(Object.assign({id:uid293("e")},r));added++}});
  save();pendingCards=[];dictText="";toast("✅ "+added+" "+t("imported")+" · "+skip+" "+t("skipped"));
  if(role==="master")go("home");else render()}
 function bridgeCard(){return '<div class="card" id="bridgeCard"><h2>'+vt("bridge")+'</h2><div class="mut">'+vt("bridgeHint")
@@ -752,7 +763,7 @@ function receiptCard(){return '<div class="card" id="receiptCard"><h2>'+vt("rece
 function receiptPrev(inp){if(inp.files&&inp.files[0]){const r=new FileReader();r.onload=e=>{receiptPhoto=e.target.result;document.getElementById("rcBox").innerHTML='<img class="preview" src="'+receiptPhoto+'">'};r.readAsDataURL(inp.files[0])}}
 function saveReceipt(){const amount=Math.round(+document.getElementById("rcAmount").value||0);
  const note="🧾 "+(document.getElementById("rcNote").value||vt("receipt"));
- if(amount>0)S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:"exp",amount,biz:document.getElementById("rcBiz").value,cat:document.getElementById("rcCat").value,pay:"cash",note,mine:true});
+ if(amount>0)S.entries.unshift({id:uid293("e"),date:dstr(0),type:"exp",amount,biz:document.getElementById("rcBiz").value,cat:document.getElementById("rcCat").value,pay:"cash",note,mine:true});
  S.receipts.unshift({date:dstr(0),note,photo:receiptPhoto&&receiptPhoto.length<600000?receiptPhoto:""});
  receiptPhoto="";save();toast(t("saved"));render()}
 function openBiz(b){curBiz=b;go("detail")}
@@ -923,7 +934,7 @@ function applyImport(){const biz=document.getElementById("impBiz").value;
     if(role){dup.roles=dup.roles||{};if(!dup.roles[biz])dup.roles[biz]=role}
     merged++;return}}
   const roles={};if(role)roles[biz]=role;
-  S.contacts.push({id:"c"+Date.now()+"_"+i,name:p.name||"?",phone:p.phone||"",phone2:p.phone2||"",phone2Label:"",email:p.email||"",roles,broughtBy:"",rels:[],notes:"",history:[]});
+  S.contacts.push({id:uid293("c")+"_"+i,name:p.name||"?",phone:p.phone||"",phone2:p.phone2||"",phone2Label:"",email:p.email||"",roles,broughtBy:"",rels:[],notes:"",history:[]});
   added++});
  importPreview=[];save();toast("✅ "+(added+merged)+" "+ct("imported"));render()}
 function openContact(id){curContact=id;go("contact")}
@@ -985,7 +996,7 @@ function shareVCard(id){const c=S.contacts.find(x=>x.id===id);if(!c)return;
  setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function addPerson(){const name=document.getElementById("npName").value.trim();if(!name)return;
  const roles={};roles[document.getElementById("npBiz").value]=document.getElementById("npRole").value||"—";
- S.contacts.push({id:"c"+Date.now(),name,phone:document.getElementById("npPhone").value.trim(),
+ S.contacts.push({id:uid293("c"),name,phone:document.getElementById("npPhone").value.trim(),
   phone2:document.getElementById("npPhone2").value.trim(),phone2Label:document.getElementById("npPhone2Label").value.trim(),
   email:document.getElementById("npEmail").value.trim(),roles,
   broughtBy:document.getElementById("npBrought").value,rels:[],notes:"",history:[]});
@@ -1000,6 +1011,10 @@ de:{showAll:"Alle anzeigen",hideAll:"Alle einklappen",demo:"🏷️ Version & Ve
 en:{showAll:"Show all",hideAll:"Collapse all",demo:"🏷️ Version history is short now: the newest version is open with short points, older ones are collapsed — tap to open, or “Show all”."}};
 function vt292(k){return (V292T[lang||"fr"]||V292T.fr)[k]||k}
 const CHANGELOG=[
+ {v:"2.9.3",date:"2027-01-01",title:{fr:"🛡️ Audit : données sûres, sommes justes",de:"🛡️ Frischblick: Daten sicher, Summen ehrlich",en:"🛡️ Fresh-eye audit: safe data, honest totals"},
+  points:{fr:["Exemple/vraies données séparés partout","Centimes d'euro justes, lignes fausses refusées","Aucun montant inventé (stock, animal, dette)","Compte secondaire sans autres affaires","Sauvegarde abîmée refusée, copie de secours"],
+   de:["Beispiel/echt überall getrennt","Euro-Centbeträge richtig, falsche Zeilen abgelehnt","Kein erfundener Betrag (Lager, Tier, Schuld)","Sub-Account ohne fremde Geschäfte","Beschädigte Sicherung abgelehnt, Rettungs-Kopie"],
+   en:["Example/real separated everywhere","Euro cents correct, wrong lines rejected","No invented amounts (stock, animal, debt)","Sub-account without other businesses","Damaged backup rejected, rescue copy"]}},
  {v:"2.9.2",date:"2026-12-27",title:{fr:"🏷️ Version & histoire courte",de:"🏷️ Version & Verlauf kurz",en:"🏷️ Short version history"},
   points:{fr:["Nouvelle version ouverte, max. 5 points courts", "Anciennes versions repliées, toucher pour ouvrir", "Bouton « Tout afficher / tout replier »", "Textes raccourcis en FR/DE/EN, rien d'important perdu", "Aucune donnée changée"],
           de:["Neueste Version offen, max. 5 kurze Stichpunkte", "Ältere Versionen eingeklappt, antippen öffnet", "Knopf „Alle anzeigen / alle einklappen“", "Texte FR/DE/EN gekürzt, nichts Wichtiges verloren", "Keine Daten verändert"],
@@ -1345,9 +1360,9 @@ window.addEventListener("resize",()=>{if(demo.on){const s=demoSteps()[demo.i];if
 
 /* ===== Elono Business 2.3.0: kohärente Beispiele + Kalender-Zeiträume ===== */
 const V23T={
-fr:{week:"Cette semaine",month:"Ce mois",year:"Cette année",prevWeek:"par rapport à la semaine passée (même nombre de jours)",prevMonth:"par rapport au mois passé (même nombre de jours)",prevYear:"par rapport à l'année passée (même période)",exampleData:"Exemple",reload:"🔄 Recharger les données d'exemple",reloadWarn:"Attention : toutes les données actuelles de cet appareil seront remplacées par le nouvel exemple. Continuer ?",perDay:"Par jour",perMonth:"Par mois",bestDay:"Meilleur jour",expected:"Attendu (clients × prix)",counted:"Caisse comptée",diff:"Différence",customers:"clients",toiletShort:"Toilettes",washShort:"Lavage",animalStats:"Statistique animaux",startCount:"Début de la période",bornBought:"Né / acheté",sold:"Vendu",died:"Mort",slaughtered:"Abattu",nowCount:"Maintenant",sickTreated:"Malades / traités",eggsTotal:"Œufs au total",salesRevenue:"Recettes de vente",events:"Événements",seasons:"Saisons : semis → récolte → vente",planted:"Semé",inputCost:"Coûts semis/engrais",harvest:"Récolte",revenue:"Recettes",seasonProfit:"Résultat de la saison (sans salaires)",debtOriginal:"Au début",paid:"Déjà payé",remaining:"Reste",due:"Échéance",overdue:"⚠️ en retard",payments:"Paiements partiels",inventory:"Stock : début + acheté − utilisé = reste",bought:"Acheté",used:"Utilisé",restock:"➕ Racheter 5",recurring:"🔁 Coûts récurrents",nextDue:"Prochaine échéance",purpose:"But",received:"Reçu",notProfit:"Pas un bénéfice",allEntriesPeriod:"Entrées de la période",cashAll:"Caisse espèces (toutes les entrées)",openNow:"ouvert maintenant",untilToday:"jusqu'à aujourd'hui",demoPeriod:"La semaine est dans le mois, le mois est dans l'année. Ici : semaine {week}, mois {month}, année {year} de recettes. Je change la période en haut.",demoHome:"Exemple {monthLabel} : {month} de recettes. Touchez les recettes pour les détails.",demoIncome:"Détails des recettes {monthLabel} : {month}. En bas, chaque affaire et chaque catégorie s'additionnent au même total.",demoBiz:"Une affaire en détail : semaine, mois et année sont écrits partout, avec les dates.",demoSanit:"Sanitaire {monthLabel} : {toilet} toilettes et {wash} lavages, ensemble {amount}. Le meilleur jour et la caisse sont aussi là.",demoAnimals:"Animaux {monthLabel} : début + né/acheté − vendu − mort = maintenant. Un cochon est malade, un décès est dans l'exemple. Je change la période.",demoEnd:"Fin de la démo. Tous les chiffres d'exemple vont ensemble : semaine, mois, année, animaux, dettes et stock."},
-de:{week:"Diese Woche",month:"Dieser Monat",year:"Dieses Jahr",prevWeek:"gegenüber Vorwoche (gleiche Tageszahl)",prevMonth:"gegenüber Vormonat (gleiche Tageszahl)",prevYear:"gegenüber Vorjahr (gleicher Zeitraum)",exampleData:"Beispiel",reload:"🔄 Beispieldaten neu laden",reloadWarn:"Achtung: Alle aktuellen Daten auf diesem Gerät werden durch das neue Beispiel ersetzt. Weiter?",perDay:"Je Tag",perMonth:"Je Monat",bestDay:"Bester Tag",expected:"Erwartet (Kunden × Preis)",counted:"Gezählte Kasse",diff:"Differenz",customers:"Kunden",toiletShort:"Toilette",washShort:"Waschen",animalStats:"Tier-Statistik",startCount:"Anfang des Zeitraums",bornBought:"Geboren / gekauft",sold:"Verkauft",died:"Gestorben",slaughtered:"Geschlachtet",nowCount:"Jetzt",sickTreated:"Krank / behandelt",eggsTotal:"Eier gesamt",salesRevenue:"Verkaufserlös",events:"Ereignisse",seasons:"Saisons: Saat → Ernte → Verkauf",planted:"Gesät",inputCost:"Kosten Saat/Dünger",harvest:"Ernte",revenue:"Erlös",seasonProfit:"Saison-Ergebnis (ohne Löhne)",debtOriginal:"Am Anfang",paid:"Schon gezahlt",remaining:"Rest",due:"Fällig",overdue:"⚠️ überfällig",payments:"Teilzahlungen",inventory:"Inventar: Anfang + gekauft − verbraucht = Rest",bought:"Gekauft",used:"Verbraucht",restock:"➕ 5 nachkaufen",recurring:"🔁 Wiederkehrende Kosten",nextDue:"Nächste Fälligkeit",purpose:"Zweck",received:"Erhalten",notProfit:"Kein Gewinn",allEntriesPeriod:"Einträge im Zeitraum",cashAll:"Kasse Bar (alle Einträge)",openNow:"jetzt offen",untilToday:"bis heute",demoPeriod:"Die Woche steckt im Monat, der Monat im Jahr. Hier: Woche {week}, Monat {month}, Jahr {year} Einnahmen. Ich wechsle oben den Zeitraum.",demoHome:"Beispiel {monthLabel}: {month} Einnahmen. Tippe auf Einnahmen für Details.",demoIncome:"Einnahmen-Details {monthLabel}: {month}. Unten summieren sich Geschäfte und Kategorien auf dieselbe Zahl.",demoBiz:"Ein Geschäft im Detail: Woche, Monat und Jahr stehen überall dabei, mit Datum.",demoSanit:"Sanitär {monthLabel}: {toilet} Toilette und {wash} Waschen, zusammen {amount}. Bester Tag und Kasse stehen auch da.",demoAnimals:"Tiere {monthLabel}: Anfang + geboren/gekauft − verkauft − gestorben = jetzt. Ein Schwein ist krank, ein Todesfall ist im Beispiel. Ich wechsle den Zeitraum.",demoEnd:"Demo fertig. Alle Beispielzahlen passen zusammen: Woche, Monat, Jahr, Tiere, Schulden und Lager."},
-en:{week:"This week",month:"This month",year:"This year",prevWeek:"vs last week (same number of days)",prevMonth:"vs last month (same number of days)",prevYear:"vs last year (same period)",exampleData:"Example",reload:"🔄 Reload example data",reloadWarn:"Warning: all current data on this device will be replaced by the new example. Continue?",perDay:"Per day",perMonth:"Per month",bestDay:"Best day",expected:"Expected (customers × price)",counted:"Counted cash",diff:"Difference",customers:"customers",toiletShort:"Toilets",washShort:"Washing",animalStats:"Animal statistics",startCount:"Start of period",bornBought:"Born / bought",sold:"Sold",died:"Died",slaughtered:"Slaughtered",nowCount:"Now",sickTreated:"Sick / treated",eggsTotal:"Eggs total",salesRevenue:"Sales revenue",events:"Events",seasons:"Seasons: seed → harvest → sale",planted:"Planted",inputCost:"Seed/fertilizer cost",harvest:"Harvest",revenue:"Revenue",seasonProfit:"Season result (without wages)",debtOriginal:"At start",paid:"Already paid",remaining:"Remaining",due:"Due",overdue:"⚠️ overdue",payments:"Partial payments",inventory:"Inventory: start + bought − used = remaining",bought:"Bought",used:"Used",restock:"➕ Restock 5",recurring:"🔁 Recurring costs",nextDue:"Next due",purpose:"Purpose",received:"Received",notProfit:"Not profit",allEntriesPeriod:"Entries in period",cashAll:"Cash box (all entries)",openNow:"open now",untilToday:"until today",demoPeriod:"The week sits inside the month, the month inside the year. Here: week {week}, month {month}, year {year} income. I switch the period at the top.",demoHome:"Example {monthLabel}: {month} income. Tap income for details.",demoIncome:"Income details {monthLabel}: {month}. Below, businesses and categories add up to the same total.",demoBiz:"One business in detail: week, month and year are labelled everywhere, with dates.",demoSanit:"Sanitation {monthLabel}: {toilet} toilets and {wash} washing, together {amount}. Best day and cash are there too.",demoAnimals:"Animals {monthLabel}: start + born/bought − sold − died = now. One pig is sick, one death is in the example. I switch the period.",demoEnd:"Demo done. All example numbers fit together: week, month, year, animals, debts and stock."}};
+fr:{week:"Cette semaine",month:"Ce mois",year:"Cette année",prevWeek:"par rapport à la semaine passée (même nombre de jours)",prevMonth:"par rapport au mois passé (même nombre de jours)",prevYear:"par rapport à l'année passée (même période)",exampleData:"Exemple",reload:"🔄 Recharger les données d'exemple",reloadWarn:"Attention : toutes les données actuelles de cet appareil seront remplacées par le nouvel exemple. Continuer ?",perDay:"Par jour",perMonth:"Par mois",bestDay:"Meilleur jour",expected:"Attendu (clients × prix)",counted:"Caisse comptée",diff:"Différence",customers:"clients",toiletShort:"Toilettes",washShort:"Lavage",animalStats:"Statistique animaux",startCount:"Début de la période",bornBought:"Né / acheté",sold:"Vendu",died:"Mort",slaughtered:"Abattu",nowCount:"Maintenant",sickTreated:"Malades / traités",eggsTotal:"Œufs au total",salesRevenue:"Recettes de vente",events:"Événements",seasons:"Saisons : semis → récolte → vente",planted:"Semé",inputCost:"Coûts semis/engrais",harvest:"Récolte",revenue:"Recettes",seasonProfit:"Résultat de la saison (sans salaires)",debtOriginal:"Au début",paid:"Déjà payé",remaining:"Reste",due:"Échéance",overdue:"⚠️ en retard",payments:"Paiements partiels",inventory:"Stock : début + acheté − utilisé = reste",bought:"Acheté",used:"Utilisé",restock:"➕ Racheter",recurring:"🔁 Coûts récurrents",nextDue:"Prochaine échéance",purpose:"But",received:"Reçu",notProfit:"Pas un bénéfice",allEntriesPeriod:"Entrées de la période",cashAll:"Caisse espèces (toutes les entrées)",openNow:"ouvert maintenant",untilToday:"jusqu'à aujourd'hui",demoPeriod:"La semaine est dans le mois, le mois est dans l'année. Ici : semaine {week}, mois {month}, année {year} de recettes. Je change la période en haut.",demoHome:"Exemple {monthLabel} : {month} de recettes. Touchez les recettes pour les détails.",demoIncome:"Détails des recettes {monthLabel} : {month}. En bas, chaque affaire et chaque catégorie s'additionnent au même total.",demoBiz:"Une affaire en détail : semaine, mois et année sont écrits partout, avec les dates.",demoSanit:"Sanitaire {monthLabel} : {toilet} toilettes et {wash} lavages, ensemble {amount}. Le meilleur jour et la caisse sont aussi là.",demoAnimals:"Animaux {monthLabel} : début + né/acheté − vendu − mort = maintenant. Un cochon est malade, un décès est dans l'exemple. Je change la période.",demoEnd:"Fin de la démo. Tous les chiffres d'exemple vont ensemble : semaine, mois, année, animaux, dettes et stock."},
+de:{week:"Diese Woche",month:"Dieser Monat",year:"Dieses Jahr",prevWeek:"gegenüber Vorwoche (gleiche Tageszahl)",prevMonth:"gegenüber Vormonat (gleiche Tageszahl)",prevYear:"gegenüber Vorjahr (gleicher Zeitraum)",exampleData:"Beispiel",reload:"🔄 Beispieldaten neu laden",reloadWarn:"Achtung: Alle aktuellen Daten auf diesem Gerät werden durch das neue Beispiel ersetzt. Weiter?",perDay:"Je Tag",perMonth:"Je Monat",bestDay:"Bester Tag",expected:"Erwartet (Kunden × Preis)",counted:"Gezählte Kasse",diff:"Differenz",customers:"Kunden",toiletShort:"Toilette",washShort:"Waschen",animalStats:"Tier-Statistik",startCount:"Anfang des Zeitraums",bornBought:"Geboren / gekauft",sold:"Verkauft",died:"Gestorben",slaughtered:"Geschlachtet",nowCount:"Jetzt",sickTreated:"Krank / behandelt",eggsTotal:"Eier gesamt",salesRevenue:"Verkaufserlös",events:"Ereignisse",seasons:"Saisons: Saat → Ernte → Verkauf",planted:"Gesät",inputCost:"Kosten Saat/Dünger",harvest:"Ernte",revenue:"Erlös",seasonProfit:"Saison-Ergebnis (ohne Löhne)",debtOriginal:"Am Anfang",paid:"Schon gezahlt",remaining:"Rest",due:"Fällig",overdue:"⚠️ überfällig",payments:"Teilzahlungen",inventory:"Inventar: Anfang + gekauft − verbraucht = Rest",bought:"Gekauft",used:"Verbraucht",restock:"➕ Nachkaufen",recurring:"🔁 Wiederkehrende Kosten",nextDue:"Nächste Fälligkeit",purpose:"Zweck",received:"Erhalten",notProfit:"Kein Gewinn",allEntriesPeriod:"Einträge im Zeitraum",cashAll:"Kasse Bar (alle Einträge)",openNow:"jetzt offen",untilToday:"bis heute",demoPeriod:"Die Woche steckt im Monat, der Monat im Jahr. Hier: Woche {week}, Monat {month}, Jahr {year} Einnahmen. Ich wechsle oben den Zeitraum.",demoHome:"Beispiel {monthLabel}: {month} Einnahmen. Tippe auf Einnahmen für Details.",demoIncome:"Einnahmen-Details {monthLabel}: {month}. Unten summieren sich Geschäfte und Kategorien auf dieselbe Zahl.",demoBiz:"Ein Geschäft im Detail: Woche, Monat und Jahr stehen überall dabei, mit Datum.",demoSanit:"Sanitär {monthLabel}: {toilet} Toilette und {wash} Waschen, zusammen {amount}. Bester Tag und Kasse stehen auch da.",demoAnimals:"Tiere {monthLabel}: Anfang + geboren/gekauft − verkauft − gestorben = jetzt. Ein Schwein ist krank, ein Todesfall ist im Beispiel. Ich wechsle den Zeitraum.",demoEnd:"Demo fertig. Alle Beispielzahlen passen zusammen: Woche, Monat, Jahr, Tiere, Schulden und Lager."},
+en:{week:"This week",month:"This month",year:"This year",prevWeek:"vs last week (same number of days)",prevMonth:"vs last month (same number of days)",prevYear:"vs last year (same period)",exampleData:"Example",reload:"🔄 Reload example data",reloadWarn:"Warning: all current data on this device will be replaced by the new example. Continue?",perDay:"Per day",perMonth:"Per month",bestDay:"Best day",expected:"Expected (customers × price)",counted:"Counted cash",diff:"Difference",customers:"customers",toiletShort:"Toilets",washShort:"Washing",animalStats:"Animal statistics",startCount:"Start of period",bornBought:"Born / bought",sold:"Sold",died:"Died",slaughtered:"Slaughtered",nowCount:"Now",sickTreated:"Sick / treated",eggsTotal:"Eggs total",salesRevenue:"Sales revenue",events:"Events",seasons:"Seasons: seed → harvest → sale",planted:"Planted",inputCost:"Seed/fertilizer cost",harvest:"Harvest",revenue:"Revenue",seasonProfit:"Season result (without wages)",debtOriginal:"At start",paid:"Already paid",remaining:"Remaining",due:"Due",overdue:"⚠️ overdue",payments:"Partial payments",inventory:"Inventory: start + bought − used = remaining",bought:"Bought",used:"Used",restock:"➕ Restock",recurring:"🔁 Recurring costs",nextDue:"Next due",purpose:"Purpose",received:"Received",notProfit:"Not profit",allEntriesPeriod:"Entries in period",cashAll:"Cash box (all entries)",openNow:"open now",untilToday:"until today",demoPeriod:"The week sits inside the month, the month inside the year. Here: week {week}, month {month}, year {year} income. I switch the period at the top.",demoHome:"Example {monthLabel}: {month} income. Tap income for details.",demoIncome:"Income details {monthLabel}: {month}. Below, businesses and categories add up to the same total.",demoBiz:"One business in detail: week, month and year are labelled everywhere, with dates.",demoSanit:"Sanitation {monthLabel}: {toilet} toilets and {wash} washing, together {amount}. Best day and cash are there too.",demoAnimals:"Animals {monthLabel}: start + born/bought − sold − died = now. One pig is sick, one death is in the example. I switch the period.",demoEnd:"Demo done. All example numbers fit together: week, month, year, animals, debts and stock."}};
 function pt(k){return (V23T[lang||"fr"]||V23T.fr)[k]||k}
 let homePeriod="month",sanitPeriod="month",animalPeriod="month";
 const MONTHS={fr:["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."],de:["Jan.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sept.","Okt.","Nov.","Dez."],en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};
@@ -1416,7 +1431,7 @@ function vHome(){
  if(S.animals.pigs.sick+S.animals.chickens.sick>0)warns.push("⚠️ "+t("warnSick")+": "+(S.animals.pigs.sick+S.animals.chickens.sick));
  (S.debts||[]).filter(d=>d.dir==="we"&&d.amount>0).forEach(d=>warns.push("⚠️ "+t("warnDebt")+": "+esc(d.who)+" "+fcfa(d.amount)));
  (S.tasks||[]).filter(p=>p.st!==0&&p.due&&p.due<dstr(0)).forEach(p=>warns.push("⚠️ "+esc(p.text)+" · "+pt("overdue")+" ("+fmtDate(p.due)+")"));
- const recent=S.entries.slice().sort((x,y)=>y.date<x.date?-1:y.date>x.date?1:0).slice(0,5);
+ const recent=S.entries.filter(x=>entryStatus(x)!=="rejected").slice().sort((x,y)=>y.date<x.date?-1:y.date>x.date?1:0).slice(0,5);
  return '<button class="btn warn" id="demoBtnHome" onclick="startDemo()">'+wt("demoBtn")+'</button><div style="height:14px"></div>'+micCard()
  +'<div class="card" id="periodCard"><h2>📅 '+periodLabel(homePeriod,range)+"</h2>"+periodSwitch(homePeriod,"setHomePeriod","homePeriodSwitch")+"</div>"
  +'<div class="card clickcard" id="cardProfit" onclick="openInsights(\'profit\')"><h2>'+t("profit")+" · "+periodLabel(homePeriod,range)+"</h2>"+money(a.p)
@@ -1473,7 +1488,7 @@ function animalStats(species,kind){
  const sumType=types=>inP.filter(x=>types.includes(x.type)).reduce((n,x)=>n+x.qty,0);
  const born=sumType(["born"]),bought=sumType(["bought"]),sold=sumType(["sold"]),died=sumType(["died"]),slaughtered=sumType(["slaughtered"]);
  const net=born+bought-sold-died-slaughtered,now=S.animals[species].count;
- const revenue=S.entries.filter(x=>x.biz==="vieh"&&x.type==="inc"&&x.date>=range.startISO&&x.date<=range.endISO&&((species==="pigs"&&x.unit==="Schwein")||(species==="chickens"&&(x.unit==="Hühner"||x.unit==="Eier")))).reduce((n,x)=>n+x.amount,0);
+ const revenue=S.entries.filter(x=>x.biz==="vieh"&&x.type==="inc"&&isApproved(x)&&(demoMode()!=="real"||!isDemoEntry(x))&&x.date>=range.startISO&&x.date<=range.endISO&&((species==="pigs"&&(x.unit==="Schwein"||x.unitKey==="pigUnit"||x.subcat==="pig"))||(species==="chickens"&&(x.unit==="Hühner"||x.unit==="Eier"||x.unitKey==="chickenUnit"||x.unitKey==="eggUnit"||x.subcat==="chicken"||x.subcat==="eggs")))).reduce((n,x)=>n+x.amount,0);
  return{range:range,start:now-net,born:born,bought:bought,sold:sold,died:died,slaughtered:slaughtered,now:now,
   sick:sumType(["sick"]),treated:sumType(["treated"]),revenue:revenue,events:inP.slice().sort((a,b)=>b.date<a.date?-1:1)};
 }
@@ -1505,12 +1520,12 @@ function vAnimals(){
 }
 function animalAct(k,act){
  const a=S.animals[k];S.animalEvents=S.animalEvents||[];
- if(act==="born"){a.count++;S.animalEvents.push({id:"ae"+Date.now(),date:dstr(0),species:k,type:"born",qty:1,note:t("born")})}
+ if(act==="born"){a.count++;S.animalEvents.push({id:uid293("ae"),date:dstr(0),species:k,type:"born",qty:1,note:t("born")})}
  if(act==="sold"&&a.count>0){a.count--;const amount=k==="pigs"?90000:4000;
-  S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:"inc",amount:amount,biz:"vieh",cat:"sale",pay:"cash",note:"1 × "+t(k),mine:true,qty:1,unit:k==="pigs"?"Schwein":"Hühner",unitPrice:amount});
-  S.animalEvents.push({id:"ae"+Date.now(),date:dstr(0),species:k,type:"sold",qty:1,note:t("sold")})}
- if(act==="died"&&a.count>0){a.count--;if(a.sick>0)a.sick--;S.animalEvents.push({id:"ae"+Date.now(),date:dstr(0),species:k,type:"died",qty:1,note:t("died")})}
- if(act==="sick"&&a.sick<a.count){a.sick++;S.animalEvents.push({id:"ae"+Date.now(),date:dstr(0),species:k,type:"sick",qty:1,note:t("isSick")})}
+  S.entries.unshift({id:uid293("e"),date:dstr(0),type:"inc",amount:amount,biz:"vieh",cat:"sale",pay:"cash",note:"1 × "+t(k),mine:true,qty:1,unit:k==="pigs"?"Schwein":"Hühner",unitPrice:amount});
+  S.animalEvents.push({id:uid293("ae"),date:dstr(0),species:k,type:"sold",qty:1,note:t("sold")})}
+ if(act==="died"&&a.count>0){a.count--;if(a.sick>0)a.sick--;S.animalEvents.push({id:uid293("ae"),date:dstr(0),species:k,type:"died",qty:1,note:t("died")})}
+ if(act==="sick"&&a.sick<a.count){a.sick++;S.animalEvents.push({id:uid293("ae"),date:dstr(0),species:k,type:"sick",qty:1,note:t("isSick")})}
  save();render();
 }
 function eggsAct(d){
@@ -1541,8 +1556,17 @@ function vAssets(){
 }
 function sanitDayMap(){
  const m={};(S.sanitDays||[]).forEach(d=>m[d.date]=d);
- const s=S.sanitToday;m[dstr(0)]={date:dstr(0),toilet:s.toilet,wash:s.wash,toiletPrice:s.toiletPrice,washPrice:s.washPrice,cashCounted:s.cash||0};
+ const s=S.sanitToday||{};
+ const todayIsDemo=!!(s.seed||s.example)||(!s.mine&&!(S.sanitDays||[]).some(d=>d.date===dstr(0)&&d.mine)
+  &&(S.entries||[]).some(x=>x.biz==="sanit"&&x.date===dstr(0)&&isDemoEntry(x)));
+ if(demoMode()==="all"||!todayIsDemo||s.mine)
+  m[dstr(0)]={date:dstr(0),toilet:s.toilet||0,wash:s.wash||0,toiletPrice:s.toiletPrice,washPrice:s.washPrice,cashCounted:s.cash||0};
  return m;
+}
+function sanitManualAmount(r){
+ return (S.entries||[]).filter(x=>x.biz==="sanit"&&x.type==="inc"&&!x.monthlyTotal
+  &&x.id!=="sanit-"+x.date&&isApproved(x)&&(demoMode()!=="real"||!isDemoEntry(x))
+  &&x.date>=r.startISO&&x.date<=r.endISO).reduce((n,x)=>n+x.amount,0);
 }
 function sanitStats(kind){
  const r=periodRange(kind,0),map=sanitDayMap();
@@ -1552,9 +1576,10 @@ function sanitStats(kind){
   if(!best||a>best.amount)best={date:d.date,amount:a,toilet:d.toilet,wash:d.wash};
  });
  /* Monthly totals for older days are income entries, not day records. */
- S.entries.filter(x=>x.biz==="sanit"&&x.type==="inc"&&x.monthlyTotal&&x.date>=r.startISO&&x.date<=r.endISO).forEach(x=>{
+ S.entries.filter(x=>x.biz==="sanit"&&x.type==="inc"&&x.monthlyTotal&&isApproved(x)&&(demoMode()!=="real"||!isDemoEntry(x))&&x.date>=r.startISO&&x.date<=r.endISO).forEach(x=>{
   toilet+=x.toilet||0;wash+=x.wash||0;amount+=x.amount;
  });
+ amount+=sanitManualAmount(r);
  return{range:r,toilet:toilet,wash:wash,amount:amount,best:best};
 }
 function vSanit(){
@@ -1574,8 +1599,8 @@ function vSanit(){
  +'<button class="btn" style="margin-top:12px" onclick="saveSanit()">'+t("saveDay")+"</button></div>"
  +'<div class="card" id="sanitCurve"><h2>📈 Sanitär · '+periodLabel(sanitPeriod,range)+"</h2>"
  +periodSwitch(sanitPeriod,"setSanitPeriod","sanitPeriodSwitch")
- +'<div class="row"><span>🚽 '+pt("toiletShort")+" · "+pt(sanitPeriod)+'</span><b>'+stats.toilet+" "+pt("customers")+" × "+s.toiletPrice+" = "+fcfa(stats.toilet*s.toiletPrice)+"</b></div>"
- +'<div class="row"><span>🚿 '+pt("washShort")+" · "+pt(sanitPeriod)+'</span><b>'+stats.wash+" "+pt("customers")+" × "+s.washPrice+" = "+fcfa(stats.wash*s.washPrice)+"</b></div>"
+ +'<div class="row"><span>🚽 '+pt("toiletShort")+" · "+pt(sanitPeriod)+'</span><b>'+stats.toilet+" "+pt("customers")+"</b></div>"
+ +'<div class="row"><span>🚿 '+pt("washShort")+" · "+pt(sanitPeriod)+'</span><b>'+stats.wash+" "+pt("customers")+"</b></div>"
  +'<div class="row"><span><b>'+t("income")+" · "+periodLabel(sanitPeriod,range)+'</b></span><b>'+fcfa(stats.amount)+"</b></div>"
  +(stats.best?'<div class="row"><span>🏆 '+pt("bestDay")+'</span><b>'+fmtDate(stats.best.date)+" · "+fcfa(stats.best.amount)+" (🚽 "+stats.best.toilet+" · 🚿 "+stats.best.wash+")</b></div>":"")
  +"<h3>"+(sanitPeriod==="year"?pt("perMonth"):pt("perDay"))+" · "+periodLabel(sanitPeriod,range)+"</h3>"+barsHTML(buckets,false)
@@ -1629,7 +1654,7 @@ function restockStock(id){
  const cat=biz==="sanit"?"clean":biz==="land1"||biz==="land2"?"seed":"feed";
  const amount=cat==="clean"?15000:cat==="seed"?35000:30000;
  k.qty+=5;k.bought=(k.bought||0)+5;k.lastPurchase=dstr(0);
- S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:"exp",amount:amount,biz:biz,cat:cat,pay:"cash",note:pt("restock")+": "+k.name,mine:true});
+ S.entries.unshift({id:uid293("e"),date:dstr(0),type:"exp",amount:amount,biz:biz,cat:cat,pay:"cash",note:pt("restock")+": "+k.name,mine:true});
  save();toast(t("saved"));render();
 }
 function vTransfers(){
@@ -1643,7 +1668,7 @@ function vTransfers(){
 }
 function vDetail(){
  const b=curBiz,meta=S.bizMeta[b],list=S.entries.filter(x=>x.biz===b);
- const cash=list.filter(x=>x.pay==="cash").reduce((n,x)=>n+(x.type==="inc"?x.amount:-x.amount),0);
+ const cash=list.filter(x=>x.pay==="cash"&&isApproved(x)).reduce((n,x)=>n+(x.type==="inc"?x.amount:-x.amount),0);
  const debts=S.debts.filter(d=>d.biz===b&&d.amount>0),tasks=S.tasks.filter(p=>p.biz===b&&p.st!==0);
  const monthList=entriesIn(periodRange("month",0),b),ci=catTotals(monthList,"inc"),ce=catTotals(monthList,"exp");
  let extra="";
@@ -1836,7 +1861,8 @@ render=function(){render24Base();applyFontPref()};
 
 /* --- Betrag mit Tausenderpunkten --- */
 function parseAmount(v){
- let s=String(v||"").replace(/[\s']/g,"");
+ let s=String(v||"").trim().replace(/[\s']/g,"");
+ if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,"").replace(",",".");
  if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");
  else if(s.includes(","))s=s.replace(",",".");
  else if((s.match(/\./g)||[]).length>1)s=s.replace(/\./g,"");
@@ -1856,13 +1882,13 @@ function updConv(){const el=document.getElementById("fAmount");if(!el)return;
 function saveEntry(){const v=parseAmount(document.getElementById("fAmount").value);
  if(v<=0){toast("⚠️ "+t("amount"));return}
  const amount=form.cur==="eur"?Math.round(v*RATE):Math.round(v);
- S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:form.type,amount,biz:document.getElementById("fBiz").value,cat:document.getElementById("fCat").value,pay:document.getElementById("fPay").value,note:document.getElementById("fNote").value,mine:true});
+ S.entries.unshift({id:uid293("e"),date:dstr(0),type:form.type,amount,biz:document.getElementById("fBiz").value,cat:document.getElementById("fCat").value,pay:document.getElementById("fPay").value,note:document.getElementById("fNote").value,mine:true});
  save();toast(t("saved"));if(role==="master")go("home");else render()}
 function updCard(i,f,v){if(f==="amount")v=Math.round(parseAmount(v));pendingCards[i][f]=v;if(f==="type")render()}
 function saveReceipt(){const amount=Math.round(parseAmount(document.getElementById("rcAmount").value));
  const note="🧾 "+(document.getElementById("rcNote").value||vt("receipt"));
- if(amount>0)S.entries.unshift({id:"e"+Date.now(),date:dstr(0),type:"exp",amount,biz:document.getElementById("rcBiz").value,cat:document.getElementById("rcCat").value,pay:"cash",note,mine:true});
- S.receipts.unshift({id:"rc"+Date.now(),date:dstr(0),note,photo:receiptPhoto&&receiptPhoto.length<600000?receiptPhoto:""});
+ if(amount>0)S.entries.unshift({id:uid293("e"),date:dstr(0),type:"exp",amount,biz:document.getElementById("rcBiz").value,cat:document.getElementById("rcCat").value,pay:"cash",note,mine:true});
+ S.receipts.unshift({id:uid293("rc"),date:dstr(0),note,photo:receiptPhoto&&receiptPhoto.length<600000?receiptPhoto:""});
  receiptPhoto="";save();toast(t("saved"));render()}
 
 /* --- Faellig-Karte --- */
@@ -1897,7 +1923,7 @@ function attentionCardHTML(){
 function vHome(){
  const range=periodRange(homePeriod,0),list=entriesIn(range),a=sums(list);
  const maxP=Math.max(...BIZ.map(b=>Math.abs(sums(list.filter(x=>x.biz===b)).p)),1);
- const recent=S.entries.slice().sort((x,y)=>y.date<x.date?-1:y.date>x.date?1:0).slice(0,5);
+ const recent=S.entries.filter(x=>entryStatus(x)!=="rejected").slice().sort((x,y)=>y.date<x.date?-1:y.date>x.date?1:0).slice(0,5);
  return '<button class="btn warn" id="demoBtnHome" onclick="startDemo()">'+wt("demoBtn")+'</button><div style="height:14px"></div>'+micCard()
  +'<div class="card" id="periodCard"><h2>📅 '+periodLabel(homePeriod,range)+"</h2>"+periodSwitch(homePeriod,"setHomePeriod","homePeriodSwitch")+"</div>"
  +attentionCardHTML()
@@ -1924,8 +1950,9 @@ function sanitStatsRange(r){
  const map=sanitDayMap();let toilet=0,wash=0,amount=0;
  Object.values(map).filter(d=>d.date>=r.startISO&&d.date<=r.endISO).forEach(d=>{
   toilet+=d.toilet;wash+=d.wash;amount+=sanitTotal(d)});
- S.entries.filter(x=>x.biz==="sanit"&&x.type==="inc"&&x.monthlyTotal&&x.date>=r.startISO&&x.date<=r.endISO)
+ S.entries.filter(x=>x.biz==="sanit"&&x.type==="inc"&&x.monthlyTotal&&isApproved(x)&&(demoMode()!=="real"||!isDemoEntry(x))&&x.date>=r.startISO&&x.date<=r.endISO)
   .forEach(x=>{toilet+=x.toilet||0;wash+=x.wash||0;amount+=x.amount});
+ amount+=sanitManualAmount(r);
  return{toilet:toilet,wash:wash,amount:amount};
 }
 function buildReport(off){
@@ -2149,7 +2176,7 @@ function vPlans(){
  +'<button class="btn" style="margin-top:14px" onclick="addTask()">'+vt("addTask")+"</button></div>"}
 function addTask(){const text=document.getElementById("ntText").value.trim();
  if(!text){toast("⚠️ "+vt("taskText"));return}
- S.tasks.unshift({id:"tk"+Date.now(),text,biz:document.getElementById("ntBiz").value,st:3,resp:document.getElementById("ntResp").value,contact:document.getElementById("ntContact").value,waiting:"",due:document.getElementById("ntDue").value,next:document.getElementById("ntNext").value,cost:Math.round(parseAmount(document.getElementById("ntCost").value)),history:[{date:dstr(0),who:"Master",text:vt("newTask")}]});
+ S.tasks.unshift({id:uid293("tk"),text,biz:document.getElementById("ntBiz").value,st:3,resp:document.getElementById("ntResp").value,contact:document.getElementById("ntContact").value,waiting:"",due:document.getElementById("ntDue").value,next:document.getElementById("ntNext").value,cost:Math.round(parseAmount(document.getElementById("ntCost").value)),history:[{date:dstr(0),who:"Master",text:vt("newTask")}]});
  save();toast(t("saved"));render()}
 const vContact24Base=vContact;
 vContact=function(){const c=S.contacts.find(x=>x.id===curContact)||S.contacts[0];
@@ -3040,7 +3067,7 @@ function demoCounts(biz){
  return{entries:f("entries",S.entries),sanitDays:sd,animalEvents:biz&&biz!=="vieh"?0:f("animalEvents",S.animalEvents),
   tasks:f("tasks",S.tasks),contacts:f("contacts",S.contacts),debts:f("debts",S.debts),
   stock:f("stock",S.stock),transfers:f("transfers",S.transfers),
-  other:(biz?0:f("recurring",S.recurring)+f("seasons",S.seasons)+f("assets",S.assets)+(S.eggRecords||[]).length)};
+  other:(biz?0:f("recurring",S.recurring)+f("seasons",S.seasons)+f("assets",S.assets)+(S.eggRecords||[]).filter(x=>x.seed||x.example||x.monthlyTotal).length)};
 }
 function demoTotal(c){return Object.values(c).reduce((n,v)=>n+v,0)}
 function realEntryCount(){return (S.entries||[]).filter(x=>!isDemoEntry(x)).length}
@@ -3058,12 +3085,12 @@ function visibleList(kind,list){
 }
 let visibleSwapDepth=0;
 const save27Base=save;
-save=function(){if(visibleSwapDepth>0)return;save27Base()};
+save=function(){if(visibleSwapDepth>0)return true;return save27Base()};
 function withVisibleData(fn){
  if(demoMode()!=="real")return fn();
  const kinds=["entries","tasks","plans","contacts","debts","stock","transfers","recurring","animalEvents","eggRecords","sanitDays","seasons","assets"];
  const saved={};
- kinds.forEach(k=>{saved[k]=S[k];if(Array.isArray(S[k]))S[k]=k==="eggRecords"?[]:visibleList(k==="plans"?"tasks":k,S[k])});
+ kinds.forEach(k=>{saved[k]=S[k];if(Array.isArray(S[k]))S[k]=k==="eggRecords"?(S[k]||[]).filter(x=>!(x.seed||x.example||x.monthlyTotal)):visibleList(k==="plans"?"tasks":k,S[k])});
  visibleSwapDepth++;
  try{return fn()}finally{visibleSwapDepth--;kinds.forEach(k=>{S[k]=saved[k]})}
 }
@@ -3114,19 +3141,23 @@ function doDeleteDemo(){
  try{localStorage.setItem("elono_emergency",JSON.stringify({date:new Date().toISOString(),data:S}))}catch(e){}
  armUndo();
  const keep=(kind,list)=> (list||[]).filter(x=>!(isDemoItem(kind,x)&&(!biz||x.biz===biz||(kind==="contacts"&&x.roles&&x.roles[biz]))));
+ const ddBefore=demoSanitDayDates();
  S.entries=keep("entries",S.entries);
- if(!biz||biz==="sanit"){const dd=demoSanitDayDates();S.sanitDays=(S.sanitDays||[]).filter(d=>!dd.has(d.date));
-  if(!S.entries.some(x=>x.biz==="sanit"&&x.date===dstr(0)&&!isDemoEntry(x))&&S.sanitToday){S.sanitToday.toilet=0;S.sanitToday.wash=0;S.sanitToday.cash=0}}
+ if(!biz||biz==="sanit"){S.sanitDays=(S.sanitDays||[]).filter(d=>!(ddBefore.has(d.date)||d.seed||d.example));
+  const realDayToday=(S.sanitDays||[]).some(d=>d.date===dstr(0)&&d.mine);
+  if(!realDayToday&&S.sanitToday&&!S.sanitToday.mine){S.sanitToday.toilet=0;S.sanitToday.wash=0;S.sanitToday.cash=0;delete S.sanitToday.seed;delete S.sanitToday.example}}
  if(!biz||biz==="vieh"){
   const demoEv=(S.animalEvents||[]).filter(x=>isDemoItem("animalEvents",x));
   ["pigs","chickens"].forEach(sp=>{
    const net=demoEv.filter(x=>x.species===sp).reduce((n,x)=>n+((x.type==="born"||x.type==="bought")?x.qty:(x.type==="sold"||x.type==="died"||x.type==="slaughtered")?-x.qty:0),0);
    const sickDemo=demoEv.filter(x=>x.species===sp&&x.type==="sick").reduce((n,x)=>n+x.qty,0);
-   if(S.animals[sp]){S.animals[sp].count=Math.max(0,S.animals[sp].count-net);
+   if(S.animals[sp]){const startDemo=S.animals[sp].start||0;
+    S.animals[sp].count=Math.max(0,S.animals[sp].count-net-startDemo);S.animals[sp].start=0;
     if(!(S.animalEvents||[]).some(x=>x.species===sp&&!isDemoItem("animalEvents",x)))S.animals[sp].sick=0;
     else S.animals[sp].sick=Math.max(0,S.animals[sp].sick-Math.min(sickDemo,S.animals[sp].sick))}});
   S.animalEvents=keep("animalEvents",S.animalEvents);
-  if(!biz){S.eggRecords=[];if(S.animals)S.animals.eggs=0}
+  if(!biz){S.eggRecords=(S.eggRecords||[]).filter(x=>!(x.seed||x.example||x.monthlyTotal));
+   if(S.animals&&!(S.eggRecords||[]).some(x=>x.date===dstr(0)))S.animals.eggs=0}
  }
  S.tasks=keep("tasks",S.tasks);S.plans=keep("tasks",S.plans);
  S.contacts=keep("contacts",S.contacts);S.debts=keep("debts",S.debts);
@@ -3160,7 +3191,7 @@ function extractDate(text){
    if(iso){found=!mn[3]&&iso>dstr(0)?validISO(y-1,MONTH_NAMES[mn[2]],+mn[1]):iso;
     s=s.replace(new RegExp("\\b"+mn[1]+"(?:er|e|st|nd|rd|th)?\\.?\\s+\\S+\\b\\.?(?:\\s+20\\d{2})?","i")," ")}}
  }
- take(/\b(\d{1,2})[.\/](\d{1,2})\.?(?!\d)/,m=>{const y=new Date().getFullYear();let iso=validISO(y,+m[2],+m[1]);
+ take(/\b(\d{1,2})[.\/](\d{1,2})\.?(?![\d]|[kK]\b|\s*(?:€|eur|euro|fcfa)\b)/,m=>{const y=new Date().getFullYear();let iso=validISO(y,+m[2],+m[1]);
   if(iso&&iso>dstr(0))iso=validISO(y-1,+m[2],+m[1]);return iso});
  if(!found){const n=norm(s);
   if(/\b(gestern|hier|yesterday)\b/.test(n))found=dstr(1);
@@ -3171,16 +3202,19 @@ function parseSegment(seg,defBiz){
  const raw=String(seg||"").trim();if(!raw)return null;
  const ex=extractDate(raw),n=norm(ex.clean);
  let amount=0,cur="fcfa";
+ if(/€|\beuro\b|\beur\b/.test(n))cur="eur";
  const km=n.match(/(\d+(?:[.,]\d+)?)\s*k\b/);
  if(km)amount=Math.round(parseFloat(km[1].replace(",","."))*1000);
  else{
   const cands=[];
-  const re=/(\d[\d\s.]*\d|\d+)(?:\s*(fcfa|francs?|euro|eur|€))?/g;let m;
-  while((m=re.exec(n))){const v=Math.round(parseFloat(m[1].replace(/[\s.]/g,""))||0);
-   if(v>0&&!(v>=2020&&v<=2035&&!m[2]))cands.push(v)}
+  const re=/(\d{1,3}(?:[ .]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?:\s*(fcfa|francs?|euro|eur|€))?/g;let m;
+  while((m=re.exec(n))){let tok=m[1].replace(/\s/g,"");
+   if(/^\d{1,3}([.]\d{3})+([.,]\d+)?$/.test(tok))tok=tok.replace(/\./g,"").replace(",",".");
+   else tok=tok.replace(",",".");
+   const v=parseFloat(tok)||0;
+   if(v>0&&!(v>=2020&&v<=2035&&!m[2]&&Number.isInteger(v)))cands.push(v)}
   if(cands.length)amount=Math.max.apply(null,cands);
  }
- if(/€|\beuro\b|\beur\b/.test(n))cur="eur";
  let cat=null;for(const[c,ws]of CAT_SYN){if(ws.some(w=>n.indexOf(w)>=0)){cat=c;break}}
  let type=null;
  if(INC_W.some(w=>n.indexOf(w)>=0))type="inc";
@@ -3195,7 +3229,7 @@ function parseSegment(seg,defBiz){
  let pay="cash";
  if(/mtn|momo/.test(n))pay="mtn";else if(/orange/.test(n))pay="orange";
  else if(/bank|banque/.test(n))pay="bank";
- const fcfaAmount=cur==="eur"?Math.round(amount*655.957):amount;
+ const fcfaAmount=cur==="eur"?Math.round(amount*655.957):Math.round(amount);
  return{type,amount:fcfaAmount,biz,cat,pay,note:raw,date:ex.date,mine:true,selected:true,
   highAmount:fcfaAmount>2000000};
 }
@@ -3304,7 +3338,7 @@ function saveCards(){
   if(r.selected===false||r.amount<=0){skip++;return}
   if(!r.subcat)r.subcat=inferSubcat(r,r.note);
   if(isDuplicateCard(r,null)){skip++;return}
-  const row=Object.assign({id:"e"+Date.now()+added},r);
+  const row=Object.assign({id:uid293("e")},r);
   delete row.selected;delete row.highAmount;
   S.entries.unshift(row);added++});
  save();pendingCards=[];pendingHeft="";dictText="";
@@ -3380,7 +3414,7 @@ function saveEntry(){
  const amount=form.cur==="eur"?Math.round(v*RATE):Math.round(v);
  const dateEl=document.getElementById("fDate"),date=dateEl&&dateEl.value?dateEl.value:dstr(0);
  const sub=document.getElementById("fSubcat");
- const row={id:"e"+Date.now(),date:date,type:form.type,amount:amount,
+ const row={id:uid293("e"),date:date,type:form.type,amount:amount,
   biz:document.getElementById("fBiz").value,cat:document.getElementById("fCat").value,
   subcat:sub?sub.value:"",pay:document.getElementById("fPay").value,
   note:document.getElementById("fNote").value,mine:true};
@@ -3394,12 +3428,12 @@ function saveReceipt(){
  const dateEl=document.getElementById("rcDate"),date=dateEl&&dateEl.value?dateEl.value:dstr(0);
  const sub=document.getElementById("rcSubcat");
  let entryId="";
- if(amount>0){entryId="e"+Date.now();
+ if(amount>0){entryId=uid293("e");
   const row={id:entryId,date:date,type:"exp",amount:amount,biz:document.getElementById("rcBiz").value,
    cat:document.getElementById("rcCat").value,subcat:sub?sub.value:"",pay:"cash",note:note,mine:true};
   if(receiptPhoto)row.photo=receiptPhoto;
   S.entries.unshift(row)}
- S.receipts.unshift({id:"rc"+Date.now(),date:date,note:note,entryId:entryId,
+ S.receipts.unshift({id:uid293("rc"),date:date,note:note,entryId:entryId,
   photo:receiptPhoto&&receiptPhoto.length<600000?receiptPhoto:""});
  receiptPhoto="";save();toast(t("saved"));render();
 }
@@ -3424,7 +3458,7 @@ function confirmImport(){
  let added=0,skip=0;
  form.importRows.forEach(r=>{
   if(r.selected===false||isDuplicateCard(r,null)){skip++;return}
-  const row=Object.assign({id:"e"+Date.now()+added},r);delete row.selected;
+  const row=Object.assign({id:uid293("e")},r);delete row.selected;
   S.entries.unshift(row);added++});
  save();form.importRows=[];pendingHeft="";
  toast("✅ "+added+" "+t("imported")+" · "+skip+" "+t("skipped"));render();
@@ -3565,15 +3599,18 @@ function mergeData(current,incoming){
     const idx=cur.indexOf(old);cur[idx]=JSON.parse(JSON.stringify(item));byKey.set(k,cur[idx])}
   });
  });
- /* Sanitär-Tage + Eier nach Datum zusammenfuehren */
- [["sanitDays"],["eggRecords"]].forEach(([kind])=>{
+ /* Sanitär-Tage + Eier + Abschluesse + Preise nach Datum zusammenfuehren */
+ [["sanitDays"],["eggRecords"],["sanitClosings"],["sanitPrices"]].forEach(([kind])=>{
+  const dateKey=kind==="sanitPrices"?"from":"date";
   const cur=Array.isArray(data[kind])?data[kind]:(data[kind]=[]);
-  const byDate=new Map(cur.map(x=>[x.date,x]));
+  const byDate=new Map(cur.map(x=>[x[dateKey],x]));
   (incoming[kind]||[]).forEach(item=>{
-   if(!byDate.has(item.date)){cur.push(JSON.parse(JSON.stringify(item)));byDate.set(item.date,item);added++}
-   else if(JSON.stringify(byDate.get(item.date))===JSON.stringify(item))existing++;
-   else conflicts++});
-  cur.sort((a,b)=>a.date<b.date?-1:1);
+   if(!byDate.has(item[dateKey])){cur.push(JSON.parse(JSON.stringify(item)));byDate.set(item[dateKey],cur[cur.length-1]);added++}
+   else if(JSON.stringify(byDate.get(item[dateKey]))===JSON.stringify(item))existing++;
+   else{conflicts++;
+    const old=byDate.get(item[dateKey]);
+    if(String(item.closedAt||"")>String(old.closedAt||"")){cur[cur.indexOf(old)]=JSON.parse(JSON.stringify(item));byDate.set(item[dateKey],cur[cur.indexOf(old)])}}});
+  cur.sort((a,b)=>a[dateKey]<b[dateKey]?-1:1);
  });
  return{data:data,added:added,existing:existing,conflicts:conflicts};
 }
@@ -3647,12 +3684,12 @@ const vMore27Base=vMore;
 vMore=function(){
  const hasPin=!!localStorage.getItem("elono_master_pin");
  return modeCardHTML()
- +'<div class="card" id="dataSafetyCard"><h2>'+zt("dataCard")+'</h2>'
+ +(currentScope().id!=="master"?"":'<div class="card" id="dataSafetyCard"><h2>'+zt("dataCard")+'</h2>'
  +'<button class="btn sec" onclick="demoDeletePreview(null)">'+zt("deleteDemo")+'</button>'
  +"<h3 style=\"margin-top:16px\">"+zt("pinTitle")+"</h3><p class=\"mut\">"+zt("pinHint")+"</p>"
  +'<button class="btn sec" onclick="setMasterPin()">'+zt("pinSet")+"</button>"
  +(hasPin?'<button class="btn warn" style="margin-top:10px" onclick="removeMasterPin()">'+zt("pinRemove")+"</button>":"")
- +"</div>"
+ +"</div>")
  +vMore27Base();
 };
 const backupCardHTML27Base=backupCardHTML;
@@ -4011,6 +4048,8 @@ function findInvalidDate(text){const s=String(text||"");let m;
  if(m&&!validISO(+m[1],+m[2],+m[3]))return m[0];
  m=s.match(/\b(\d{1,2})[.\/](\d{1,2})[.\/](20\d{2})\b/);
  if(m&&!validISO(+m[3],+m[2],+m[1]))return m[0];
+ m=s.match(/\b(\d{1,2})[.\/](\d{1,2})\.?(?![\d]|[kK]\b|\s*(?:€|eur|euro|fcfa)\b)/i);
+ if(m&&!validISO(new Date().getFullYear(),+m[2],+m[1])&&!validISO(new Date().getFullYear()-1,+m[2],+m[1]))return m[0];
  return ""}
 function isHighAmount(fcfaAmount,origAmount,cur){
  return fcfaAmount>2000000||(cur==="eur"&&(origAmount||0)>5000)}
@@ -4037,10 +4076,11 @@ function parseElonoBlock(text){
   if(tag==="elono2"){
    if(f.length<6){err("errFormat");return}
    if(!/^\d{4}-\d{2}-\d{2}$/.test(f[1])||!validISO(+f[1].slice(0,4),+f[1].slice(5,7),+f[1].slice(8,10))){err("errBadDate");return}
-   date=f[1];typeW=f[2];amountRaw=f[3];curRaw=f[4];bizRaw=f[5];catRaw=f[6]||"";payRaw=f[7]||"";note=f[8]||"";externalId=f[9]||"";
+   date=f[1];typeW=f[2];amountRaw=f[3];curRaw=f[4];bizRaw=f[5];catRaw=f[6]||"";payRaw=f[7]||"";
+   if(f.length>10){note=f.slice(8,-1).join(" | ");externalId=f[f.length-1]}else{note=f[8]||"";externalId=f[9]||""}
   }else if(tag==="elono1"){
    if(f.length<3){err("errFormat");return}
-   typeW=f[1];amountRaw=f[2];curRaw=f[3];bizRaw=f[4];catRaw=f[5]||"";payRaw=f[6]||"";note=f[7]||"";
+   typeW=f[1];amountRaw=f[2];curRaw=f[3];bizRaw=f[4];catRaw=f[5]||"";payRaw=f[6]||"";note=f.slice(7).join(" | ");
   }else{err("errUnknown");return}
   if(isDateLikeAmount(amountRaw)){err("errDateAmount");return}
   const tw=norm(typeW);
@@ -4052,14 +4092,18 @@ function parseElonoBlock(text){
   if(!/^\d+(?:[.,]\d+)?$/.test(amtStr.replace(/\.(?=\d{3}\b)/g,""))&&!/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(amtStr)){err("errBadAmount");return}
   let amount=parseFloat(amtStr.replace(/\.(?=\d{3}(?:[.,]|$))/g,"").replace(",","."));
   if(!isFinite(amount)||amount<=0){err("errBadAmount");return}
-  amount=Math.round(amount);
-  const cur=norm(curRaw||"").indexOf("eur")>=0?"eur":"fcfa";
+  const curNorm=norm(curRaw||"").replace(/[^a-z]/g,"");
+  const cur=(curNorm==="eur"||curNorm==="euro"||curNorm==="euros")?"eur":
+   (curNorm===""||curNorm==="fcfa"||curNorm==="franc"||curNorm==="francs"||curNorm==="xaf")?"fcfa":"";
+  if(!cur){err("errCurrency");return}
   const origAmount=amount;
-  if(cur==="eur")amount=Math.round(amount*655.957);
+  amount=cur==="eur"?Math.round(amount*655.957):Math.round(amount);
   const bRaw=norm(bizRaw||"");let biz=keyFrom(BIZ_ALIASES,bizRaw)||"";
   if(!biz){if(/sanit|toilette|waschen|lavage/.test(bRaw))biz="sanit";
    else if(/vieh|elevage|livestock/.test(bRaw))biz="vieh";
-   else if(/2/.test(bRaw))biz="land2";else biz="land1"}
+   else if(/land ?2|terre ?2/.test(bRaw))biz="land2";
+   else if(/land ?1|terre ?1/.test(bRaw))biz="land1";
+   else{err("errBiz");return}}
   const cRaw=norm(catRaw||"");let cat=null,subcat="";
   const sk=keyFrom(TERM_ALIASES,catRaw);
   if(sk&&SUBCAT_BY_KEY[sk]){subcat=sk;cat=SUBCAT_BY_KEY[sk].cat}
@@ -4120,11 +4164,15 @@ function previewImport(){
  document.getElementById("impText").value.split("\n").forEach((line,idx)=>{
   const raw=line.trim();if(!raw)return;
   const err=r=>waImportErrors.push({line:idx+1,reason:r,text:raw});
-  const m=raw.match(/^([+-])\s*([\d][\d\s.,\/]*?)\s+(.*)$/)||raw.match(/^([+-])\s*([\d][\d\s.,\/]*)$/);
+  const m=raw.match(/^([+-])\s*(\d{1,3}(?:[ .]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)?)\s*(.*)$/);
   if(!m){err("errFormat");return}
   const amtToken=m[2].trim();
   if(isDateLikeAmount(amtToken)){err("errDateAmount");return}
-  const amount=Math.round(parseFloat(amtToken.replace(/\s/g,"").replace(/\.(?=\d{3}\b)/g,"").replace(",","."))||0);
+   if(/^\d+,\d{3}$/.test(amtToken)){err("errBadAmount");return}
+   let amtStr=amtToken.replace(/\s/g,"");
+   if(/^\d{1,3}([.]\d{3})+([.,]\d+)?$/.test(amtStr))amtStr=amtStr.replace(/\./g,"").replace(",",".");
+   else amtStr=amtStr.replace(",",".");
+  const amount=Math.round(parseFloat(amtStr)||0);
   if(amount<=0){err("errBadAmount");return}
   const note=(m[3]||"").trim();
   if(findInvalidDate(note)){err("errBadDate");return}
@@ -4139,7 +4187,7 @@ function confirmImport(){
  let added=0,skip=0;
  (form.importRows||[]).forEach(r=>{
   if(r.selected===false||isDuplicateCard(r,null)){skip++;return}
-  const row=Object.assign({id:"e"+Date.now()+added},r);
+  const row=Object.assign({id:uid293("e")},r);
   delete row.selected;delete row.highAmount;delete row.origAmount;delete row.origCur;
   S.entries.unshift(row);added++});
  save();form.importRows=[];waImportErrors=[];pendingHeft="";
@@ -4272,7 +4320,7 @@ save=function(){
  (S.entries||[]).forEach(x=>{
   if(x&&!x.createdAt){x.createdAt=now;x.updatedAt=now;x.deviceId=deviceId29()}
  });
- save29Base()};
+ return save29Base()};
 /* --- Demo + Was ist neu 2.9.0 --- */
 const demoSteps29Base=demoSteps;
 demoSteps=function(){
@@ -4410,7 +4458,9 @@ function withScopeData(fn){
  kinds.forEach(k=>{saved[k]=S[k];if(!Array.isArray(S[k]))return;
   if(k==="entries")S[k]=S[k].filter(scopeEntryVisible);
   else if(k==="contacts"||k==="transfers")S[k]=[];
-  else S[k]=S[k].filter(x=>!x.biz||sc.businessIds.includes(x.biz))});
+  else if(k==="sanitDays"||k==="sanitClosings")S[k]=sc.businessIds.includes("sanit")?S[k]:[];
+  else if(k==="animalEvents"||k==="eggRecords")S[k]=sc.businessIds.includes("vieh")?S[k]:[];
+  else S[k]=S[k].filter(x=>x.biz&&sc.businessIds.includes(x.biz))});
  BIZ.splice(0,BIZ.length,...sc.businessIds);
  visibleSwapDepth++;
  try{return fn()}finally{visibleSwapDepth--;
@@ -4474,7 +4524,7 @@ save=function(){
  const sc=currentScope();
  (S.entries||[]).forEach(x=>{if(x&&!x.createdBy&&x.deviceId!=="alt-bestand"){x.createdBy=(typeof currentPerson==='function'?currentPerson().personId:sc.id);
    if(sc.id!=="master"&&!sc.businessIds.includes(x.biz))x.biz=sc.businessIds[0]}});
- save29cBase()};
+ return save29cBase()};
 /* Start-Scope mit Rolle abgleichen */
 (function(){const sc=currentScope();role=sc.id==="worker"?"worker":"master"})();
 const demoSteps29cBase=demoSteps;
@@ -4711,17 +4761,19 @@ endDemo=function(finished){navSuppress291=true;endDemo291Base(finished);
 
 /* --- Wisch-Geste: linker Rand -> rechts = zurueck --- */
 function swipeBackOk291(sx,dx,dy,dt){
- return sx<=28&&dx>=70&&Math.abs(dy)<=50&&dx>2*Math.abs(dy)&&dt<=800;
+ const w=(typeof window!=="undefined"&&window.innerWidth)||390;
+ return sx>=32&&sx<=w*0.45&&dx>=80&&Math.abs(dy)<=50&&dx>2*Math.abs(dy)&&dt<=800;
 }
 let swipeStart291=null;
 document.addEventListener("touchstart",function(e){
  swipeStart291=null;
  if(!e.touches||e.touches.length!==1)return;
  const t=e.touches[0],el=e.target;
- if(el&&el.closest&&el.closest("input,textarea,select,[contenteditable]"))return;
+ if(typeof demo!=="undefined"&&demo.on)return;
+ if(el&&el.closest&&el.closest("input,textarea,select,[contenteditable],.modalBg,#demoBubble"))return;
  try{const sel=window.getSelection&&window.getSelection();
   if(sel&&String(sel).length>0)return}catch(err){}
- if(t.clientX>28)return;
+ if(t.clientX<32||t.clientX>window.innerWidth*0.45)return;
  swipeStart291={x:t.clientX,y:t.clientY,at:Date.now()};
 },{passive:true});
 document.addEventListener("touchend",function(e){
@@ -4803,7 +4855,7 @@ save=function(){
   }
  }
  (S.entries||[]).forEach(function(x){if(x&&x.id)knownEntryIds291.add(x.id)});
- save291Base();
+ return save291Base();
 };
 
 /* --- Demo + Was ist neu 2.9.1 --- */
@@ -5082,6 +5134,318 @@ WHATS_NEW.unshift({v:"2.9.2",items:[
   fr:"Version & histoire courte : nouvelle version ouverte avec des points courts, anciennes repliées — touchez pour ouvrir, ou « Tout afficher ».",
   de:"Version & Verlauf kurz: Neueste Version offen mit Stichpunkten, ältere eingeklappt – antippen öffnet sie, oder „Alle anzeigen“.",
   en:"Short version history: newest version open with short points, older ones collapsed — tap to open, or “Show all”."}]});
+
+
+/* ===== Elono Business 2.9.3: Frischblick-Audit-Fixes =====
+   Datenverlust, Demo/echt, Parser-Centbetraege, Sub-Account-Lecks,
+   erfundene Festbetraege, Backup-Pruefung, Wisch nicht am Rand.
+   Keine Cloud-/Rechte-Architektur, echte Betraege unveraendert. */
+function uid293(prefix){return prefix+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+const V293T={
+fr:{saveFail:"⚠️ Pas enregistré : mémoire du téléphone pleine. Faites une sauvegarde et libérez de la place, puis réessayez.",
+ corrupt:"⚠️ Les données enregistrées sur cet appareil étaient illisibles. Une copie de secours intacte a été gardée sur l'appareil et l'exemple est affiché. Ne supprimez rien — demandez de l'aide pour récupérer les vraies données.",
+ corruptOk:"Compris",
+ errBiz:"Affaire inconnue — corrigez le nom de l'affaire, rien n'a été déplacé en silence.",
+ errCurrency:"Monnaie inconnue — seulement FCFA ou EUR, rien n'a été deviné.",
+ payPrompt:"Combien est payé maintenant ? (FCFA, reste {amount})",
+ restockQty:"Combien de pièces sont achetées ?",
+ restockAmount:"Combien a coûté l'achat ? (FCFA)",
+ soldAmount:"Pour combien a-t-il été vendu ? (FCFA)",
+ badAmount:"⚠️ Montant pas clair — rien n'a été enregistré.",
+ delConfirm:"Supprimer vraiment ? Vous pourrez annuler juste après.",
+ backupBad2:"⚠️ Fichier de sauvegarde refusé : contenu incomplet ou somme de contrôle fausse. Rien n'a été changé.",
+ shareCancelled:"Partage annulé — la sauvegarde n'est pas marquée comme faite.",
+ demo293:"🛡️ Nouveau : exemple et vraies données restent bien séparés, les centimes d'euro sont justes, et aucun montant n'est inventé pour un achat, une vente d'animal ou un paiement de dette — l'app demande le vrai montant."},
+de:{saveFail:"⚠️ Nicht gespeichert: Speicher auf dem Handy voll. Bitte Sicherung machen und Platz schaffen, dann erneut versuchen.",
+ corrupt:"⚠️ Die gespeicherten Daten auf diesem Gerät waren nicht lesbar. Eine unveränderte Rettungs-Kopie liegt auf dem Gerät, angezeigt wird das Beispiel. Bitte nichts löschen – Hilfe zur Wiederherstellung der echten Daten holen.",
+ corruptOk:"Verstanden",
+ errBiz:"Unbekanntes Geschäft – bitte Namen korrigieren, es wurde nichts still umgebucht.",
+ errCurrency:"Unbekannte Währung – nur FCFA oder EUR, es wurde nichts geraten.",
+ payPrompt:"Wie viel wird jetzt gezahlt? (FCFA, offen {amount})",
+ restockQty:"Wie viele Stück wurden gekauft?",
+ restockAmount:"Wie viel hat der Kauf gekostet? (FCFA)",
+ soldAmount:"Für wie viel wurde verkauft? (FCFA)",
+ badAmount:"⚠️ Betrag unklar – nichts wurde gespeichert.",
+ delConfirm:"Wirklich löschen? Du kannst es gleich danach rückgängig machen.",
+ backupBad2:"⚠️ Sicherungs-Datei abgelehnt: Inhalt unvollständig oder Prüfsumme falsch. Nichts wurde verändert.",
+ shareCancelled:"Teilen abgebrochen – die Sicherung gilt nicht als gemacht.",
+ demo293:"🛡️ Neu: Beispiel und echte Daten bleiben sauber getrennt, Euro-Centbeträge stimmen, und kein Betrag wird erfunden – bei Nachkauf, Tierverkauf und Schuldenzahlung fragt die App den echten Betrag."},
+en:{saveFail:"⚠️ Not saved: phone storage is full. Please make a backup and free some space, then try again.",
+ corrupt:"⚠️ The saved data on this device could not be read. An untouched rescue copy is kept on the device and the example is shown. Please delete nothing — get help to recover the real data.",
+ corruptOk:"Understood",
+ errBiz:"Unknown business — please fix the business name, nothing was silently moved.",
+ errCurrency:"Unknown currency — only FCFA or EUR, nothing was guessed.",
+ payPrompt:"How much is being paid now? (FCFA, open {amount})",
+ restockQty:"How many pieces were bought?",
+ restockAmount:"How much did the purchase cost? (FCFA)",
+ soldAmount:"For how much was it sold? (FCFA)",
+ badAmount:"⚠️ Amount unclear — nothing was saved.",
+ delConfirm:"Really delete? You can undo right afterwards.",
+ backupBad2:"⚠️ Backup file rejected: content incomplete or checksum wrong. Nothing was changed.",
+ shareCancelled:"Sharing cancelled — the backup is not marked as done.",
+ demo293:"🛡️ New: example and real data stay cleanly separated, euro cent amounts are correct, and no amount is invented — for restocking, selling an animal or paying a debt the app asks the real amount."}};
+function t293(k,vars){let s=(V293T[lang||"fr"]||V293T.fr)[k]||k;
+ Object.entries(vars||{}).forEach(function(e){s=s.split("{"+e[0]+"}").join(e[1])});return s}
+["fr","de","en"].forEach(function(l){V29T[l].errBiz=V293T[l].errBiz;V29T[l].errCurrency=V293T[l].errCurrency});
+
+/* Kopfzeile: echte Version + ehrliches Badge, Rettungs-Warnung */
+let corruptDismissed293=false;
+const render293Base=render;
+render=function(){render293Base();
+ const v=document.getElementById("appVersion");if(v)v.textContent=APP_VERSION;
+ const badge=document.getElementById("testBadge");
+ if(badge){const showDemo=demoMode()==="all"&&demoEntryCount()>0;
+  badge.textContent=showDemo?"⚠️ "+t("test"):"";badge.style.display=showDemo?"":"none"}
+ if(elonoCorruptRaw&&!corruptDismissed293){
+  const app=document.getElementById("app");
+  if(app&&!document.getElementById("corruptWarn")){
+   const d=document.createElement("div");d.id="corruptWarn";d.className="warnbox";
+   d.innerHTML=esc(t293("corrupt"))+'<br><button class="sbtn" style="margin-top:8px" onclick="corruptDismissed293=true;render()">'+esc(t293("corruptOk"))+"</button>";
+   app.insertBefore(d,app.firstChild)}}
+};
+
+/* Sub-Account/Mitarbeiter: alle Unterseiten filtern, Fremdes sperren */
+["vDebts","vAssets","vAnimals","vSanit","vPlans","vDetail","vInsights"].forEach(function(n){
+ const base=globalThis[n];
+ globalThis[n]=function(){return withScopeData(function(){return base.apply(null,arguments)})}});
+["vTransfers","vContacts","vContact"].forEach(function(n){
+ const base=globalThis[n];
+ globalThis[n]=function(){if(currentScope().id!=="master")return '<div class="warnbox">'+esc(ct29("scopeHint"))+"</div>";
+  return base.apply(null,arguments)}});
+const vInsights293Base=vInsights;
+vInsights=function(){if(!bizAllowed291(insBiz||"sanit")&&insBiz)insBiz=null;return vInsights293Base()};
+const vMore293Base=vMore;
+vMore=function(){let html=vMore293Base();
+ if(currentScope().id!=="master")
+  html=html.replace(/<button class="tile" onclick="go\('(transfers|contacts)'\)">[\s\S]*?<\/button>/g,"");
+ return html};
+const notebook293Base=notebookHTML;
+notebookHTML=function(){return currentScope().id==="master"?notebook293Base():""};
+const startDemo293Base=startDemo;
+startDemo=function(){if(currentScope().id!=="master"){toast(ct29("scopeHint"));return}startDemo293Base()};
+["addPerson","applyImport","pickFromPhoneBook","importContactFile","saveContactEdit","shareVCard","logContact","addContactNote"].forEach(function(n){
+ if(typeof globalThis[n]!=="function")return;const base=globalThis[n];
+ globalThis[n]=function(){if(currentScope().id!=="master"){toast(ct29("scopeHint"));return}
+  return base.apply(null,arguments)}});
+const saveBizMeta293Base=saveBizMeta;
+saveBizMeta=function(){if(!bizAllowed291(curBiz)){rejectForeign291(curBiz);return}
+ const oldTp=S.sanitToday?S.sanitToday.toiletPrice:0,oldWp=S.sanitToday?S.sanitToday.washPrice:0;
+ saveBizMeta293Base();
+ if(curBiz==="sanit"&&S.sanitToday&&(S.sanitToday.toiletPrice!==oldTp||S.sanitToday.washPrice!==oldWp)){
+  recordSanitPrices(dstr(0),S.sanitToday);save();render()}};
+const getGPS293Base=getGPS;
+getGPS=function(){if(!bizAllowed291(curBiz)){rejectForeign291(curBiz);return}getGPS293Base()};
+const addTransfer293Base=addTransfer;
+addTransfer=function(){const b=document.getElementById("trBiz");
+ if(b&&!bizAllowed291(b.value)){rejectForeign291(b.value);return}
+ armUndo();const before=(S.transfers||[]).length;addTransfer293Base();
+ if((S.transfers||[]).length>before)toastUndo(t("saved"))};
+const cycleTask293Base=cycleTask;
+cycleTask=function(id){const p=(S.tasks||[]).find(function(x){return x.id===id});
+ if(p&&p.biz&&!bizAllowed291(p.biz)){rejectForeign291(p.biz);return}
+ armUndo();cycleTask293Base(id);toastUndo(t("saved"))};
+const addTask293Base=addTask;
+addTask=function(){const b=document.getElementById("ntBiz");
+ if(b&&!bizAllowed291(b.value)){rejectForeign291(b.value);return}addTask293Base()};
+const deleteItem293Base=deleteItem;
+deleteItem=function(kind,id){
+ if(currentScope().id!=="master"&&kind!=="receipt"){toast(ct29("scopeHint"));return}
+ if(!demo.on&&!confirm(t293("delConfirm")))return;
+ deleteItem293Base(kind,id)};
+const openTaskCount293Base=openTaskCount291;
+openTaskCount291=function(){return (S.tasks||[]).filter(function(p){
+ return p&&p.st!==0&&(!p.biz||bizAllowed291(p.biz))&&(demoMode()!=="real"||!isDemoItem("tasks",p))}).length};
+
+/* Keine erfundenen Festbetraege: echter Betrag wird erfragt, mit Rueckgaengig */
+function askAmount293(text,preset){
+ const raw=prompt(text,String(preset||""));if(raw===null)return null;
+ const v=Math.round(parseAmount(raw));
+ if(!isFinite(v)||v<=0){toast(t293("badAmount"));return null}
+ return v}
+payDebt=function(id){const d=(S.debts||[]).find(function(x){return x.id===id});
+ if(!d||d.amount<=0)return;
+ if(!bizAllowed291(d.biz)){rejectForeign291(d.biz);return}
+ const amount=askAmount293(t293("payPrompt",{amount:fcfa(d.amount)}),Math.min(5000,d.amount));
+ if(amount===null)return;
+ if(amount>d.amount){toast(t293("badAmount"));return}
+ armUndo();d.amount-=amount;d.payments=d.payments||[];
+ d.payments.push({date:dstr(0),amount:amount,note:pt("payments")});
+ save();render();toastUndo(t("saved"))};
+restockStock=function(id){const k=(S.stock||[]).find(function(x){return x.id===id});
+ if(!k)return;const biz=k.biz||"vieh";
+ if(!bizAllowed291(biz)){rejectForeign291(biz);return}
+ const qtyRaw=prompt(t293("restockQty"),"5");if(qtyRaw===null)return;
+ const qty=Math.round(parseAmount(qtyRaw));
+ if(!isFinite(qty)||qty<=0){toast(t293("badAmount"));return}
+ const cat=biz==="sanit"?"clean":biz==="land1"||biz==="land2"?"seed":"feed";
+ const preset=cat==="clean"?15000:cat==="seed"?35000:30000;
+ const amount=askAmount293(t293("restockAmount"),preset);
+ if(amount===null)return;
+ const before=new Set((S.entries||[]).map(function(x){return x.id}));
+ armUndo();k.qty+=qty;k.bought=(k.bought||0)+qty;k.lastPurchase=dstr(0);
+ S.entries.unshift({id:uid293("e"),date:dstr(0),type:"exp",amount:amount,biz:biz,cat:cat,pay:"cash",
+  note:pt("restock")+": "+k.name,mine:true});
+ save();markWorkerEntries(before);render();toastUndo(t("saved"))};
+const stockAct293Base=stockAct;
+stockAct=function(id,d){const k=(S.stock||[]).find(function(x){return x.id===id});
+ if(k&&k.biz&&!bizAllowed291(k.biz)){rejectForeign291(k.biz);return}
+ armUndo();stockAct293Base(id,d);toastUndo(t("saved"))};
+animalAct=function(k,act){
+ if(!bizAllowed291("vieh")){rejectForeign291("vieh");return}
+ const a=S.animals[k];if(!a)return;S.animalEvents=S.animalEvents||[];
+ let amount=0;
+ if(act==="sold"){if(a.count<=0)return;
+  amount=askAmount293(t293("soldAmount"),k==="pigs"?90000:4000);
+  if(amount===null)return}
+ const before=new Set((S.entries||[]).map(function(x){return x.id}));
+ armUndo();
+ if(act==="born"){a.count++;S.animalEvents.push({id:uid293("ae"),date:dstr(0),species:k,type:"born",qty:1,note:t("born")})}
+ if(act==="sold"&&a.count>0){a.count--;
+  S.entries.unshift({id:uid293("e"),date:dstr(0),type:"inc",amount:amount,biz:"vieh",cat:"sale",pay:"cash",
+   note:"1 × "+t(k),mine:true,qty:1,unit:k==="pigs"?"Schwein":"Hühner",unitPrice:amount});
+  S.animalEvents.push({id:uid293("ae"),date:dstr(0),species:k,type:"sold",qty:1,note:t("sold")})}
+ if(act==="died"&&a.count>0){a.count--;if(a.sick>0)a.sick--;
+  S.animalEvents.push({id:uid293("ae"),date:dstr(0),species:k,type:"died",qty:1,note:t("died")})}
+ if(act==="sick"&&a.sick<a.count){a.sick++;
+  S.animalEvents.push({id:uid293("ae"),date:dstr(0),species:k,type:"sick",qty:1,note:t("isSick")})}
+ save();markWorkerEntries(before);render();toastUndo(t("saved"))};
+eggsAct=function(d){
+ if(!bizAllowed291("vieh")){rejectForeign291("vieh");return}
+ S.eggRecords=S.eggRecords||[];
+ let r=S.eggRecords.find(function(x){return x.date===dstr(0)&&x.mine&&!x.monthlyTotal});
+ const current=r?r.qty:0,next=Math.max(0,current+d);
+ armUndo();
+ if(r)r.qty=next;else S.eggRecords.push({date:dstr(0),qty:next,days:1,mine:true});
+ S.animals.eggs=next;save();render();toastUndo(t("saved"))};
+const saveSanit293Base=saveSanit;
+saveSanit=function(){saveSanit293Base();
+ if(S.sanitToday){S.sanitToday.mine=true;delete S.sanitToday.seed;delete S.sanitToday.example;save()}};
+
+/* Mitarbeiter: eigene Eintraege antippen + im Fenster korrigieren */
+const entryRow293Base=entryRow;
+entryRow=function(x){let h=entryRow293Base(x);
+ if(x&&x.id&&currentScope().id==="worker"&&scopeEntryVisible(x)&&h.indexOf("data-entry")<0)
+  h=h.replace('<div class="row">','<div class="row clickable" data-entry="'+x.id+'" onclick="openEntry(\''+x.id+'\')">');
+ return h};
+const vEntry293Base=vEntry;
+vEntry=function(){let html=vEntry293Base();
+ const x=(S.entries||[]).find(function(e){return e.id===entryId});
+ if(x&&currentScope().id==="worker"&&scopeEntryVisible(x)&&workerCanEditDate(x.date)
+    &&html.indexOf("startEntryEdit()")<0)
+  html=html.replace(/<button class="sbtn delbtn"[^>]*>[\s\S]*?<\/button>/,
+   '<button class="btn sec" style="margin-top:14px" onclick="startEntryEdit()">'+zt("edit")+"</button>");
+ return html};
+const saveEntryEdit293Base=saveEntryEdit;
+saveEntryEdit=function(){
+ const x=(S.entries||[]).find(function(e){return e.id===entryId});
+ const b=document.getElementById("eBiz");
+ if(currentScope().id!=="master"){
+  if(!x||!workerCanEditDate(x.date)){toast(ct29("scopeHint"));return}
+  if(b&&!bizAllowed291(b.value)){rejectForeign291(b.value);return}}
+ saveEntryEdit293Base();
+ if(x&&currentScope().id==="worker"&&x.status==="approved"){x.status="pending";x.submittedBy="worker";save();render()}};
+
+/* Riesenbetraege auch manuell nur nach Bestaetigung */
+const saveEntry293Base=saveEntry;
+saveEntry=function(){
+ const el=document.getElementById("fAmount"),v=el?parseAmount(el.value):0;
+ const fcfaAmt=form.cur==="eur"?Math.round(v*RATE):Math.round(v);
+ if(v>0&&isHighAmount(fcfaAmt,v,form.cur)&&!confirm(qt("highConfirm",{list:fcfa(fcfaAmt)})))return;
+ saveEntry293Base()};
+
+/* Sicherung: strenge Pruefung, Pruefsumme, Zaehler auch ohne Eintraege */
+function backupDataValid293(data){
+ if(!data||typeof data!=="object"||!Array.isArray(data.entries))return false;
+ if(!data.animals||typeof data.animals!=="object"||!data.animals.pigs||!data.animals.chickens)return false;
+ const kinds=["tasks","plans","contacts","debts","stock","transfers","recurring","animalEvents","receipts","seasons","assets","sanitDays","eggRecords"];
+ for(const k of kinds)if(data[k]!==undefined&&!Array.isArray(data[k]))return false;
+ return data.entries.every(function(x){return x&&typeof x==="object"
+  &&typeof x.amount==="number"&&isFinite(x.amount)&&x.amount>=0
+  &&/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")&&BIZ.includes(x.biz)
+  &&(x.type==="inc"||x.type==="exp")})}
+readBackupFile=function(input){
+ const f=input.files&&input.files[0];if(!f)return;
+ const rd=new FileReader();
+ rd.onload=function(){try{
+   const obj=JSON.parse(String(rd.result||""));
+   const data=obj&&obj.data?obj.data:obj;
+   if(!backupDataValid293(data))throw new Error("bad");
+   if(obj&&obj.checksum&&obj.checksum!==backupChecksum(data))throw new Error("checksum");
+   pendingBackup={obj:obj,data:data};renderBackupPreview();
+  }catch(e){pendingBackup=null;toast(t293("backupBad2"))}};
+ rd.readAsText(f);input.value=""};
+function backupOtherHash293(){
+ const parts={};["debts","stock","contacts","tasks","transfers","animals","sanitDays","sanitClosings","sanitPrices","assets","seasons","recurring","bizMeta","eggRecords","animalEvents","receipts"]
+  .forEach(function(k){parts[k]=S[k]});
+ return simpleHash(JSON.stringify(parts))}
+markBackupDone=function(){
+ const snap={entries:{},other:backupOtherHash293()};
+ (S.entries||[]).filter(function(x){return !isDemoEntry(x)})
+  .forEach(function(x){snap.entries[x.id]=entrySignature(x)});
+ try{localStorage.setItem("elono_backup_snapshot",JSON.stringify(snap))}catch(e){}};
+changedRealEntries=function(){
+ const snap=backupSnapshot(),map=snap.entries||snap;
+ return (S.entries||[]).filter(function(x){return !isDemoEntry(x)&&map[x.id]!==entrySignature(x)}).length};
+const backupDue293Base=backupDue;
+backupDue=function(){
+ const snap=backupSnapshot();
+ if(snap.other&&snap.other!==backupOtherHash293())return true;
+ return backupDue293Base()};
+function markBackupNow293(){
+ try{localStorage.setItem("elono_last_backup",new Date().toISOString())}catch(e){}
+ markBackupDone();render();
+ const parts=backupTimeLabel(lastBackupISO()).split("|");
+ if(parts.length===2)toast(qt("backupDoneAt",{date:parts[0],time:parts[1]}))}
+downloadBackup=function(){
+ if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}
+ const blob=new Blob([JSON.stringify(backupPayload(),null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download=backupFileName();document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+ markBackupNow293()};
+shareBackup=function(){
+ if(!scopeGuardMaster()){toast(ct29("scopeHint"));return}
+ try{const f=new File([JSON.stringify(backupPayload(),null,2)],backupFileName(),{type:"application/json"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+   navigator.share({files:[f],title:at("backup")})
+    .then(function(){markBackupNow293()})
+    .catch(function(){toast(t293("shareCancelled"))});
+   return}
+ }catch(e){}
+ downloadBackup()};
+
+/* Demo + Das ist neu 2.9.3 */
+const demoSteps293Base=demoSteps;
+demoSteps=function(){const steps=demoSteps293Base();
+ steps.forEach(function(st){if(st.sel==="#homeBackupCard"){const prep=st.prepare;
+  st.prepare=function(){prep&&prep();
+   if(!document.querySelector("#homeBackupCard")){
+    const app=document.getElementById("app"),d=document.createElement("div");
+    d.id="homeBackupCard";d.className="card";
+    d.innerHTML="<h2>"+esc(qt("backupBig"))+"</h2><p class=\"mut\">"+esc(yt("backupChanged",{n:0}))+"</p>";
+    if(app)app.insertBefore(d,app.firstChild)}}}});
+ steps.splice(steps.length-1,0,
+  {sel:"#dataModeCard",prepare:function(){go("home")},text:t293("demo293"),delay:12000});
+ return steps};
+const showWhatsNew293Base=showWhatsNew;
+showWhatsNew=function(groups){showWhatsNew293Base(groups);
+ if(groups.some(function(g){return g.v==="2.9.3"}))
+  wnDemoStart=Math.max(0,demoSteps().length-2)};
+WHATS_NEW.unshift({v:"2.9.3",items:[
+ {icon:"🛡️",audience:"all",
+  fr:"Exemple et vraies données bien séparés (jours sanitaires, animaux, œufs), centimes d'euro justes au collage et à la dictée, lignes fausses refusées avec raison au lieu d'être devinées.",
+  de:"Beispiel und echte Daten sauber getrennt (Sanitär-Tage, Tiere, Eier), Euro-Centbeträge beim Einfügen und Diktieren richtig, falsche Zeilen mit Grund abgelehnt statt geraten.",
+  en:"Example and real data cleanly separated (sanitation days, animals, eggs), euro cent amounts correct when pasting and dictating, wrong lines rejected with a reason instead of guessed."},
+ {icon:"💶",audience:"all",
+  fr:"Aucun montant inventé : achat de stock, vente d'animal et paiement de dette demandent le vrai montant, avec annuler. Balayer pour retour commence dans l'écran, pas au bord.",
+  de:"Kein erfundener Betrag: Lager-Nachkauf, Tierverkauf und Schuldenzahlung fragen den echten Betrag, mit Rückgängig. Zurück-Wischen beginnt im Bildschirm, nicht am Rand.",
+  en:"No invented amounts: restocking, selling an animal and paying a debt ask the real amount, with undo. Swipe-back starts inside the screen, not at the edge."},
+ {icon:"💾",audience:"master",
+  fr:"Sauvegarde plus sûre : fichier abîmé refusé, partage annulé ne compte pas comme sauvegarde, données illisibles gardées en copie de secours. Le compte secondaire ne voit plus les autres affaires.",
+  de:"Sicherung sicherer: beschädigte Datei wird abgelehnt, abgebrochenes Teilen gilt nicht als Sicherung, unlesbare Daten bleiben als Rettungs-Kopie. Sub-Account sieht keine fremden Geschäfte mehr.",
+  en:"Safer backup: damaged files are rejected, cancelled sharing does not count as a backup, unreadable data is kept as a rescue copy. The sub-account no longer sees other businesses."}]});
+if(location.hash.indexOf("#import=")===0)setTimeout(function(){warnForeignCards291()},300);
+
 
 migrateSeed();
 ensureV2();
