@@ -30,7 +30,13 @@ class FakeEl {
   appendChild(child){ child.parent=this; this.children.push(child); return child; }
   remove(){ if (this.parent) this.parent.children=this.parent.children.filter(c=>c!==this); }
   querySelector(sel){ return this._qs[sel] ||= new FakeEl("div"); }
-  querySelectorAll(){ return []; }
+  querySelectorAll(sel){
+    if (sel==="[data-imp]:checked")
+      return parseCheckboxes(this.innerHTML,"data-imp").filter(c=>c.checked);
+    if (sel==="[data-imp-missing]:checked")
+      return parseCheckboxes(this.innerHTML,"data-imp-missing").filter(c=>c.checked);
+    return [];
+  }
   closest(){ return null; }
   scrollIntoView(){}
   focus(){}
@@ -264,10 +270,10 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(context._scrollTopCalls>=1 && context._lastScroll[1]===0,"Beim Start nach oben gescrollt");
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("2.2.1"), "What's New 2.1.0");
-  assert(whatsHtml.includes("OFFEN"), "What's New erklärt offene Schichten");
+  assert(whatsHtml.includes("2.3.0"), "What's New 2.1.0");
+  assert(whatsHtml.includes("Chef-Plan")&&whatsHtml.includes("Planen"), "What's New erklärt Chef-Plan in Planen");
   assert(whatsHtml.includes('id="whatsNewDemo"'), "What's New mit Demo-Knopf");
-  assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,4, "What's New kurz: 4 Stichpunkte");
+  assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,3, "What's New kurz: 3 Stichpunkte");
   assert(!whatsHtml.includes("coverageBar"), "What's New ohne alte Abdeckungs-Grafik");
   context.showCollisionHelp();
   assert(elById("infoModal").innerHTML.includes("LBH"), "Hilfe erklärt LBH");
@@ -519,17 +525,17 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const clickVersion = (kind, value) => versionEl.onclick({target:{closest: sel =>
     sel.includes(kind) ? {dataset: kind==="data-version-all" ? {versionAll:value} : {versionToggle:value}} : null}});
   // Ausgangslage herstellen (neueste offen, Rest zu), falls vorher geändert
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.2.1");
-  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,25, "25 Versionen als Zeilen");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.3.0");
+  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,26, "26 Versionen als Zeilen");
   assert.strictEqual(openCount(),1, "Nur neueste Version offen");
-  assert(versionHtml().includes('data-version-toggle="2.2.1"'), "Neueste Zeile vorhanden");
-  assert(/data-version-toggle="2\.2\.1"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
+  assert(versionHtml().includes('data-version-toggle="2.3.0"'), "Neueste Zeile vorhanden");
+  assert(/data-version-toggle="2\.3\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
   assert(/data-version-toggle="1\.10\.2"[^>]*aria-expanded="false"/.test(versionHtml()), "Ältere eingeklappt (aria)");
   assert(versionHtml().includes("2026-12-31"), "Datum in der Zeile");
   assert(versionHtml().includes(I18N.DICT.de.cl1101.split("\n")[0]), "Kurzzeile der älteren Version");
   assert(versionHtml().includes(I18N.DICT.de.versionShowAll), "Alle anzeigen vorhanden");
   assert(versionHtml().includes(I18N.DICT.de.versionCollapseAll), "Alle einklappen vorhanden");
-  const newestBullets = versionHtml().split('id="versionBody-2-2-1"')[1].split("</ul>")[0];
+  const newestBullets = versionHtml().split('id="versionBody-2-3-0"')[1].split("</ul>")[0];
   assert((newestBullets.match(/<li>/g)||[]).length<=5, "Neueste offen mit max. 5 Stichpunkten");
   assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,4, "Neueste: 4 Stichpunkte");
   // Ältere Version antippen: auf, dann wieder zu
@@ -540,7 +546,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(openCount(),1, "Toggle klappt wieder zu");
   // Alle anzeigen / alle einklappen
   clickVersion("data-version-all","open");
-  assert.strictEqual(openCount(),25, "Alle anzeigen öffnet alle");
+  assert.strictEqual(openCount(),26, "Alle anzeigen öffnet alle");
   assert(versionHtml().includes('data-version-all="open" disabled'), "Alle anzeigen dann deaktiviert");
   clickVersion("data-version-all","close");
   assert.strictEqual(openCount(),0, "Alle einklappen schließt alle");
@@ -555,7 +561,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(documentStub.documentElement.dir,"rtl");
   assert(versionHtml().includes(I18N.DICT.ar.cl190.split("\n")[0]), "Kurzzeile Arabisch (RTL)");
   context.setLanguage("de"); await tick();
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.2.1");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.3.0");
   assert.strictEqual(openCount(),1, "Zurück zur Ausgangslage: neueste offen");
 
   // --- Fiktiver Komplett-Durchlauf 2.0.0: Planen <-> Stunden ---
@@ -632,5 +638,67 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const app220ui=require("fs").readFileSync(__dirname+"/app.js","utf8");
   assert(app220ui.includes("renderOpenShifts")&&app220ui.includes("takeoverCollisions"),
     "Übernehmen mit Kollisionswarnung verdrahtet");
+
+  // 2.3.0: Chef-Plan über den Planen-Weg mit Bobbys exaktem Text
+  context.setLanguage("de"); await tick();
+  elById("areaPlan").onclick(); await tick();
+  assert.strictEqual(elById("planArea").hidden,false,"Planen für Chef-Plan-Import sichtbar");
+  elById("planImpYear").value="2027";
+  elById("planImpText").value=`04.01- 10.01
+
+04.01 Mo
+6-14:30 Boris
+14:30-21 Boris
+21-6 Yousif Kaskous
+
+05.01 Di
+6-14:30 Boris
+14:30-21 *OFFEN*
+21-6 Yousif Kaskous
+
+06.01 Mi
+6-14:30 Boris
+14:30-21 Siar
+21-6 *OFFEN*
+
+07.01 Do
+6-14:30 Boris
+14:30-20:30 Boris
+20:30 -6 Jamil
+
+08.01 Fr
+6-14:30 Boris
+14:30-21 Siar
+21-1:30 Yousif Kaskous
+
+09.01 Sa
+1:30-7 Jamil
+7-12:30 Malek
+12:30-22 *OFFEN*
+22-1:30 Yousif Kaskous
+
+10.01 So
+1:30-7 Jamil
+7-12:30 Malek
+12:30-21 *OFFEN*
+21-6 Siar`;
+  await elById("planImpPreviewBtn").onclick(); await tick();
+  const planPreview=elById("planImpPreview").innerHTML;
+  assert.strictEqual((planPreview.match(/data-imp=/g)||[]).length,23,
+    "Planen-Vorschau: 23 Einträge");
+  assert.strictEqual((planPreview.match(/Offene Schicht/g)||[]).length>=4,true,
+    "Planen-Vorschau: 4 offene Schichten markiert");
+  assert(!planPreview.includes("Nicht erkannt"),"Planen-Vorschau ohne Fehlerzeile");
+  assert.strictEqual(elById("planImpDoBtn").hidden,false,"Planen-Übernehmen-Knopf sichtbar");
+  confirmResult=true;
+  await elById("planImpDoBtn").onclick(); await tick();
+  const planOpenHtml=elById("planOpenShiftsList").innerHTML;
+  assert(planOpenHtml.includes("05.01")||planOpenHtml.includes("Di"),
+    "Offene Schichten nach Planen-Import sichtbar: "+planOpenHtml.slice(0,200));
+  assert((planOpenHtml.match(/data-take-open=/g)||[]).length>=1,
+    "Übernehmen-Knöpfe in Planen vorhanden");
+  const importedOpen=entriesNow().filter(e=>e.kind==="plan"&&/offen/i.test(e.name||""));
+  assert(importedOpen.length>=4,"Offene Schichten als Plan-Einträge gespeichert");
+  console.log("Chef-Plan-in-Planen-UI-Test 2.3.0 bestanden ✔");
   console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig, Versionsverlauf)");
 })().catch(err => { console.error(err); process.exit(1); });

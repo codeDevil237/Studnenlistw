@@ -45,13 +45,13 @@ let currentRegisterList = [];
 let openPersonMenu = "";
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "2.2.1";
+const APP_VERSION = "2.3.0";
 // Version & Verlauf (1.14.2): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["2.2.1","2027-01-02","cl221"],["2.2.0","2027-01-02","cl220"],["2.1.0","2027-01-01","cl210"],["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["2.3.0","2027-01-02","cl230"],["2.2.1","2027-01-02","cl221"],["2.2.0","2027-01-02","cl220"],["2.1.0","2027-01-01","cl210"],["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -1054,7 +1054,27 @@ function clearImportImage(){
   if (importImageUrl) URL.revokeObjectURL(importImageUrl);
   importImageUrl=""; importImageBoxes=[]; importChecked=new Set(); importViewMode="split";
 }
-$("impYear").value = new Date().getFullYear();
+// Import gibt es an zwei Stellen (2.3.0): Stunden (Ist oder Chef-Plan)
+// und Planen (nur Chef-Plan, großer Einstieg oben). importCtx sagt,
+// welche Felder gerade benutzt werden; der Ablauf ist derselbe.
+let importCtx = "hours";
+const IMP_IDS = {
+  hours:{text:"impText",year:"impYear",name:"impName",kind:"impKind",
+    preview:"impPreview",doBtn:"impDoBtn",status:"impStatus",
+    previewBtn:"impPreviewBtn",image:"impImage"},
+  plan:{text:"planImpText",year:"planImpYear",name:null,kind:null,
+    preview:"planImpPreview",doBtn:"planImpDoBtn",status:"planImpStatus",
+    previewBtn:"planImpPreviewBtn",image:"planImpImage"}
+};
+const impEl = key => { const id=IMP_IDS[importCtx][key]; return id ? $(id) : null; };
+impEl("year").value = new Date().getFullYear();
+if ($("planImpYear")) $("planImpYear").value = new Date().getFullYear();
+// Großer Chef-Plan-Knopf in Planen klappt den Block auf/zu.
+if ($("planImpToggle")) $("planImpToggle").onclick = () => {
+  const body=$("planImpBody"), open=body.hidden;
+  body.hidden=!open;
+  $("planImpToggle").setAttribute("aria-expanded",String(open));
+};
 
 function defaultImportSelection(){
   return {
@@ -1064,8 +1084,8 @@ function defaultImportSelection(){
 }
 function importSelectionFromDom(){
   return {
-    chosen:new Set([...document.querySelectorAll("[data-imp]:checked")].map(cb=>+cb.dataset.imp)),
-    missing:new Set([...document.querySelectorAll("[data-imp-missing]:checked")].map(cb=>+cb.dataset.impMissing))
+    chosen:new Set([...impEl("preview").querySelectorAll("[data-imp]:checked")].map(cb=>+cb.dataset.imp)),
+    missing:new Set([...impEl("preview").querySelectorAll("[data-imp-missing]:checked")].map(cb=>+cb.dataset.impMissing))
   };
 }
 // Kollisionen, die es nach dem Übernehmen der aktuellen Auswahl gäbe.
@@ -1233,7 +1253,7 @@ function renderImportPreview(selection){
       <span class="impTime">${clockRange(shiftLabel(e))}</span>
       <span class="impNote">${esc(t("impDeleteOld"))}</span></span></label></div>`).join("")}
     </section>`:"";
-  $("impPreview").innerHTML = (importCandidates.length||importMissing.length) ? `
+  impEl("preview").innerHTML = (importCandidates.length||importMissing.length) ? `
     ${importImageHtml()}
     <div class="impSummary" role="status">
       <strong>${esc(t("impSummary",{u:counts.unchanged,c:counts.corrected,n:counts.new,m:importMissing.length}))}</strong>
@@ -1257,24 +1277,24 @@ function renderImportPreview(selection){
       ? `<p class="warn" role="alert">${esc(t("impNameMissing"))}</p>`
       : `<p class="empty">${esc(t("impNoneRecognized"))}</p>`);
   if (importMissingName.length && (importCandidates.length||importMissing.length))
-    $("impPreview").innerHTML += `<p class="warn" role="alert">${esc(t("impNameMissing"))}</p>`;
+    impEl("preview").innerHTML += `<p class="warn" role="alert">${esc(t("impNameMissing"))}</p>`;
   if (importErrors.length)
-    $("impPreview").innerHTML += `<p class="warn">${esc(t("impNotRecognized",{list:importErrors.join(" | ")}))}</p>`;
+    impEl("preview").innerHTML += `<p class="warn">${esc(t("impNotRecognized",{list:importErrors.join(" | ")}))}</p>`;
   if (importMissingOpen.length)
-    $("impPreview").innerHTML += `<p class="warn">${esc(t("impMissingOpen",{list:importMissingOpen.map(e=>fmtShortDay(e.date)+" "+e.start+"–"+e.end).join(" | ")}))}</p>`;
+    impEl("preview").innerHTML += `<p class="warn">${esc(t("impMissingOpen",{list:importMissingOpen.map(e=>fmtShortDay(e.date)+" "+e.start+"–"+e.end).join(" | ")}))}</p>`;
   const nSelected=selection.chosen.size+selection.missing.size;
-  $("impDoBtn").hidden=!(importCandidates.length||importMissing.length);
-  $("impDoBtn").disabled=!nSelected;
-  $("impDoBtn").textContent=nSelected?t("impDoSelected",{n:nSelected}):t("impNoneSelected");
-  $("impStatus").textContent=(importCandidates.length||importMissing.length)
+  impEl("doBtn").hidden=!(importCandidates.length||importMissing.length);
+  impEl("doBtn").disabled=!nSelected;
+  impEl("doBtn").textContent=nSelected?t("impDoSelected",{n:nSelected}):t("impNoneSelected");
+  impEl("status").textContent=(importCandidates.length||importMissing.length)
     ? t("impStatusSummary",{summary:t("impSummary",{u:counts.unchanged,c:counts.corrected,n:counts.new,m:importMissing.length})})
     : (importMissingName.length ? t("impNameMissing") : "");
 }
 async function showImportPreview(){
-  const year = +$("impYear").value || new Date().getFullYear();
-  const fallbackName = $("impName").value.trim() || $("fName").value.trim() || localStorage.getItem("stundenliste_name") || "";
-  const {entries:found, errors, missingName, openShifts, openEntries} = L.parseImport($("impText").value, year, fallbackName);
-  importKindSel=$("impKind").value;
+  const year = +impEl("year").value || new Date().getFullYear();
+  const fallbackName = (impEl("name")?impEl("name").value.trim():"") || (importCtx==="plan"&&$("planName")?$("planName").value.trim():"") || $("fName").value.trim() || localStorage.getItem("stundenliste_name") || "";
+  const {entries:found, errors, missingName, openShifts, openEntries} = L.parseImport(impEl("text").value, year, fallbackName);
+  importKindSel=impEl("kind")?impEl("kind").value:"plan";
   importErrors=errors;
   importMissingName=missingName||[];
   importOpenShifts=openShifts||[];
@@ -1301,13 +1321,16 @@ async function showImportPreview(){
   // Name fehlt komplett: direkt ins Namensfeld führen, statt den
   // Nutzer mit „nicht erkannt“ allein zu lassen.
   if (importMissingName.length && !importCandidates.length){
-    const nameField=$("impName");
+    const nameField=impEl("name")||$("planName");
     if (nameField){ nameField.scrollIntoView({behavior:"smooth",block:"center"});
       if (nameField.focus) nameField.focus({preventScroll:true}); }
   }
 }
-$("impPreviewBtn").onclick = showImportPreview;
-$("impPreview").addEventListener("change",ev=>{
+for (const ctx of ["hours","plan"]){
+  const ids=IMP_IDS[ctx];
+  if ($(ids.previewBtn)) $(ids.previewBtn).onclick=()=>{ importCtx=ctx; showImportPreview(); };
+}
+for (const ctx of ["hours","plan"]) if ($(IMP_IDS[ctx].preview)) $(IMP_IDS[ctx].preview).addEventListener("change",ev=>{ importCtx=ctx;
   if (ev.target.matches("[data-imp-checked]")){
     const i=+ev.target.dataset.impChecked;
     if (ev.target.checked) importChecked.add(i); else importChecked.delete(i);
@@ -1321,7 +1344,7 @@ $("impPreview").addEventListener("change",ev=>{
   renderImportPreview(selection);
   window.scrollTo(0,y);
 });
-$("impPreview").addEventListener("click",ev=>{
+for (const ctx of ["hours","plan"]) if ($(IMP_IDS[ctx].preview)) $(IMP_IDS[ctx].preview).addEventListener("click",ev=>{ importCtx=ctx;
   const modeBtn=ev.target.closest && ev.target.closest("[data-img-mode]");
   if (modeBtn){
     if (modeBtn.dataset.imgMode==="big"){ openImageViewer(); return; }
@@ -1336,8 +1359,8 @@ $("impPreview").addEventListener("click",ev=>{
   if (!btn) return;
   if (btn.dataset.impAction==="cancel"){
     importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importMissingOpen=[]; importAssumedName=""; clearImportImage();
-    $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
-    $("impStatus").textContent=t("impCancelled");
+    impEl("preview").innerHTML=""; impEl("doBtn").hidden=true;
+    impEl("status").textContent=t("impCancelled");
     return;
   }
   const selection={chosen:new Set(),missing:new Set()};
@@ -1347,7 +1370,8 @@ $("impPreview").addEventListener("click",ev=>{
   });
   renderImportPreview(selection);
 });
-$("impDoBtn").onclick = async () => {
+async function doImport(){
+  const ctx=importCtx;
   const selection=importSelectionFromDom();
   const chosen=[...selection.chosen].sort((a,b)=>a-b).map(i=>importCandidates[i])
     .filter(c=>c && c.status!=="unchanged");
@@ -1400,13 +1424,17 @@ $("impDoBtn").onclick = async () => {
   const firstDate=(chosen[0]||deletions[0]).date;
   month = firstDate.slice(0,7);
   importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importMissingOpen=[]; importAssumedName=""; clearImportImage();
-  $("impText").value=""; $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
-  $("impStatus").textContent=t("impDone",{c:corrected.length,n:fresh.length,d:deletions.length});
+  impEl("text").value=""; impEl("preview").innerHTML=""; impEl("doBtn").hidden=true;
+  impEl("status").textContent=t("impDone",{c:corrected.length,n:fresh.length,d:deletions.length});
   await load();
   showUndoToast(t("impDoneToast",{c:corrected.length,n:fresh.length,d:deletions.length}),
     {restore,deleteIds:deleteOnUndo});
-};
-$("impImage").addEventListener("change", async ev => {
+  if (ctx==="plan"){ const el=$("planOpenShiftsList");
+    if (el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth",block:"start"}); }
+}
+for (const ctx of ["hours","plan"])
+  if ($(IMP_IDS[ctx].doBtn)) $(IMP_IDS[ctx].doBtn).onclick=()=>{ importCtx=ctx; return doImport(); };
+for (const ctx of ["hours","plan"]) if ($(IMP_IDS[ctx].image)) $(IMP_IDS[ctx].image).addEventListener("change", async ev => { importCtx=ctx;
   const file = ev.target.files[0]; if (!file) return;
   // Originalbild nur lokal zum Abgleichen halten, nie hochladen.
   clearImportImage();
@@ -1415,14 +1443,14 @@ $("impImage").addEventListener("change", async ev => {
   if (!window.Tesseract){
     importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importMissingOpen=[]; importAssumedName="";
     renderImportPreview();
-    $("impStatus").textContent = t("ocrUnavailable");
+    impEl("status").textContent = t("ocrUnavailable");
     ev.target.value = "";
     return;
   }
-  $("impStatus").textContent = t("ocrReading");
+  impEl("status").textContent = t("ocrReading");
   try{
     const {data} = await Tesseract.recognize(file, "deu+eng", {
-      logger: m => { if (m.status === "recognizing text") $("impStatus").textContent = t("ocrProgress",{p:Math.round(m.progress*100)}); }
+      logger: m => { if (m.status === "recognizing text") impEl("status").textContent = t("ocrProgress",{p:Math.round(m.progress*100)}); }
     });
     // Erkannte Zeilen nur markieren, wenn die OCR echte Positionen liefert.
     importImageBoxes = [];
@@ -1440,13 +1468,13 @@ $("impImage").addEventListener("change", async ev => {
           .map(l=>({x0:l.bbox.x0/dims.w*100,y0:l.bbox.y0/dims.h*100,
                     x1:l.bbox.x1/dims.w*100,y1:l.bbox.y1/dims.h*100}));
     }
-    $("impText").value = data.text.trim();
+    impEl("text").value = data.text.trim();
     await showImportPreview();
-    if (!importCandidates.length && !importMissingName.length) $("impStatus").textContent = t("ocrNoTimes");
+    if (!importCandidates.length && !importMissingName.length) impEl("status").textContent = t("ocrNoTimes");
   }catch(err){
     importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importMissingOpen=[]; importAssumedName="";
     renderImportPreview();
-    $("impStatus").textContent = t("ocrFailed");
+    impEl("status").textContent = t("ocrFailed");
   }
   ev.target.value = "";
 });
@@ -1803,7 +1831,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help20")}</li><li>${t("help21")}</li><li>${t("help22")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help20")}</li><li>${t("help21")}</li><li>${t("help22")}</li><li>${t("help23")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1812,7 +1840,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew221").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew230").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1963,4 +1991,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=44").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=45").catch(()=>{});

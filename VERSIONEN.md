@@ -8,6 +8,28 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 2.3.0 — 2027-01-02 (Prüf-Link ?v=45)
+- Chef-Plan jetzt oben in Planen
+- Großer Knopf, Text oder Foto
+- Offene Schichten direkt darunter
+- Übernehmen wie bisher
+- Minor, weil neuer Einstieg/Kombination: Bobby fand die
+  Einfüge-Stelle für Amars Chef-Plan im Stunden-Bereich nicht.
+  Jetzt steht ganz oben in „Planen“ ein großer Block
+  „📋 Chef-Plan einfügen (offene Schichten)“ mit Textfeld für
+  Amars WhatsApp-Text und Foto-Auswahl, Vorschau (Screenshot
+  daneben, korrigierbar), Bestätigung und Übernehmen –
+  derselbe geprüfte Ablauf wie bisher, OFFEN nie Person,
+  Re-Import idempotent, Abweichungen alt→neu, fehlende nie
+  automatisch gelöscht. Nach dem Import stehen die offenen
+  Schichten direkt darunter in Planen zum Übernehmen (Name,
+  Farbregeln, Boris Magenta, Schwarz LBH, Kollision warnt,
+  Rückgängig). Der alte Import im Stunden-Bereich bleibt
+  funktionsfähig. Hilfe/Demo und „Das ist neu“ zeigen den
+  neuen Weg, alle neuen Texte in 7 Sprachen. Test mit Bobbys
+  exaktem Text über den Planen-Weg: 23 Einträge, 4 offene
+  Schichten. Keine echten Daten verändert.
+
 ## 2.2.1 — 2027-01-02 (Prüf-Link ?v=44)
 - WhatsApp-Textplan geht wie Foto
 - Kopfzeile 04.01- 10.01 kein Fehler

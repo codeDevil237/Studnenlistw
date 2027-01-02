@@ -655,3 +655,12 @@ body{padding-bottom:120px}
   .openShiftRow{flex-direction:column;align-items:stretch}
   .openTakeBtn{width:100%}
 }
+
+/* 2.3.0: Chef-Plan-Einstieg oben in Planen */
+.chefPlanCard{border:2px solid #2e7d32}
+.chefPlanToggle{width:100%;min-height:60px;font-size:1.15rem;font-weight:700;
+  display:flex;align-items:center;justify-content:space-between;gap:.5rem;text-align:start}
+.chefPlanChevron{font-size:1.4rem;line-height:1}
+.chefPlanHint{margin:.6rem 0}
+.chefPlanCard textarea{width:100%;box-sizing:border-box;font-size:16px}
+.chefPlanCard .primary{min-height:52px}

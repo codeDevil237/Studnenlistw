@@ -279,6 +279,9 @@ function showDemo(){
   '<span id="planDemoChips"><span class="planChip" style="background:#81d4fa;color:#141414">Amina<span class="times">🕐 06:00–14:00</span></span></span>'+
   '<span class="hint" id="planDemoHint">'+esc(t('planTapAdd'))+'</span></button>'+
   '<p class="hint">'+esc(t('planDemoHint'))+'</p>'+
+  '<p>'+esc(t('planDemoChef'))+'</p>'+
+  '<button type="button" class="primary" id="planDemoChefBtn" style="width:100%;min-height:56px">'+esc(t('planDemoChefBtn'))+'</button>'+
+  '<p class="hint" id="planDemoChefHint"></p>'+
   '<p>'+esc(t('planDemoOpen'))+'</p>'+
   '<div class="openShiftRow"><div class="openShiftMain"><strong>🟢 '+esc(t('openShift'))+'</strong>'+
   '<span>06:00–14:00</span></div>'+
@@ -287,6 +290,9 @@ function showDemo(){
  var people=[[WP.normName(state.myName)||'Du',myColor(),'06:00–12:00 · '+t('planOnlyUntil',{time:'12:00'})],
    ['Cem','#a5d6a7','06:00–14:00'],['Dana','#f48fb1','07:00–14:00 · '+t('planOnlyFrom',{time:'07:00'})],
    ['Elif','#ce93d8','06:00–14:00']],idx=0;
+ $('planDemoChefBtn').onclick=function(){
+   $('planDemoChefHint').textContent=t('planDemoChefDone');
+ };
  $('planDemoTake').onclick=function(){
    this.disabled=true;this.textContent='✅ '+t('takeShift');
  };
