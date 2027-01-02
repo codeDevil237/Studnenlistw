@@ -270,10 +270,10 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(context._scrollTopCalls>=1 && context._lastScroll[1]===0,"Beim Start nach oben gescrollt");
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("2.3.0"), "What's New 2.1.0");
-  assert(whatsHtml.includes("Chef-Plan")&&whatsHtml.includes("Planen"), "What's New erklärt Chef-Plan in Planen");
+  assert(whatsHtml.includes("2.4.0"), "What's New 2.1.0");
+  assert(whatsHtml.includes("Chef-Plan")&&whatsHtml.includes("Wochenraster"), "What's New erklärt Chef-Plan in Planen");
   assert(whatsHtml.includes('id="whatsNewDemo"'), "What's New mit Demo-Knopf");
-  assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,3, "What's New kurz: 3 Stichpunkte");
+  assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,4, "What's New kurz: 4 Stichpunkte");
   assert(!whatsHtml.includes("coverageBar"), "What's New ohne alte Abdeckungs-Grafik");
   context.showCollisionHelp();
   assert(elById("infoModal").innerHTML.includes("LBH"), "Hilfe erklärt LBH");
@@ -525,19 +525,19 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const clickVersion = (kind, value) => versionEl.onclick({target:{closest: sel =>
     sel.includes(kind) ? {dataset: kind==="data-version-all" ? {versionAll:value} : {versionToggle:value}} : null}});
   // Ausgangslage herstellen (neueste offen, Rest zu), falls vorher geändert
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.3.0");
-  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,26, "26 Versionen als Zeilen");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.4.0");
+  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,27, "27 Versionen als Zeilen");
   assert.strictEqual(openCount(),1, "Nur neueste Version offen");
-  assert(versionHtml().includes('data-version-toggle="2.3.0"'), "Neueste Zeile vorhanden");
-  assert(/data-version-toggle="2\.3\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
+  assert(versionHtml().includes('data-version-toggle="2.4.0"'), "Neueste Zeile vorhanden");
+  assert(/data-version-toggle="2\.4\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
   assert(/data-version-toggle="1\.10\.2"[^>]*aria-expanded="false"/.test(versionHtml()), "Ältere eingeklappt (aria)");
   assert(versionHtml().includes("2026-12-31"), "Datum in der Zeile");
   assert(versionHtml().includes(I18N.DICT.de.cl1101.split("\n")[0]), "Kurzzeile der älteren Version");
   assert(versionHtml().includes(I18N.DICT.de.versionShowAll), "Alle anzeigen vorhanden");
   assert(versionHtml().includes(I18N.DICT.de.versionCollapseAll), "Alle einklappen vorhanden");
-  const newestBullets = versionHtml().split('id="versionBody-2-3-0"')[1].split("</ul>")[0];
+  const newestBullets = versionHtml().split('id="versionBody-2-4-0"')[1].split("</ul>")[0];
   assert((newestBullets.match(/<li>/g)||[]).length<=5, "Neueste offen mit max. 5 Stichpunkten");
-  assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,4, "Neueste: 4 Stichpunkte");
+  assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,5, "Neueste: 5 Stichpunkte");
   // Ältere Version antippen: auf, dann wieder zu
   clickVersion("data-version-toggle","1.10.1");
   assert.strictEqual(openCount(),2, "Toggle öffnet ältere Version");
@@ -546,7 +546,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(openCount(),1, "Toggle klappt wieder zu");
   // Alle anzeigen / alle einklappen
   clickVersion("data-version-all","open");
-  assert.strictEqual(openCount(),26, "Alle anzeigen öffnet alle");
+  assert.strictEqual(openCount(),27, "Alle anzeigen öffnet alle");
   assert(versionHtml().includes('data-version-all="open" disabled'), "Alle anzeigen dann deaktiviert");
   clickVersion("data-version-all","close");
   assert.strictEqual(openCount(),0, "Alle einklappen schließt alle");
@@ -561,7 +561,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(documentStub.documentElement.dir,"rtl");
   assert(versionHtml().includes(I18N.DICT.ar.cl190.split("\n")[0]), "Kurzzeile Arabisch (RTL)");
   context.setLanguage("de"); await tick();
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.3.0");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.4.0");
   assert.strictEqual(openCount(),1, "Zurück zur Ausgangslage: neueste offen");
 
   // --- Fiktiver Komplett-Durchlauf 2.0.0: Planen <-> Stunden ---
@@ -689,6 +689,8 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual((planPreview.match(/Offene Schicht/g)||[]).length>=4,true,
     "Planen-Vorschau: 4 offene Schichten markiert");
   assert(!planPreview.includes("Nicht erkannt"),"Planen-Vorschau ohne Fehlerzeile");
+  assert((planPreview.match(/impWarn/g)||[]).length<=5,
+    "Namens-Warnung höchstens einmal pro neuem Namen, nicht pro Eintrag");
   assert.strictEqual(elById("planImpDoBtn").hidden,false,"Planen-Übernehmen-Knopf sichtbar");
   confirmResult=true;
   await elById("planImpDoBtn").onclick(); await tick();
@@ -699,6 +701,12 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
     "Übernehmen-Knöpfe in Planen vorhanden");
   const importedOpen=entriesNow().filter(e=>e.kind==="plan"&&/offen/i.test(e.name||""));
   assert(importedOpen.length>=4,"Offene Schichten als Plan-Einträge gespeichert");
+  const gridHtml=elById("planGrid").innerHTML;
+  assert(gridHtml.includes("Yousif Kaskous")&&gridHtml.includes("Chef-Plan"),
+    "Chef-Plan im Wochenraster sichtbar");
+  assert(gridHtml.includes("06:00–14:30"),"Echte Chef-Plan-Zeiten im Raster");
+  assert(gridHtml.includes("OFFEN")&&gridHtml.includes("data-chef-open"),
+    "Offene Schichten grün + antippbar im Raster");
   console.log("Chef-Plan-in-Planen-UI-Test 2.3.0 bestanden ✔");
   console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig, Versionsverlauf)");
 })().catch(err => { console.error(err); process.exit(1); });

@@ -664,3 +664,14 @@ body{padding-bottom:120px}
 .chefPlanHint{margin:.6rem 0}
 .chefPlanCard textarea{width:100%;box-sizing:border-box;font-size:16px}
 .chefPlanCard .primary{min-height:52px}
+
+/* 2.4.0: Chef-Plan im Wochenraster */
+.planChip.chefChip{background:#fff;color:#111827;font-weight:900;outline:2px solid #111827;outline-offset:-2px}
+.chefDot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;border:2px solid #111827;vertical-align:-2px}
+.planChip.takenChip{outline:3px dashed #111827;outline-offset:-3px}
+.chefBadge{font-size:.72rem;font-weight:800;background:rgba(255,255,255,.75);color:#111827;border-radius:999px;padding:1px 7px;vertical-align:middle}
+.planChip.chefOpen{background:#16a34a;color:#fff;cursor:pointer;min-height:48px}
+
+.ownDelete{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border-radius:50%;background:rgba(0,0,0,.25);font-weight:900;cursor:pointer;vertical-align:middle}
+.auditRow{padding:8px 4px;border-bottom:1px solid var(--border,#d1d5db);overflow-wrap:anywhere}
+.dangerBtn{width:100%;min-height:56px;margin-top:14px;font-weight:800}

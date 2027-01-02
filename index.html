@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stundenliste</title>
-<link rel="stylesheet" href="styles.css?v=45">
+<link rel="stylesheet" href="styles.css?v=46">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,7 +19,7 @@
   <h1>🕐 <span data-i18n="appTitle">Stundenliste</span></h1>
   <p class="companyLine">SecuriTeam-Sicherheitsdienst GmbH · Im Michelsfeld 6, 53227 Bonn</p>
   <p class="hint" data-i18n="shareHint">Link nur in der Gruppe teilen. Wer den Link und den Gruppen-Code hat, kann eintragen und ändern.</p>
-  <p class="versionPill">🏷️ <span data-i18n="version">Version</span> 2.3.0</p>
+  <p class="versionPill">🏷️ <span data-i18n="version">Version</span> 2.4.0</p>
   <p id="modeBanner" class="banner" hidden></p>
 </header>
 
@@ -181,7 +181,7 @@
     </section>
     <section class="card">
       <label><span data-i18n="yourName">Dein Name</span>
-        <input id="planName" maxlength="40" autocomplete="name"></label>
+        <span class="namePicker" id="planNamePicker"><input id="planName" maxlength="40" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="planNameOptions"><span class="nameOptions" id="planNameOptions" role="listbox" hidden></span></span></label>
       <label data-i18n="yourColor">Deine Farbe</label>
       <div id="planSwatches" class="planSwatches"></div>
       <p class="hint" id="planColorHint"></p>
@@ -193,6 +193,12 @@
       <div id="planOpenShiftsList"></div>
     </section>
     <div id="planGrid" class="planGrid"></div>
+    <section class="card">
+      <h2 data-i18n="auditTitle">🧾 Änderungs-Verlauf</h2>
+      <p class="hint" data-i18n="auditHint">Wer hat was geändert? Sichtbar für alle mit Gruppen-Code. Der Name ist selbst eingetragen, keine bewiesene Identität.</p>
+      <div id="auditList"></div>
+      <button type="button" id="planDeleteWeek" class="dangerBtn" data-i18n="deleteWeek">🗑️ Ganze Woche löschen</button>
+    </section>
     <section class="card">
       <button type="button" id="planDemoBtn" style="width:100%"></button>
       <details><summary id="planSettingsSummary"></summary>
@@ -211,11 +217,11 @@
 <button id="toTopBtn" class="noprint" type="button" hidden data-i18n-aria="toTop" aria-label="Nach oben"><span aria-hidden="true">↑</span> <span data-i18n="toTop">Nach oben</span></button>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="config.js?v=45"></script>
-<script src="i18n.js?v=45"></script>
-<script src="logic.js?v=45"></script>
-<script src="app.js?v=45"></script>
-<script src="plan-logic.js?v=45"></script>
-<script src="plan.js?v=45"></script>
+<script src="config.js?v=46"></script>
+<script src="i18n.js?v=46"></script>
+<script src="logic.js?v=46"></script>
+<script src="app.js?v=46"></script>
+<script src="plan-logic.js?v=46"></script>
+<script src="plan.js?v=46"></script>
 </body>
 </html>

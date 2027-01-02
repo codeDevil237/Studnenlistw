@@ -498,15 +498,15 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "2.3.0"'),"APP_VERSION 2.1.0");
+assert(app1102.includes('const APP_VERSION = "2.4.0"'),"APP_VERSION 2.1.0");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("2.3.0") && !index1102.includes("?v=44") && index1102.includes("?v=45"),
+assert(index1102.includes("2.4.0") && !index1102.includes("?v=45") && index1102.includes("?v=46"),
   "index.html Version + Cache ?v=42");
-assert(app1102.includes('register("sw.js?v=45")'),"Service Worker ?v=40");
-assert(sw1102.includes('"stundenliste-v45"'),"Cache-Version v40");
+assert(app1102.includes('register("sw.js?v=46")'),"Service Worker ?v=40");
+assert(sw1102.includes('"stundenliste-v46"'),"Cache-Version v40");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -562,7 +562,7 @@ for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","he
   }
 const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
-assert(app1110.includes('changelogBullets("whatsNew230")'),"Das ist neu aktuell");
+assert(app1110.includes('changelogBullets("whatsNew240")'),"Das ist neu aktuell");
 assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
 assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
 const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -608,7 +608,7 @@ for (const key of ["cl1120","whatsNew1120","impOpenShifts","sameStartEnd","help1
     if (key==="whatsNew1120") assert(text.split("\n").filter(Boolean).length<=5);
   }
 const app1120=require("fs").readFileSync(__dirname+"/app.js","utf8");
-assert(app1120.includes('APP_VERSION = "2.3.0"'));
+assert(app1120.includes('APP_VERSION = "2.4.0"'));
 assert(app1120.includes('["1.12.0","2026-12-31","cl1120"]'));
 assert(app1120.includes('t("help16")'),"Hilfe/Demo Teamplan");
 assert(app1120.includes('t("sameStartEnd")'),"manuell gleiche Zeiten blockiert");
@@ -741,7 +741,7 @@ assert(app200.includes('t("help19")'),"Hilfe Planen");
 assert(app200.includes("#ff00ff")&&app200.includes("ensureBorisMagenta"),"Boris Magenta");
 assert(app200.includes("colorTaken"),"Vergebene Farbe wird abgelehnt");
 assert(index200.includes('id="areaPlan"')&&index200.includes('id="planArea"')&&index200.includes('id="hoursArea"'),"Bereiche Planen/Stunden");
-assert(index200.includes("plan.js?v=45")&&index200.includes("plan-logic.js?v=45"),"Plan-Skripte Cache v41");
+assert(index200.includes("plan.js?v=46")&&index200.includes("plan-logic.js?v=46"),"Plan-Skripte Cache v41");
 assert(plan200.includes("wp_list")&&plan200.includes("wp_upsert")&&plan200.includes("pendingDeletes"),"Planen Sync bestehende Tabellen");
 assert(plan200.includes("claimColor"),"Planen Farbe über Register");
 const versionen200=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -892,7 +892,7 @@ console.log("Integrations-Tests 2.0.0 bestanden ✔");
         assert(text.split("\n").filter(Boolean).length<=5,lang.code+" "+key+" max 5");
     }
   const app220=require("fs").readFileSync(__dirname+"/app.js","utf8");
-  assert(app220.includes('const APP_VERSION = "2.3.0"'),"Version 2.2.0");
+  assert(app220.includes('const APP_VERSION = "2.4.0"'),"Version 2.2.0");
   assert(app220.includes("data-take-open")&&app220.includes("showTakeOpenShift"),
     "Übernehmen-Knopf vorhanden");
   assert(app220.includes("classifyOpenShifts"),"Re-Import-Abgleich verdrahtet");
@@ -961,7 +961,7 @@ console.log("Integrations-Tests 2.0.0 bestanden ✔");
       if(key!=="help22") assert(txt.split("\n").filter(Boolean).length<=5,lang.code+" "+key+" max 5");
     }
   const app221=require("fs").readFileSync(__dirname+"/app.js","utf8");
-  assert(app221.includes('const APP_VERSION = "2.3.0"'),"Version 2.2.1");
+  assert(app221.includes('const APP_VERSION = "2.4.0"'),"Version 2.2.1");
   assert(app221.includes('["2.2.1","2027-01-02","cl221"]'),"Changelog 2.2.1");
   console.log("WhatsApp-Textplan-Tests 2.2.1 bestanden ✔");
 })();
@@ -997,9 +997,95 @@ console.log("Integrations-Tests 2.0.0 bestanden ✔");
       if(key==="cl230"||key==="whatsNew230")
         assert(txt.split("\n").filter(Boolean).length<=5,lang.code+" "+key+" max 5");
     }
-  assert(app.includes('const APP_VERSION = "2.3.0"'),"Version 2.3.0");
+  assert(app.includes('const APP_VERSION = "2.4.0"'),"Version 2.3.0");
   assert(app.includes('["2.3.0","2027-01-02","cl230"]'),"Changelog 2.3.0");
-  assert(index.includes("2.3.0")&&index.includes("?v=45")&&!index.includes("?v=44"),
-    "Index 2.3.0 Cache v45");
+  assert(index.includes("2.4.0")&&index.includes("?v=46")&&!index.includes("?v=45"),
+    "Index 2.4.0 Cache v46");
   console.log("Chef-Plan-in-Planen-Tests 2.3.0 bestanden ✔");
+})();
+
+// 2.4.0: keine falschen Namens-Warnungen + Chef-Plan im Raster.
+(function chefGrid240(){
+  const text=`04.01- 10.01\n04.01 Mo\n6-14:30 Boris\n14:30-21 Boris\n21-6 Yousif Kaskous\n05.01 Di\n6-14:30 Boris\n14:30-21 *OFFEN*\n21-6 Yousif Kaskous\n06.01 Mi\n6-14:30 Boris\n14:30-21 Siar\n21-6 *OFFEN*\n07.01 Do\n6-14:30 Boris\n14:30-20:30 Boris\n20:30 -6 Jamil\n08.01 Fr\n6-14:30 Boris\n14:30-21 Siar\n21-1:30 Yousif Kaskous\n09.01 Sa\n1:30-7 Jamil\n7-12:30 Malek\n12:30-22 *OFFEN*\n22-1:30 Yousif Kaskous\n10.01 So\n1:30-7 Jamil\n7-12:30 Malek\n12:30-21 *OFFEN*\n21-6 Siar`;
+  const parsed=L.parseImport(text,2027,"");
+  const raw=parsed.entries.map((e,i)=>({...e,id:"c"+i,kind:"plan"}));
+  const known=[{name:"Boris"},{name:"Yousif Kaskous"},{name:"Siar"},{name:"Malek"},{name:"Jamil"}];
+  const cls=L.classifyImport(raw,[],known);
+  assert.strictEqual(cls.filter(c=>c.nameWarn).length,0,"Bekannte Namen: keine Warnung");
+  assert(cls.every(c=>c.nameKnown),"Bekannte Namen als bekannt erkannt");
+  const unknown=L.classifyImport(
+    [{name:"Neu Person",date:"2027-01-04",start:"06:00",end:"14:00",kind:"plan"},
+     {name:"neu  person",date:"2027-01-05",start:"06:00",end:"14:00",kind:"plan"}],[],known);
+  assert.strictEqual(unknown.filter(c=>c.nameWarn).length,1,"Neuer Name warnt nur einmal");
+  const open=parsed.openEntries.map((e,i)=>({...e,id:"o"+i,kind:"plan",name:L.OPEN_SHIFT_NAME,note:L.OPEN_SHIFT_NOTE}));
+  const grid=L.chefGridEntries([...raw,...open],
+    ["2027-01-04","2027-01-05","2027-01-06","2027-01-07","2027-01-08","2027-01-09","2027-01-10"]);
+  const has=(d,shift,name,start,end)=>grid.some(g=>g.date===d&&g.shift===shift&&g.name===name&&g.start===start&&g.end===end);
+  assert(has("2027-01-04","frueh","Boris","06:00","14:30"),"Raster Mo Boris früh echte Zeit");
+  assert(has("2027-01-04","spaet","Boris","14:30","21:00"),"Raster Mo Boris spät");
+  assert(has("2027-01-04","nacht","Yousif Kaskous","21:00","06:00"),"Raster Mo Yousif Nacht");
+  assert(has("2027-01-06","spaet","Siar","14:30","21:00"),"Raster Mi Siar");
+  for(const [d,shift,start,end] of [["2027-01-05","spaet","14:30","21:00"],
+      ["2027-01-06","nacht","21:00","06:00"],["2027-01-09","spaet","12:30","22:00"],
+      ["2027-01-10","spaet","12:30","21:00"]])
+    assert(grid.some(g=>g.open&&g.date===d&&g.shift===shift&&g.start===start&&g.end===end),
+      "Raster offen "+d+" "+start);
+  const fs=require("fs");
+  const app=fs.readFileSync(__dirname+"/app.js","utf8");
+  const plan=fs.readFileSync(__dirname+"/plan.js","utf8");
+  const index=fs.readFileSync(__dirname+"/index.html","utf8");
+  assert(app.includes('["2.4.0","2027-01-02","cl240"]'),"Changelog 2.4.0");
+  assert(plan.includes("chefEntries")&&plan.includes("data-chef-open"),"Raster verdrahtet");
+  assert(index.includes("2.4.0")&&index.includes("?v=46"),"Index 2.4.0 v46");
+  for(const key of ["chefPlanBadge","chefOpenTap","planDemoGrid","help24","cl240","whatsNew240"])
+    for(const lang of I18N.LANGS){
+      const txt=I18N.DICT[lang.code][key];
+      assert(txt,lang.code+" "+key+" fehlt");
+      if(key==="cl240"||key==="whatsNew240")
+        assert(txt.split("\n").filter(Boolean).length<=5,lang.code+" "+key+" max 5");
+    }
+  console.log("Chef-Plan-Raster-Tests 2.4.0 bestanden ✔");
+})();
+
+// 2.4.0 Ergänzung: Namens-Zuordnung + Farb-Logik.
+(function nameSuggest240(){
+  const people=[{name:"Boris"},{name:"Yousif Kaskous"},{name:"Siar"},{name:"Malek"},{name:"Jamil"}];
+  assert.strictEqual(L.suggestPersonName("Yusuf",people).suggestion,"Yousif Kaskous","Yusuf -> Yousif Kaskous");
+  assert.strictEqual(L.suggestPersonName("Yousif",people).suggestion,"Yousif Kaskous","Vorname -> voller Name");
+  const mapped=L.classifyImport([{name:"Yusuf",date:"2027-01-04",start:"21:00",end:"06:00",kind:"plan"}],[],people);
+  assert.strictEqual(mapped[0].name,"Yousif Kaskous","Import ordnet eindeutig zu");
+  assert.strictEqual(mapped[0].nameMappedFrom,"Yusuf");
+  assert.strictEqual(mapped[0].nameWarn,false,"Keine Warnung nach Zuordnung");
+  const typed=L.filterPersonNames(people,"Yusuf","de");
+  assert([...typed.prefix,...typed.contains].some(p=>p.name==="Yousif Kaskous"),"Tippen Yusuf schlägt Yousif Kaskous vor");
+  const bNames=L.filterPersonNames(people,"B","de");
+  assert(bNames.prefix.some(p=>p.name==="Boris"),"B schlägt Boris vor");
+  const fs=require("fs");
+  const plan=fs.readFileSync(__dirname+"/plan.js","utf8");
+  const css=fs.readFileSync(__dirname+"/styles.css","utf8");
+  const app=fs.readFileSync(__dirname+"/app.js","utf8");
+  assert(css.includes(".planChip.chefChip{background:#fff;color:#111827"),"Chef-Plan weiß/schwarz");
+  assert(plan.includes("chefDot")&&plan.includes("takenChip")&&plan.includes("chefOpen"),"Farb-Logik Raster");
+  assert(app.includes('setupNamePicker("planName","planNameOptions")'),"Planen-Namensfeld Autovervollständigung");
+  assert(app.includes("__taken_open__"),"Nachträglich übernommen markiert");
+  for(const key of ["impNameMapped","impNameSuggest","takenBadge"])
+    for(const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key],lang.code+" "+key+" fehlt");
+  console.log("Namens-Zuordnung/Farb-Tests 2.4.0 bestanden ✔");
+})();
+
+// 2.4.0 Ergänzung 2: Woche löschen, eigenes ✕, Verlauf.
+(function auditWeek240(){
+  const fs=require("fs");
+  const app=fs.readFileSync(__dirname+"/app.js","utf8");
+  const plan=fs.readFileSync(__dirname+"/plan.js","utf8");
+  const index=fs.readFileSync(__dirname+"/index.html","utf8");
+  assert(index.includes('id="planDeleteWeek"')&&index.includes('id="auditList"'),"Woche löschen + Verlauf in Planen");
+  assert(plan.includes("data-del-own")&&plan.includes("deleteWeekText"),"Eigenes ✕ + Wochen-Vorschau");
+  assert(app.includes('kind:"audit"')&&app.includes("logAudit"),"Verlauf ohne neues SQL");
+  for(const a of ["created","changed","deleted","import","takeover","weekDeleted","color"])
+    assert(app.includes('"'+a+'"')||plan.includes("'"+a+"'"),"Audit-Aktion "+a);
+  for(const key of ["auditTitle","auditHint","deleteWeek","deleteWeekText","deleteOwnTitle",
+      "audit_created","audit_import","audit_takeover","audit_weekDeleted","audit_color"])
+    for(const lang of I18N.LANGS) assert(I18N.DICT[lang.code][key],lang.code+" "+key+" fehlt");
+  console.log("Woche/Verlauf-Tests 2.4.0 bestanden ✔");
 })();

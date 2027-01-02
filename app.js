@@ -45,13 +45,13 @@ let currentRegisterList = [];
 let openPersonMenu = "";
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "2.3.0";
+const APP_VERSION = "2.4.0";
 // Version & Verlauf (1.14.2): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["2.3.0","2027-01-02","cl230"],["2.2.1","2027-01-02","cl221"],["2.2.0","2027-01-02","cl220"],["2.1.0","2027-01-01","cl210"],["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["2.4.0","2027-01-02","cl240"],["2.3.0","2027-01-02","cl230"],["2.2.1","2027-01-02","cl221"],["2.2.0","2027-01-02","cl220"],["2.1.0","2027-01-01","cl210"],["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -298,6 +298,7 @@ function setupNamePicker(inputId,boxId){
 }
 setupNamePicker("fName","fNameOptions");
 setupNamePicker("impName","impNameOptions");
+setupNamePicker("planName","planNameOptions");
 document.addEventListener("click",ev=>{
   const inside=ev.target.closest && ev.target.closest(".namePicker");
   if (!inside) closeAllNamePickers();
@@ -343,6 +344,7 @@ async function changePersonColor(name,color,opts={}){
   hiddenPersons.delete(key);
   markColorChosen(clean);
   savePersonRegister();
+  logAudit("color",clean,"",check.color,clean);
   openPersonMenu="";
   render();
   if (window.Planen && window.Planen.applyPersonColor)
@@ -474,10 +476,52 @@ async function load(){
   } else {
     entries = localAll().filter(e => e.date >= r.loadStart && e.date < loadEnd);
   }
+  persist._seen=new Set(entries.map(e=>e.id));
   for (const name of [...new Set(entries.filter(e=>(e.kind||"ist")==="ist" && !e.demo).map(e=>e.name))])
     await registerPerson(name);
   render();
+  if (window.Planen) window.Planen.render();
   if (typeof adminCode !== "undefined" && adminCode) renderPlanAdmin();
+}
+// Änderungs-Verlauf (2.4.0): als kind="audit" in bestehender
+// entries-Struktur, kein neues SQL. Name selbst eingetragen.
+let auditSuppress=0;
+function auditWho(){
+  return (($("planName")&&$("planName").value.trim())||($("fName")&&$("fName").value.trim())
+    ||localStorage.getItem("stundenliste_name")||"—");
+}
+async function logAudit(action,target,oldVal,newVal,who){
+  if(auditSuppress>0) return;
+  const now=new Date();
+  const entry={id:uid(),name:who||auditWho(),date:today(),start:"00:00",end:"00:01",
+    note:JSON.stringify({a:action,target:target||"",old:oldVal||"",new:newVal||"",ts:now.toISOString()}),
+    demo:false,kind:"audit",createdAt:now.toISOString(),updatedAt:now.toISOString()};
+  try{
+    if(shared) await rpc("upsert_entry",{p_code:groupCode(),p_id:entry.id,p_name:entry.name,
+      p_date:entry.date,p_start:entry.start,p_end:entry.end,p_note:entry.note,p_demo:false,p_kind:"audit"});
+    else { const all=localAll(); all.push(entry); localSave(all); }
+    entries.push(entry); renderAudit();
+  }catch{}
+}
+function firstDateLabel(chosen,deletions){
+  const d=(chosen[0]||deletions[0]||{}).date; return d?fmtShortDay(d):"";
+}
+function auditEntries(){
+  const src=shared?entries:localAll();
+  return src.filter(e=>e.kind==="audit").map(e=>{
+    let d={}; try{d=JSON.parse(e.note||"{}");}catch{}
+    return {who:e.name,...d};
+  }).sort((a,b)=>(b.ts||"").localeCompare(a.ts||"")).slice(0,60);
+}
+function renderAudit(){
+  const el=$("auditList"); if(!el) return;
+  const list=auditEntries();
+  el.innerHTML=list.length?list.map(a=>{
+    const when=a.ts?new Date(a.ts).toLocaleString(locale(),{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+    const change=a.old&&a.new?` ${esc(a.old)} → ${esc(a.new)}`:"";
+    return `<div class="auditRow"><strong>${esc(a.who)}</strong> ${esc(t("audit_"+(a.a||"changed")))}
+      ${esc(a.target||"")}${change} <span class="hint">${esc(when)}</span></div>`;
+  }).join(""):`<p class="empty">${esc(t("auditEmpty"))}</p>`;
 }
 async function persist(entry){
   if (shared){
@@ -489,10 +533,19 @@ async function persist(entry){
     if (i>=0) all[i]=entry; else all.push(entry); localSave(all);
   }
   await registerEntryPerson(entry);
+  if(entry.kind!=="audit"&&auditSuppress===0){
+    const isNew=!persist._seen.has(entry.id); persist._seen.add(entry.id);
+    logAudit(isNew?"created":"changed",
+      `${entry.name} ${fmtShortDay(entry.date)}`, "", entry.start+"–"+entry.end);
+  }
 }
+persist._seen=new Set();
 async function removeEntry(id){
+  const gone=(shared?entries:localAll()).find(e=>e.id===id);
   if (shared) await rpc("delete_entry",{p_code:groupCode(),p_id:id});
   else localSave(localAll().filter(e=>e.id!==id));
+  if(gone&&gone.kind!=="audit") logAudit("deleted",
+    `${gone.name} ${fmtShortDay(gone.date)}`, gone.start+"–"+gone.end, "");
 }
 async function removeDemo(){
   if (shared) await rpc("delete_demo",{p_code:groupCode()});
@@ -540,7 +593,8 @@ function shiftLabel(e){
   return e.start+"–"+e.end+(iv.overnight?" "+t("plusOneDay"):"");
 }
 function noteChip(e){
-  const note=L.openEntryNote ? L.openEntryNote(e) : e.note;
+  let note=L.openEntryNote ? L.openEntryNote(e) : e.note;
+  if(note&&note.startsWith("__taken_open__")) note=note.slice(14).trim();
   return note ? `<span class="areaChip">📍 ${esc(note)}</span>` : "";
 }
 const OPEN_COLOR="#16a34a";
@@ -672,7 +726,7 @@ document.addEventListener("click",ev=>{
 });
 
 function render(){
-  renderOpenShifts();
+  renderOpenShifts(); renderAudit();
   const ov = overview();
   $("monthTitle").textContent = monthLabel(ov.focus);
   const hintEl=$("overviewHint");
@@ -1235,7 +1289,10 @@ function renderImportPreview(selection){
       <span class="impMain">${head(c)}
       <span class="impTime">${esc(clockRange(shiftLabel(c)))}</span>
       <span class="impNote">${esc(t("impNewNote"))}</span>
-      ${c.nameKnown?"":`<span class="impWarn">${esc(t("impUnknownName"))}</span>`}
+      ${c.nameMappedFrom?`<span class="impNote">${esc(t("impNameMapped",{from:c.nameMappedFrom,to:c.name}))}</span>`:""}
+      ${c.nameWarn?`<span class="impWarn">${esc(t("impUnknownName"))}</span>`:""}
+      ${c.nameWarn&&c.nameSuggestions&&c.nameSuggestions.length?c.nameSuggestions.map(n=>
+        `<button type="button" class="primary" data-imp-suggest="${esc(c.name)}" data-imp-suggest-to="${esc(n)}">${esc(t("impNameSuggest",{name:n}))}</button>`).join(""):""}
       ${collisionHtml(i)}</span></label>${checkedHtml(i)}</div>`;
   };
   const group=(status,title,explain)=>{
@@ -1312,7 +1369,10 @@ async function showImportPreview(){
                         : localAll().filter(e=>e.date>=from && e.date<to); }catch{}
   }
   importChecked = new Set();
-  importCandidates = [...L.classifyImport(raw, importCheck),
+  const knownNames=[...registeredPersons, ...entries.map(e=>e.name),
+    ...[...serverPersons], localStorage.getItem("stundenliste_name")||""];
+  try{ for (const e of JSON.parse(localStorage.getItem("wp_entries")||"[]")) knownNames.push(e.name); }catch{}
+  importCandidates = [...L.classifyImport(raw, importCheck, knownNames),
                       ...L.classifyOpenShifts(rawOpen, importCheck)]
     .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   importMissing = L.importMissingEntries(raw, importCheck);
@@ -1355,6 +1415,14 @@ for (const ctx of ["hours","plan"]) if ($(IMP_IDS[ctx].preview)) $(IMP_IDS[ctx].
     return;
   }
   if (ev.target.closest && ev.target.closest("[data-img-open]")){ openImageViewer(); return; }
+  const sugBtn=ev.target.closest && ev.target.closest("[data-imp-suggest]");
+  if (sugBtn){
+    const from=sugBtn.dataset.impSuggest, to=sugBtn.dataset.impSuggestTo;
+    importCandidates=importCandidates.map(c=>L.normName(c.name)===L.normName(from)
+      ? {...c,name:to,nameKnown:true,nameWarn:false,nameSuggestions:[],nameMappedFrom:from} : c);
+    renderImportPreview(importSelectionFromDom());
+    return;
+  }
   const btn=ev.target.closest && ev.target.closest("[data-imp-action]");
   if (!btn) return;
   if (btn.dataset.impAction==="cancel"){
@@ -1394,6 +1462,7 @@ async function doImport(){
   lines.push("", t("impConfirmUndoHint"), "", t("impConfirmNow"));
   if (!confirm(lines.join("\n"))) return;
   const now = new Date().toISOString();
+  auditSuppress++;
   const restore=[], deleteOnUndo=[];
   let applied=0;
   try{
@@ -1414,11 +1483,15 @@ async function doImport(){
       applied++;
     }
   }catch(err){
+    auditSuppress--;
     alert(t("impApplyFailed",{msg:err.message})+(applied?t("impApplyPartialHint"):""));
     if (applied) showUndoToast(t("impPartial"),{restore,deleteIds:deleteOnUndo});
     await load();
     return;
   }
+  auditSuppress--;
+  logAudit("import",firstDateLabel(chosen,deletions),"",
+    `${fresh.length+corrected.length} / ${deletions.length}`);
   if ((chosen[0]||deletions[0]||importCandidates[0])?.kind!=="plan")
     for (const name of [...new Set(importCandidates.filter(c=>!c.open).map(c=>c.name))]) await registerPerson(name);
   const firstDate=(chosen[0]||deletions[0]).date;
@@ -1735,7 +1808,8 @@ function showTakeOpenShift(id){
   showInfoModal(`<h2>🟢 ${esc(t("takeShiftTitle"))}</h2>
     <p><strong>${esc(fmtDay(e.date))}</strong><br>${esc(shiftTypeLabel(e))} · ${clockRange(shiftLabel(e))}</p>
     <label><span>${esc(t("yourName"))}</span>
-      <input id="takeName" maxlength="40" autocomplete="name" value="${esc(preset)}"></label>
+      <input id="takeName" maxlength="40" autocomplete="off" list="takeNameList" value="${esc(preset)}"></label>
+    <datalist id="takeNameList">${namePickerPeople().map(p=>`<option value="${esc(p.name||p)}">`).join("")}</datalist>
     <div id="takeWarn" class="warn" hidden></div>
     <div class="row wrap">
       <button type="button" class="primary" id="takeYes">${esc(t("takeShift"))}</button>
@@ -1758,10 +1832,14 @@ function showTakeOpenShift(id){
     if(coll.length && !confirm(t("takeCollisionConfirm"))) return;
     const now=new Date().toISOString();
     const taken={id:uid(),name,date:e.date,start:e.start,end:e.end,
-      note:L.openEntryNote(e),demo:false,kind:"ist",createdAt:now,updatedAt:now};
+      note:"__taken_open__"+(L.openEntryNote(e)?" "+L.openEntryNote(e):""),
+      demo:false,kind:"ist",createdAt:now,updatedAt:now};
     try{
+      auditSuppress++;
       await persist(taken);
       await removeEntry(e.id);
+      auditSuppress--;
+      logAudit("takeover",`${name} ${fmtShortDay(e.date)}`,"",e.start+"–"+e.end,name);
       try{ localStorage.setItem("stundenliste_name",name); }catch{}
       closeInfoModal();
       await load();
@@ -1831,7 +1909,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help20")}</li><li>${t("help21")}</li><li>${t("help22")}</li><li>${t("help23")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help20")}</li><li>${t("help21")}</li><li>${t("help22")}</li><li>${t("help23")}</li><li>${t("help24")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1840,7 +1918,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew230").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew240").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1957,6 +2035,39 @@ window.StundenBridge={
   registeredColor:name=>customColors[L.normName(name)]||null,
   hasChosenColor:name=>!!chosenColors()[L.normName(name)],
   claimColor, changeColor:changePersonColor, personColorOwners, registerPerson, showInfoModal, closeInfoModal,
+  chefEntries:dates=>L.chefGridEntries(shared?entries:localAll(),dates),
+  takeOpenShift:showTakeOpenShift,
+  logAudit:(a,target,oldV,newV,who)=>logAudit(a,target,oldV,newV,who),
+  chefWeekEntries:dates=>(shared?entries:localAll())
+    .filter(e=>dates.includes(e.date)&&(e.kind==="plan"||
+      (e.kind==="ist"&&String(e.note||"").startsWith("__taken_open__")))),
+  deleteChefWeek:async dates=>{
+    const targets=(shared?entries:localAll())
+      .filter(e=>dates.includes(e.date)&&(e.kind==="plan"||
+        (e.kind==="ist"&&String(e.note||"").startsWith("__taken_open__"))));
+    auditSuppress++;
+    for(const e of targets) await removeEntry(e.id);
+    auditSuppress--;
+    await load();
+    return targets;
+  },
+  restoreChefWeek:async list=>{
+    auditSuppress++;
+    for(const e of list) await persist({...e});
+    auditSuppress--;
+    await load();
+  },
+  ensureChefWeek:async dates=>{
+    if(!shared||!groupCode()||!dates||!dates.length) return;
+    try{
+      const to=L.fmtDate(L.parseDate(dates[dates.length-1])+86400000);
+      const rows=(await rpc("list_entries",{p_code:groupCode(),p_from:dates[0],p_to:to})||[]).map(fromDb);
+      const ids=new Set(rows.map(e=>e.id));
+      entries=[...entries.filter(e=>!(dates.includes(e.date)&&e.kind==="plan"&&!ids.has(e.id))),
+               ...rows.filter(e=>!entries.some(x=>x.id===e.id))];
+      renderOpenShifts();
+    }catch{}
+  },
   get lang(){ return lang; }
 };
 
@@ -1991,4 +2102,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=45").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=46").catch(()=>{});

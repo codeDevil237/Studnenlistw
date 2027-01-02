@@ -8,6 +8,32 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 2.4.0 — 2027-01-02 (Prüf-Link ?v=46)
+- Chef-Plan jetzt im Wochenraster
+- Echte Zeiten, Namen + Farben
+- 🟢 OFFEN direkt antippbar
+- Keine falschen Namens-Warnungen
+- Namen wie Yusuf werden erkannt
+- Minor, weil neue Anzeige + Zuordnung: Importierter Chef-Plan
+  erscheint im Planen-Raster (weiß/schwarz, farbiger Punkt/Rand),
+  eigene Verfügbarkeit in Personenfarbe, offene Schichten grün
+  antippbar, nachträglich Übernommene in Personenfarbe mit
+  Kennzeichnung. Namens-Warnung nur bei wirklich neuen Namen und
+  höchstens einmal pro Name; bekannte Namen kommen aus Register +
+  allen Einträgen. Ähnliche Namen (Yusuf -> Yousif Kaskous) werden
+  eindeutig automatisch zugeordnet, bei Unsicherheit Vorschlag
+  „Meinst du …?“ in der Vorschau. Autovervollständigung auch im
+  Planen-Namensfeld. Hilfe/Demo/„Das ist neu“ in 7 Sprachen.
+  Keine echten Daten verändert; bereits importierte Einträge
+  erscheinen nach dem Update ohne Re-Import im Raster.
+  Ergänzungen: Ganze Woche löschen (Vorschau Anzahl/Zeitraum,
+  Bestätigung, Rückgängig), ✕ am eigenen Planen-Eintrag mit
+  Bestätigung + Rückgängig, Änderungs-Verlauf für alle mit
+  Gruppen-Code (erstellt/geändert/gelöscht, Import, Übernahme,
+  Woche gelöscht, Farbe; Name selbst eingetragen, keine
+  bewiesene Identität) über bestehende entries-Struktur
+  (kind=audit), kein neues SQL.
+
 ## 2.3.0 — 2027-01-02 (Prüf-Link ?v=45)
 - Chef-Plan jetzt oben in Planen
 - Großer Knopf, Text oder Foto

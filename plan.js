@@ -93,6 +93,7 @@ function flushPending(){
 function loadRemote(){
  if(!B.shared||!B.groupCode()){state.sync=false;banner(t('planSyncLocal'));return Promise.resolve();}
  var seq=++loadSeq, dates=WP.weekDates(monday());
+ if(B.ensureChefWeek)B.ensureChefWeek(dates).then(function(){render();});
  return B.rpc('wp_list',{p_code:B.groupCode(),p_from:dates[0],p_to:WP.isoDate(WP.addDays(monday(),7))})
  .then(function(rows){
    if(seq!==loadSeq)return;
@@ -174,11 +175,13 @@ function addEntry(date,shift,start,end){
  var e=WP.makeEntry(uid(),state.myName,date,shift,start,end,myColor());
  state.entries.push(e);state.ownIds.push(e.id);
  B.registerPerson(e.name);saveLocal();pushEntry(e);render();
+ if(B.logAudit)B.logAudit('created',e.name+' '+fmtDate(e.date),'',e.start+'–'+e.end,e.name);
  var di=WP.weekDates(monday()).indexOf(date);
  toast(t('planAdded',{name:e.name,day:dayName(di),shift:shiftLabel(shift),times:timeLabel(start,end,shift)}),
   function(){state.entries=state.entries.filter(function(x){return x.id!==e.id;});saveLocal();pushDelete(e.id);render();});
 }
 function removeEntry(entry){
+ if(B.logAudit)B.logAudit('deleted',entry.name+' '+fmtDate(entry.date),entry.start+'–'+entry.end,'',entry.name);
  state.entries=state.entries.filter(function(x){return x.id!==entry.id;});
  saveLocal();pushDelete(entry.id);render();
  toast(t('planRemoved',{name:entry.name}),function(){
@@ -282,7 +285,7 @@ function showDemo(){
   '<p>'+esc(t('planDemoChef'))+'</p>'+
   '<button type="button" class="primary" id="planDemoChefBtn" style="width:100%;min-height:56px">'+esc(t('planDemoChefBtn'))+'</button>'+
   '<p class="hint" id="planDemoChefHint"></p>'+
-  '<p>'+esc(t('planDemoOpen'))+'</p>'+
+  '<p>'+esc(t('planDemoGrid'))+'</p><p>'+esc(t('planDemoOpen'))+'</p>'+
   '<div class="openShiftRow"><div class="openShiftMain"><strong>🟢 '+esc(t('openShift'))+'</strong>'+
   '<span>06:00–14:00</span></div>'+
   '<button type="button" class="primary openTakeBtn" id="planDemoTake">'+esc(t('takeShift'))+'</button></div>'+
@@ -353,24 +356,65 @@ function render(){
    };
  });
  var entries=visibleEntries(),myKey=WP.nameKey(state.myName);
+ var chef=state.demo?[]:(B.chefEntries?B.chefEntries(dates):[]);
+ function mins(x){return WP.timeToMin(x);}
+ function overlapsChef(c){
+   var cs=mins(c.start),ce=mins(c.end);if(ce<=cs)ce+=1440;
+   return entries.some(function(e){
+     if(e.date!==c.date)return false;
+     if(!c.open&&WP.nameKey(e.name)!==WP.nameKey(c.name))return false;
+     if(c.open&&WP.nameKey(e.name)!==myKey)return false;
+     var s=mins(e.start),en=mins(e.end);if(en<=s)en+=1440;
+     return cs<en&&s<ce;});
+ }
  grid.innerHTML=dates.map(function(date,di){
    var fields=WP.SHIFT_KEYS.map(function(shift){
      var list=WP.entriesInField(entries,date,shift);
      var chips=list.map(function(e){
        var color=WP.nameKey(e.name)==='boris'?'#ff00ff':((B.registeredColor&&B.registeredColor(e.name))||e.color);
        return '<span class="planChip'+(WP.nameKey(e.name)===myKey&&myKey?' me':'')+'" style="background:'+esc(color)+';color:'+WP.textOn(color)+'">'+
-        esc(e.name)+'<span class="times">🕐 '+esc(timeLabel(e.start,e.end,e.shift))+'</span></span>';
+        esc(e.name)+(isOwn(e)&&!state.demo?' <span class="ownDelete" data-del-own="'+esc(e.id)+'" role="button" tabindex="0" aria-label="'+esc(t('delete'))+'">✕</span>':'')+
+        '<span class="times">🕐 '+esc(timeLabel(e.start,e.end,e.shift))+'</span></span>';
      }).join('');
+     var chefList=chef.filter(function(c){return c.date===date&&c.shift===shift;});
+     var chefChips=chefList.map(function(c){
+       var warn=overlapsChef(c)?' ⚠️':'';
+       var times='🕐 '+esc(c.start+'–'+c.end+(mins(c.end)<=mins(c.start)?' (+1)':''));
+       if(c.open)return '<span class="planChip chefOpen" data-chef-open="'+esc(c.id)+'" role="button" tabindex="0">'+
+         esc(t('chefOpenTap'))+warn+'<span class="times">'+times+'</span></span>';
+       var color=WP.nameKey(c.name)==='boris'?'#ff00ff':((B.registeredColor&&B.registeredColor(c.name))||B.colorFor(c.name));
+       if(c.taken)return '<span class="planChip takenChip" style="background:'+esc(color)+';color:'+WP.textOn(color)+'">'+
+         esc(c.name)+' <span class="chefBadge">'+esc(t('takenBadge'))+'</span>'+warn+
+         '<span class="times">'+times+'</span></span>';
+       return '<span class="planChip chefChip" style="border-left:10px solid '+esc(color)+'">'+
+         '<span class="chefDot" style="background:'+esc(color)+'"></span>'+esc(c.name)+
+         ' <span class="chefBadge">'+esc(t('chefPlanBadge'))+'</span>'+warn+
+         '<span class="times">'+times+'</span></span>';
+     }).join('');
+     var total=list.length+chefList.filter(function(c){return !c.open;}).length;
      return '<button type="button" class="planField" data-plan-date="'+date+'" data-plan-shift="'+shift+'">'+
       '<div class="flabel"><span>'+esc(shiftLabel(shift))+'</span>'+
-      (list.length?'<span class="count">'+esc(B.tp('planPerson',list.length))+'</span>':'')+'</div>'+
-      (chips||'<span class="hint">'+esc(t('planTapAdd'))+'</span>')+'</button>';
+      (total?'<span class="count">'+esc(B.tp('planPerson',total))+'</span>':'')+'</div>'+
+      (chips+chefChips||'<span class="hint">'+esc(t('planTapAdd'))+'</span>')+'</button>';
    }).join('');
    return '<section class="planDay'+(date===today?' today':'')+'"><h2>'+esc(dayName(di))+
      ' <span class="hint">'+fmtDate(date)+'</span></h2>'+fields+'</section>';
  }).join('');
  Array.prototype.forEach.call(document.querySelectorAll('[data-plan-date]'),function(b){
    b.onclick=function(){onFieldTap(b.dataset.planDate,b.dataset.planShift);};
+ });
+ Array.prototype.forEach.call(document.querySelectorAll('[data-del-own]'),function(el){
+   el.onclick=function(ev){
+     ev.stopPropagation();
+     var entry=state.entries.filter(function(x){return x.id===el.dataset.delOwn;})[0];
+     if(!entry)return;
+     confirmAction(t('deleteOwnTitle'),
+       esc(entry.name+' · '+fmtDate(entry.date)+' '+shiftLabel(entry.shift)+' '+timeLabel(entry.start,entry.end,entry.shift)),
+       t('delete'),function(){removeEntry(entry);});
+   };
+ });
+ Array.prototype.forEach.call(document.querySelectorAll('[data-chef-open]'),function(el){
+   el.onclick=function(ev){ev.stopPropagation();if(B.takeOpenShift)B.takeOpenShift(el.dataset.chefOpen);};
  });
 }
 
@@ -429,6 +473,34 @@ document.addEventListener('touchend',function(e){
  touchX=null;
 },{passive:true});
 
+var delWeekBtn=$('planDeleteWeek');
+if(delWeekBtn)delWeekBtn.onclick=function(){
+ if(state.demo){toast(t('planDemoNoReal'),null);return;}
+ var dates=WP.weekDates(monday());
+ var avail=state.entries.filter(function(e){return dates.indexOf(e.date)>=0;});
+ var chef=B.chefWeekEntries?B.chefWeekEntries(dates):[];
+ var open=chef.filter(function(e){return WP.nameKey(e.name)==='offen';}).length;
+ if(!avail.length&&!chef.length){toast(t('deleteWeekEmpty'),null);return;}
+ confirmAction(t('deleteWeekTitle'),
+   esc(t('deleteWeekText',{from:fmtDate(dates[0]),to:fmtDate(dates[6]),
+     avail:avail.length,chef:chef.length,open:open})),
+   t('deleteWeekYes'),function(){
+     var availCopy=avail.slice();
+     state.entries=state.entries.filter(function(e){return dates.indexOf(e.date)<0;});
+     saveLocal();availCopy.forEach(function(e){pushDelete(e.id);});
+     var done=function(chefCopy){
+       if(B.logAudit)B.logAudit('weekDeleted',fmtDate(dates[0])+'–'+fmtDate(dates[6]),
+         String(availCopy.length+chefCopy.length),'',state.myName||undefined);
+       render();
+       toast(t('deleteWeekDone',{n:availCopy.length+chefCopy.length}),function(){
+         state.entries=state.entries.concat(availCopy);saveLocal();
+         availCopy.forEach(pushEntry);
+         if(B.restoreChefWeek)B.restoreChefWeek(chefCopy).then(render);else render();
+       });
+     };
+     if(B.deleteChefWeek)B.deleteChefWeek(dates).then(done);else done([]);
+   });
+};
 window.Planen={render:render,setArea:setArea,showDemo:showDemo,applyPersonColor:applyPersonColor,
  onReady:function(){
    if(storageWarning)banner(t('planStorageWarn'));

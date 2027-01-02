@@ -524,10 +524,32 @@
   // Chef-Plan mit Chef-Plan), damit ein Ist-Import nie Plan-Einträge
   // verändert oder löscht und umgekehrt. Jeder vorhandene Eintrag
   // kann nur einmal als Gegenstück dienen.
-  function classifyImport(candidates, existing){
-    const seen=new Set(), usedExisting=new Set();
-    const knownNames=new Set(existing.map(e=>normName(e.name)));
-    return candidates.map(c=>{
+  function classifyImport(candidates, existing, knownExtra){
+    const seen=new Set(), usedExisting=new Set(), warnedNames=new Set();
+    // Bekannt = Register + alle vorhandenen Einträge (nicht nur das
+    // Import-Zeitfenster), tolerant bei Schreibweise/Umlauten (2.4.0).
+    const knownNames=new Set((existing||[]).map(e=>foldNameSearch(e.name)));
+    for (const k of knownExtra||[])
+      knownNames.add(foldNameSearch(typeof k==="string"?k:(k&&k.name)||""));
+    return candidates.map(c0=>{
+      let c=c0, mappedFrom="";
+      if(!knownNames.has(foldNameSearch(c.name))){
+        const sug=suggestPersonName(c.name,[...knownNames]);
+        // Eindeutiger Treffer: automatisch vollen Namen nehmen.
+        // knownNames sind gefaltet; echten Namen aus knownExtra holen.
+        if(sug.suggestion){
+          const real=(knownExtra||[]).map(k=>typeof k==="string"?k:(k&&k.name)||"")
+            .concat((existing||[]).map(e=>e.name))
+            .find(n=>foldNameSearch(n)===sug.suggestion);
+          if(real){ mappedFrom=c.name; c={...c,name:real}; }
+        } else if(sug.ambiguous.length){
+          const real=sug.ambiguous.map(a=>(knownExtra||[])
+            .map(k=>typeof k==="string"?k:(k&&k.name)||"")
+            .concat((existing||[]).map(e=>e.name))
+            .find(n=>foldNameSearch(n)===a)).filter(Boolean);
+          c={...c,nameSuggestions:real};
+        }
+      }
       const kind=c.kind||"ist";
       const key=[kind,normName(c.name),c.date,c.start,c.end].join("|");
       const dupInImport=seen.has(key); seen.add(key);
@@ -549,7 +571,11 @@
         replaceId: old?old.e.id:null,
         oldStart: old?old.e.start:null, oldEnd: old?old.e.end:null,
         oldNote: old?(old.e.note||""):null,
-        nameKnown: knownNames.has(normName(c.name))};
+        nameKnown: knownNames.has(foldNameSearch(c.name)),
+        nameMappedFrom: mappedFrom,
+        nameWarn: !knownNames.has(foldNameSearch(c.name)) &&
+          !warnedNames.has(foldNameSearch(c.name)) &&
+          (warnedNames.add(foldNameSearch(c.name)), true)};
     });
   }
   // Vorhandene Einträge, die im korrigierten Zettel fehlen. Bewusst
@@ -665,6 +691,41 @@
       .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
       .toLowerCase();
   }
+  // Ähnliche Namen erkennen (2.4.0): Yusuf -> Yousif Kaskous.
+  // Vergleich über gefaltete Form, Konsonanten-Gerüst und Edit-Distanz.
+  function nameSkeleton(s){
+    return foldNameSearch(s).replace(/[aeiouy]/g,"").replace(/\s+/g," ").trim();
+  }
+  function editDistance(a,b){
+    const dp=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);
+    for(let j=0;j<=b.length;j++)dp[0][j]=j;
+    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+      dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    return dp[a.length][b.length];
+  }
+  function suggestPersonName(name, people){
+    const q=foldNameSearch(name), qFirst=q.split(" ")[0];
+    if(!q) return {exact:null,suggestion:null,ambiguous:[]};
+    const scored=[];
+    for(const person of people||[]){
+      const pname=typeof person==="string"?person:(person&&person.name)||"";
+      const folded=foldNameSearch(pname);
+      if(!folded) continue;
+      if(folded===q) return {exact:pname,suggestion:pname,ambiguous:[]};
+      const first=folded.split(" ")[0];
+      let score=null;
+      if(first===qFirst) score=0;
+      else if(nameSkeleton(first)===nameSkeleton(qFirst)&&nameSkeleton(qFirst).length>=2) score=1;
+      else if(editDistance(first,qFirst)<=2&&qFirst.length>=3) score=2+editDistance(first,qFirst);
+      if(score!==null) scored.push({name:pname,score});
+    }
+    scored.sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name));
+    if(!scored.length) return {exact:null,suggestion:null,ambiguous:[]};
+    const best=scored[0];
+    const rivals=scored.filter(s=>s.score===best.score&&foldNameSearch(s.name)!==foldNameSearch(best.name));
+    if(rivals.length) return {exact:null,suggestion:null,ambiguous:[best.name,...rivals.map(r=>r.name)]};
+    return {exact:null,suggestion:best.name,ambiguous:[]};
+  }
   function sortPersonNames(people, locale){
     return [...(people||[])].sort((a,b)=>{
       const an=typeof a==="string"?a:(a&&a.name)||"";
@@ -691,6 +752,8 @@
       // Namen mit A am Anfang, „Ab“ darf danach auch Treffer im
       // Namen zeigen – getrennt und alphabetisch.
       else if (foldedQuery.length>=2 && folded.includes(foldedQuery)) contains.push(person);
+      else if (foldedQuery.length>=2 &&
+        suggestPersonName(cleanQuery,[person]).suggestion) contains.push(person);
     }
     return {query:cleanQuery,prefix,contains,total:prefix.length+contains.length,
       exact,isNew:!!cleanQuery && !exact};
@@ -764,6 +827,18 @@
     return (entries||[]).filter(e=>(e.kind||"ist")==="ist"
       && normName(e.name)===key && overlaps(openEntry,e));
   }
-  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,overviewRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,normalizeColor,colorChangeCheck,BORIS_COLOR,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries,OPEN_SHIFT_NAME,OPEN_SHIFT_NOTE,isOpenEntry,openEntryNote,classifyOpenShifts,missingOpenShifts,openShiftList,takeoverCollisions};
+  // Chef-Plan-Einträge fürs Planen-Raster (2.4.0): besetzt + offen,
+  // mit echten Zeiten, Feld aus der Startzeit.
+  function chefGridEntries(entries, dates){
+    const inWeek=dates?new Set(dates):null;
+    return (entries||[]).filter(e=>((e.kind||"ist")==="plan" ||
+        ((e.kind||"ist")==="ist" && String(e.note||"").startsWith("__taken_open__")))
+        && (!inWeek||inWeek.has(e.date)))
+      .map(e=>({id:e.id,name:e.name,date:e.date,start:e.start,end:e.end,
+        shift:shiftType(e),open:isOpenEntry(e),
+        taken:(e.kind||"ist")==="ist"}))
+      .sort((a,b)=>(a.date+a.start+normName(a.name)).localeCompare(b.date+b.start+normName(b.name)));
+  }
+  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,overviewRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,normalizeColor,colorChangeCheck,BORIS_COLOR,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries,OPEN_SHIFT_NAME,OPEN_SHIFT_NOTE,isOpenEntry,openEntryNote,classifyOpenShifts,missingOpenShifts,openShiftList,takeoverCollisions,chefGridEntries,suggestPersonName};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);
