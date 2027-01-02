@@ -498,15 +498,15 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "2.2.0"'),"APP_VERSION 2.1.0");
+assert(app1102.includes('const APP_VERSION = "2.2.1"'),"APP_VERSION 2.1.0");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("2.2.0") && !index1102.includes("?v=42") && index1102.includes("?v=43"),
+assert(index1102.includes("2.2.1") && !index1102.includes("?v=43") && index1102.includes("?v=44"),
   "index.html Version + Cache ?v=42");
-assert(app1102.includes('register("sw.js?v=43")'),"Service Worker ?v=40");
-assert(sw1102.includes('"stundenliste-v43"'),"Cache-Version v40");
+assert(app1102.includes('register("sw.js?v=44")'),"Service Worker ?v=40");
+assert(sw1102.includes('"stundenliste-v44"'),"Cache-Version v40");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -562,7 +562,7 @@ for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","he
   }
 const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
-assert(app1110.includes('changelogBullets("whatsNew220")'),"Das ist neu aktuell");
+assert(app1110.includes('changelogBullets("whatsNew221")'),"Das ist neu aktuell");
 assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
 assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
 const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -608,7 +608,7 @@ for (const key of ["cl1120","whatsNew1120","impOpenShifts","sameStartEnd","help1
     if (key==="whatsNew1120") assert(text.split("\n").filter(Boolean).length<=5);
   }
 const app1120=require("fs").readFileSync(__dirname+"/app.js","utf8");
-assert(app1120.includes('APP_VERSION = "2.2.0"'));
+assert(app1120.includes('APP_VERSION = "2.2.1"'));
 assert(app1120.includes('["1.12.0","2026-12-31","cl1120"]'));
 assert(app1120.includes('t("help16")'),"Hilfe/Demo Teamplan");
 assert(app1120.includes('t("sameStartEnd")'),"manuell gleiche Zeiten blockiert");
@@ -741,7 +741,7 @@ assert(app200.includes('t("help19")'),"Hilfe Planen");
 assert(app200.includes("#ff00ff")&&app200.includes("ensureBorisMagenta"),"Boris Magenta");
 assert(app200.includes("colorTaken"),"Vergebene Farbe wird abgelehnt");
 assert(index200.includes('id="areaPlan"')&&index200.includes('id="planArea"')&&index200.includes('id="hoursArea"'),"Bereiche Planen/Stunden");
-assert(index200.includes("plan.js?v=43")&&index200.includes("plan-logic.js?v=43"),"Plan-Skripte Cache v41");
+assert(index200.includes("plan.js?v=44")&&index200.includes("plan-logic.js?v=44"),"Plan-Skripte Cache v41");
 assert(plan200.includes("wp_list")&&plan200.includes("wp_upsert")&&plan200.includes("pendingDeletes"),"Planen Sync bestehende Tabellen");
 assert(plan200.includes("claimColor"),"Planen Farbe über Register");
 const versionen200=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -892,9 +892,76 @@ console.log("Integrations-Tests 2.0.0 bestanden ✔");
         assert(text.split("\n").filter(Boolean).length<=5,lang.code+" "+key+" max 5");
     }
   const app220=require("fs").readFileSync(__dirname+"/app.js","utf8");
-  assert(app220.includes('const APP_VERSION = "2.2.0"'),"Version 2.2.0");
+  assert(app220.includes('const APP_VERSION = "2.2.1"'),"Version 2.2.0");
   assert(app220.includes("data-take-open")&&app220.includes("showTakeOpenShift"),
     "Übernehmen-Knopf vorhanden");
   assert(app220.includes("classifyOpenShifts"),"Re-Import-Abgleich verdrahtet");
   console.log("Offene-Schichten-Tests 2.2.0 bestanden ✔");
+})();
+
+
+// 2.2.1: Amars WhatsApp-Textplan exakt wie von Bobby geschickt.
+(function whatsappTextPlan221(){
+  const text=`04.01- 10.01
+
+04.01 Mo
+6-14:30 Boris
+14:30-21 Boris
+21-6 Yousif Kaskous 
+
+05.01 Di
+6-14:30 Boris
+14:30-21 *OFFEN* 
+21-6 Yousif Kaskous 
+
+06.01 Mi
+6-14:30 Boris
+14:30-21 Siar 
+21-6 *OFFEN* 
+
+07.01 Do
+6-14:30 Boris
+14:30-20:30 Boris
+20:30 -6 Jamil
+
+08.01 Fr
+6-14:30 Boris
+14:30-21 Siar 
+21-1:30 Yousif Kaskous 
+
+09.01 Sa
+1:30-7 Jamil
+7-12:30 Malek
+12:30-22 *OFFEN* 
+22-1:30 Yousif Kaskous 
+
+10.01 So
+1:30-7 Jamil
+7-12:30 Malek
+12:30-21 *OFFEN*
+21-6 Siar`;
+  const r=L.parseImport(text,2027,"");
+  assert.deepStrictEqual(r.errors,[],"Kopf-/Datumszeilen ohne Fehler");
+  assert.deepStrictEqual(r.missingName,[],"Keine fehlenden Namen");
+  assert.strictEqual(r.entries.length,19,"19 besetzte Einträge");
+  assert.strictEqual(r.openEntries.length,4,"4 offene Schichten");
+  assert.strictEqual(r.entries.length+r.openEntries.length,23,"23 Einträge gesamt");
+  assert.deepStrictEqual(r.openEntries.map(e=>[e.date,e.start,e.end]),[
+    ["2027-01-05","14:30","21:00"],
+    ["2027-01-06","21:00","06:00"],
+    ["2027-01-09","12:30","22:00"],
+    ["2027-01-10","12:30","21:00"]],"Offene Schichten exakt");
+  assert(!r.entries.some(e=>/offen/i.test(e.name)),"*OFFEN* nie Person");
+  assert(r.entries.some(e=>e.date==="2027-01-07"&&e.name==="Jamil"&&e.start==="20:30"&&e.end==="06:00"),
+    "20:30 -6 mit Leerzeichen/Nacht");
+  for (const key of ["help22","cl221","whatsNew221"])
+    for (const lang of I18N.LANGS) {
+      const txt=I18N.DICT[lang.code][key];
+      assert(txt,lang.code+" "+key+" fehlt");
+      if(key!=="help22") assert(txt.split("\n").filter(Boolean).length<=5,lang.code+" "+key+" max 5");
+    }
+  const app221=require("fs").readFileSync(__dirname+"/app.js","utf8");
+  assert(app221.includes('const APP_VERSION = "2.2.1"'),"Version 2.2.1");
+  assert(app221.includes('["2.2.1","2027-01-02","cl221"]'),"Changelog 2.2.1");
+  console.log("WhatsApp-Textplan-Tests 2.2.1 bestanden ✔");
 })();

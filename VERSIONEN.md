@@ -8,6 +8,19 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 2.2.1 — 2027-01-02 (Prüf-Link ?v=44)
+- WhatsApp-Textplan geht wie Foto
+- Kopfzeile 04.01- 10.01 kein Fehler
+- *OFFEN* mit Sternchen erkannt
+- Zeiten wie 6-14:30 und 21-6
+- Patch, weil nur Parser-Fix: Amars schriftlicher WhatsApp-Plan
+  wird exakt erkannt (23 Einträge, 4 offene Schichten). Die
+  Wochen-Kopfzeile „04.01- 10.01“ erzeugt keinen Fehler mehr;
+  Datumszeilen mit Wochentag, „*OFFEN*“, Zeiten ohne Minuten und
+  mit Leerzeichen sowie Nachtschichten gehen. Hilfe, „Das ist
+  neu“ und Verlauf in 7 Sprachen angepasst. Keine echten Daten
+  verändert.
+
 ## 2.2.0 — 2027-01-02 (Prüf-Link ?v=43)
 - Chef-Plan-Foto: OFFEN erkennen
 - Offene Schichten oben sichtbar

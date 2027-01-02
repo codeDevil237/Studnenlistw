@@ -263,6 +263,22 @@
     };
     for (const rawLine of String(text||"").split(/\n+/)){
       const line=rawLine.trim(); if(!line) continue;
+      // WhatsApp-Chef-Plan (2.2.1): Kopfzeile „04.01- 10.01“ ist
+      // nur der Wochen-Zeitraum, keine Schicht und kein Fehler.
+      const header=line.match(/^(\d{1,2})\.(\d{1,2})\.?(?:(\d{4}|\d{2}))?\s*[-–—]\s*(\d{1,2})\.(\d{1,2})\.?(?:(\d{4}|\d{2}))?$/);
+      if(header){
+        const explicit=header[3] ? (+header[3]<100 ? 2000+ +header[3] : +header[3]) : null;
+        const resolved=resolveDate(+header[1],+header[2],explicit);
+        if(!resolved){ if(!errors.includes(line)) errors.push(line); continue; }
+        lastDate=resolved.date; lastDateParts=resolved.parts;
+        const endExplicit=header[6] ? (+header[6]<100 ? 2000+ +header[6] : +header[6]) : null;
+        if(!resolveDate(+header[4],+header[5],endExplicit)){
+          if(!errors.includes(line)) errors.push(line); continue;
+        }
+        // Startdatum bleibt Kontext für folgende Zeilen ohne Datum.
+        lastDate=resolved.date; lastDateParts=resolved.parts;
+        continue;
+      }
       const matches=[...line.matchAll(rangeRe)];
       if(!matches.length){
         const dm=line.match(/(\d{1,2})\.(\d{1,2})\.?(?:(\d{4}|\d{2}))?(?!\d)/);
