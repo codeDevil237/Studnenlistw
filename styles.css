@@ -642,3 +642,16 @@ body{padding-bottom:120px}
 .colorSwatch.isTaken,.planSwatch.isTaken{opacity:.45;cursor:not-allowed;
   text-decoration:line-through}
 @media print{.personMenuBtn,.personMenu{display:none!important}}
+
+/* Offene Schichten (2.2.0) */
+.openShiftsCard{border:2px solid #16a34a}
+.openShiftRow{display:flex;gap:12px;align-items:center;justify-content:space-between;
+  padding:12px;border:1px solid var(--border,#d1d5db);border-left:6px solid #16a34a;
+  border-radius:12px;margin:8px 0;background:var(--surface,#fff)}
+.openShiftMain{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.openShiftTime{font-size:1.15rem;font-weight:700}
+.openTakeBtn{min-height:52px;padding:12px 18px;flex:0 0 auto}
+@media (max-width:420px){
+  .openShiftRow{flex-direction:column;align-items:stretch}
+  .openTakeBtn{width:100%}
+}

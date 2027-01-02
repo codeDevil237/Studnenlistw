@@ -8,6 +8,30 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 2.2.0 — 2027-01-02 (Prüf-Link ?v=43)
+- Chef-Plan-Foto: OFFEN erkennen
+- Offene Schichten oben sichtbar
+- Übernehmen mit Name + Warnung
+- Re-Import ohne Dubletten
+- Rückgängig nach Übernehmen
+- Minor, weil neue Funktion: Chef-Wochenplan als Foto/Screenshot
+  oder Text importieren („Chef-Wochenplan (Soll)“), Zeilen mit
+  OFFEN/unbesetzt werden strukturiert als offene Schichten
+  erkannt (Datum, Wochentag, Zeiten, Schichtart), Vorschau mit
+  Screenshot daneben, korrigierbar, erst nach Bestätigung
+  gespeichert. OFFEN wird nie als Person angelegt (kein Register,
+  keine Summen). Offene Schichten stehen oben in Stunden und
+  Planen; Übernehmen mit Name/Farbe (Farbregeln wie bisher,
+  Boris Magenta, Schwarz LBH) speichert den Ist-Eintrag, die
+  offene Schicht verschwindet, Kollision mit eigenen Schichten
+  warnt vorher, Rückgängig stellt sie wieder her. Re-Import:
+  identische offene Schichten still übersprungen, Abweichungen
+  alt→neu, fehlende nur gemeldet, nie automatisch gelöscht.
+  Team-Sync über bestehende entries-Struktur (kind=plan),
+  kein neues SQL nötig. Neue Texte in allen 7 Sprachen,
+  Hilfe/Demo und „Das ist neu“ angepasst. Keine echten Daten
+  verändert.
+
 ## 2.1.0 — 2027-01-01 (Prüf-Link ?v=42)
 - Namen nur noch über ⋯-Menü löschen
 - Löschen mit Bestätigung + Rückgängig

@@ -229,8 +229,12 @@
     const clean=cleanImportWords(text).toLowerCase();
     return OPEN_SHIFT_WORDS.has(clean);
   }
+  function hasOpenWord(text){
+    return cleanImportWords(text).toLowerCase().split(" ")
+      .some(w=>OPEN_SHIFT_WORDS.has(w));
+  }
   function parseImport(text, defaultYear, defaultName){
-    const entries=[], errors=[], missingName=[], openShifts=[];
+    const entries=[], errors=[], missingName=[], openShifts=[], openEntries=[];
     let currentName=(defaultName||"").trim(), lastDate=null, lastDateParts=null;
     let nameAssumed=!!currentName;
     const rangeRe=/(?<!\d)(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)\s*(?:-|–|—|bis)\s*(\d{3,4}|\d{1,2}(?::\d{2}|\.\d{2})?)(?!\d)/g;
@@ -306,11 +310,7 @@
         // dann Bereich/Notiz („Lh 2-7“ unter „Jamil“), kein Name.
         if(inlineName && currentName && !nameAssumed){ note=inlineName; inlineName=""; }
         const suffixName=importNameFrom(suffix);
-        const open=isOpenShiftText(suffix) || isOpenShiftText(prefix);
-        if(open){
-          if(!openShifts.includes(line)) openShifts.push(line);
-          lineOpen=true; return;
-        }
+        const open=hasOpenWord(suffix) || hasOpenWord(prefix);
         // Steht der Name als Überschrift über den Zeilen, ist ein
         // Wort hinter der Zeit eine Notiz (z. B. „Lh“), kein Name.
         if(suffixName && !inlineName && (!currentName || nameAssumed)) inlineName=suffixName;
@@ -323,6 +323,16 @@
         if(!date||!start||!end||start===end){
           if(!errors.includes(line)) errors.push(line); return;
         }
+        if(open){
+          // Offene Schicht (2.2.0): strukturiert mit Datum/Zeiten,
+          // OFFEN wird nie eine Person. Notiz = übrige Wörter.
+          const noteWords=cleanImportWords(prefix+" "+suffix)
+            .split(" ").filter(w=>/[\p{L}]/u.test(w)
+              && !OPEN_SHIFT_WORDS.has(w.toLowerCase()));
+          openEntries.push({date,start,end,note:noteWords.join(" "),open:true});
+          if(!openShifts.includes(line)) openShifts.push(line);
+          lineOpen=true; lineOk=true; return;
+        }
         const name=inlineName || currentName;
         if(!name){ if(!missingName.includes(line)) missingName.push(line); return; }
         entries.push({name,date,start,end,note,
@@ -331,7 +341,7 @@
       });
       if(!lineOk && !lineOpen && !errors.includes(line) && !missingName.includes(line)) errors.push(line);
     }
-    return {entries, errors, missingName, openShifts};
+    return {entries, errors, missingName, openShifts, openEntries};
   }
   // Offene Zeiten an einem Tag innerhalb eines Fensters (Minuten, Ende darf 1440 sein)
   function uncovered(entries, date, winStart, winEnd){
@@ -669,6 +679,75 @@
     return {query:cleanQuery,prefix,contains,total:prefix.length+contains.length,
       exact,isNew:!!cleanQuery && !exact};
   }
-  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,overviewRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,normalizeColor,colorChangeCheck,BORIS_COLOR,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries};
+
+  // ---- Offene Schichten aus dem Chef-Plan (2.2.0) ----
+  // Gespeichert als kind="plan" mit Name OFFEN und Marker-Notiz,
+  // damit kein neues SQL nötig ist. OFFEN ist keine Person: kein
+  // Register, keine Summen (Plan-Einträge zählen nirgends als Ist).
+  const OPEN_SHIFT_NAME="OFFEN";
+  const OPEN_SHIFT_NOTE="__open_shift__";
+  function isOpenEntry(e){
+    return !!e && (e.kind||"ist")==="plan" &&
+      (normName(e.name)===normName(OPEN_SHIFT_NAME) || e.note===OPEN_SHIFT_NOTE);
+  }
+  function openEntryNote(e){
+    return e && e.note && e.note!==OPEN_SHIFT_NOTE ? e.note : "";
+  }
+  // Re-Import-Abgleich offener Schichten: identisch = still
+  // überspringen, gleiche Schichtart am selben Tag mit anderen
+  // Zeiten = korrigiert (alt → neu), sonst neu.
+  function classifyOpenShifts(candidates, existing){
+    const pool=(existing||[]).filter(isOpenEntry);
+    const used=new Set(), seen=new Set();
+    return (candidates||[]).map(c=>{
+      const key=[c.date,c.start,c.end].join("|");
+      const dupInImport=seen.has(key); seen.add(key);
+      let exact=null, old=null;
+      if(!dupInImport){
+        exact=pool.find((e,i)=>!used.has(i)&&e.date===c.date&&e.start===c.start&&e.end===c.end)||null;
+        if(exact) used.add(pool.indexOf(exact));
+        else{
+          old=pool.find((e,i)=>!used.has(i)&&e.date===c.date&&shiftType(e)===shiftType(c))||null;
+          if(old) used.add(pool.indexOf(old));
+        }
+      }
+      const dup=!!exact||dupInImport;
+      return {...c, open:true, dup,
+        status:dup?"unchanged":old?"corrected":"new",
+        replaceId:old?old.id:null,
+        oldStart:old?old.start:null, oldEnd:old?old.end:null,
+        nameKnown:true};
+    });
+  }
+  // Offene Schichten, die im neuen Plan fehlen: nur melden,
+  // niemals automatisch löschen.
+  function missingOpenShifts(candidates, existing, rangeDates){
+    const dates=(rangeDates&&rangeDates.length?rangeDates:(candidates||[]).map(c=>c.date)).sort();
+    if(!dates.length) return [];
+    const from=dates[0], to=dates[dates.length-1];
+    const keys=new Set(candidates.map(c=>[c.date,c.start,c.end].join("|")));
+    const types=new Set(candidates.map(c=>c.date+"|"+shiftType(c)));
+    return (existing||[]).filter(isOpenEntry)
+      .filter(e=>e.date>=from&&e.date<=to)
+      .filter(e=>!keys.has([e.date,e.start,e.end].join("|"))
+        && !types.has(e.date+"|"+shiftType(e)))
+      .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  }
+  // Sichtbare offene Schichten: ab heute, chronologisch. Besetzte
+  // (übernommene) verschwinden, weil Übernehmen den OFFEN-Eintrag
+  // durch den Ist-Eintrag der Person ersetzt.
+  function openShiftList(entries, todayStr){
+    const today=todayStr||fmtDate(Date.now());
+    return (entries||[]).filter(isOpenEntry)
+      .filter(e=>e.date>=today)
+      .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  }
+  // Kollisionen beim Übernehmen: eigene Ist-Schichten der Person.
+  function takeoverCollisions(openEntry, name, entries){
+    const key=normName(name);
+    return (entries||[]).filter(e=>(e.kind||"ist")==="ist"
+      && normName(e.name)===key && overlaps(openEntry,e));
+  }
+  const api={PALETTE,LBH_COLOR,isReservedColor,lbhGaps,lbhGapsForDates,parseDate,fmtDate,minutes,interval,daySegment,dayTimelineGeometry,entryDayGeometry,intervalDayGeometry,shiftType,segmentTimeLabel,assignLanes,overlaps,overlapInfo,conflictPairs,conflictsFor,conflictsDetailedFor,conflictIds,correctionEntries,collidingIds,colorFor,hours,monthRange,overviewRange,normTime,parseImport,uncovered,understaffed,planGaps,breakDeduction,netMinutes,summarizeEntries,coverageStats,proportionalBar,unionMinutes,planOpenMinutes,normName,cleanPersonName,mergePersonRegistry,registerPersonName,normalizeColor,colorChangeCheck,BORIS_COLOR,foldNameSearch,sortPersonNames,filterPersonNames,classifyImport,importMissingEntries,OPEN_SHIFT_NAME,OPEN_SHIFT_NOTE,isOpenEntry,openEntryNote,classifyOpenShifts,missingOpenShifts,openShiftList,takeoverCollisions};
   if (typeof module!=="undefined") module.exports=api; else root.StundenLogik=api;
 })(typeof window!=="undefined"?window:globalThis);

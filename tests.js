@@ -498,15 +498,15 @@ const app1102=require("fs").readFileSync(__dirname+"/app.js","utf8");
 const index1102=require("fs").readFileSync(__dirname+"/index.html","utf8");
 const sw1102=require("fs").readFileSync(__dirname+"/sw.js","utf8");
 const versionen1102=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
-assert(app1102.includes('const APP_VERSION = "2.1.0"'),"APP_VERSION 2.1.0");
+assert(app1102.includes('const APP_VERSION = "2.2.0"'),"APP_VERSION 2.1.0");
 assert(app1102.includes('["1.10.2","2026-12-27","cl1102"]'),"Changelog neueste zuerst mit Datum");
 assert(app1102.includes("let openVersions = new Set([CHANGELOG[0][0]])"),"Neueste Version startet offen");
 assert(app1102.includes('data-version-all="open"') && app1102.includes('data-version-all="close"'),
   "Alle anzeigen/einklappen vorhanden");
-assert(index1102.includes("2.1.0") && !index1102.includes("?v=41") && index1102.includes("?v=42"),
+assert(index1102.includes("2.2.0") && !index1102.includes("?v=42") && index1102.includes("?v=43"),
   "index.html Version + Cache ?v=42");
-assert(app1102.includes('register("sw.js?v=42")'),"Service Worker ?v=40");
-assert(sw1102.includes('"stundenliste-v42"'),"Cache-Version v40");
+assert(app1102.includes('register("sw.js?v=43")'),"Service Worker ?v=40");
+assert(sw1102.includes('"stundenliste-v43"'),"Cache-Version v40");
 assert(versionen1102.includes("## 1.10.2 — 2026-12-27 (Prüf-Link ?v=33)"),"VERSIONEN.md 1.10.2");
 console.log("Versionsverlauf-Tests bestanden ✔");
 
@@ -562,7 +562,7 @@ for (const key of ["cl1110","whatsNew1110","impNameAssumed","impNameMissing","he
   }
 const app1110=require("fs").readFileSync(__dirname+"/app.js","utf8");
 assert(app1110.includes('["1.11.0","2026-12-31","cl1110"]'),"Changelog 1.11.0 neueste zuerst");
-assert(app1110.includes('changelogBullets("whatsNew210")'),"Das ist neu aktuell");
+assert(app1110.includes('changelogBullets("whatsNew220")'),"Das ist neu aktuell");
 assert(app1110.includes('t("help15")'),"Hilfe/Demo mit Militärzeiten");
 assert(app1110.includes('id="whatsNewDemo"'),"Demo-Knopf in Das ist neu");
 const versionen1110=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -608,7 +608,7 @@ for (const key of ["cl1120","whatsNew1120","impOpenShifts","sameStartEnd","help1
     if (key==="whatsNew1120") assert(text.split("\n").filter(Boolean).length<=5);
   }
 const app1120=require("fs").readFileSync(__dirname+"/app.js","utf8");
-assert(app1120.includes('APP_VERSION = "2.1.0"'));
+assert(app1120.includes('APP_VERSION = "2.2.0"'));
 assert(app1120.includes('["1.12.0","2026-12-31","cl1120"]'));
 assert(app1120.includes('t("help16")'),"Hilfe/Demo Teamplan");
 assert(app1120.includes('t("sameStartEnd")'),"manuell gleiche Zeiten blockiert");
@@ -741,7 +741,7 @@ assert(app200.includes('t("help19")'),"Hilfe Planen");
 assert(app200.includes("#ff00ff")&&app200.includes("ensureBorisMagenta"),"Boris Magenta");
 assert(app200.includes("colorTaken"),"Vergebene Farbe wird abgelehnt");
 assert(index200.includes('id="areaPlan"')&&index200.includes('id="planArea"')&&index200.includes('id="hoursArea"'),"Bereiche Planen/Stunden");
-assert(index200.includes("plan.js?v=42")&&index200.includes("plan-logic.js?v=42"),"Plan-Skripte Cache v41");
+assert(index200.includes("plan.js?v=43")&&index200.includes("plan-logic.js?v=43"),"Plan-Skripte Cache v41");
 assert(plan200.includes("wp_list")&&plan200.includes("wp_upsert")&&plan200.includes("pendingDeletes"),"Planen Sync bestehende Tabellen");
 assert(plan200.includes("claimColor"),"Planen Farbe über Register");
 const versionen200=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
@@ -843,4 +843,58 @@ console.log("Integrations-Tests 2.0.0 bestanden ✔");
   const versionen210=require("fs").readFileSync(__dirname+"/VERSIONEN.md","utf8");
   assert(versionen210.includes("## 2.1.0 — 2027-01-01 (Prüf-Link ?v=42)"),"VERSIONEN.md 2.1.0");
   console.log("Personen-Menü-Tests 2.1.0 bestanden ✔");
+})();
+
+// 2.2.0: Chef-Plan mit offenen Schichten, Übernehmen, Re-Import.
+(function openShifts220(){
+  const chefPlan=[
+    "Mo 05.01.2027 06:00-14:00 Boris",
+    "Di 06.01.2027 14:00-22:00 OFFEN",
+    "Mi 07.01.2027 OFFEN 22:00-06:00 LH",
+    "Do 08.01.2027 06:00-14:00 Amina"].join("\n");
+  const parsed=L.parseImport(chefPlan,2027,"");
+  assert.strictEqual(parsed.entries.length,2,"Besetzte Schichten erkannt");
+  assert.strictEqual(parsed.openEntries.length,2,"Offene Schichten strukturiert erkannt");
+  assert(!parsed.entries.some(e=>/offen/i.test(e.name)),"OFFEN nie Person");
+  assert.strictEqual(parsed.openEntries[1].note,"LH","Bereich-Notiz an offener Schicht");
+  // Simuliertes OCR-Ergebnis (militärische Zeiten, OFFEN vorn/hinten)
+  const ocr=L.parseImport("09.01.2027 0600-1400 OFFEN\n10.01.2027 OFFEN 1400-2200",2027,"");
+  assert.strictEqual(ocr.openEntries.length,2,"OCR-offene Schichten erkannt");
+  assert.strictEqual(ocr.openEntries[0].start,"06:00","OCR-Zeit normalisiert");
+  const rawOpen=parsed.openEntries.map((e,i)=>({...e,id:"open-"+i,kind:"plan",
+    name:L.OPEN_SHIFT_NAME,note:e.note||L.OPEN_SHIFT_NOTE}));
+  const first=L.classifyOpenShifts(rawOpen,[]);
+  assert(first.every(c=>c.status==="new"),"Erstimport: offen neu");
+  const again=L.classifyOpenShifts(rawOpen,rawOpen);
+  assert(again.every(c=>c.status==="unchanged"),"Re-Import identisch still übersprungen");
+  const changed=L.classifyOpenShifts(
+    [{date:"2027-01-06",start:"15:00",end:"22:00",open:true}],rawOpen);
+  assert.strictEqual(changed[0].status,"corrected","Abweichung alt→neu");
+  assert.strictEqual(changed[0].oldStart,"14:00","Alte Zeit gezeigt");
+  const missing=L.missingOpenShifts([rawOpen[0]],rawOpen,["2027-01-05","2027-01-08"]);
+  assert.strictEqual(missing.length,1,"Fehlende offene Schicht nur gemeldet");
+  const list=L.openShiftList([...rawOpen,
+    {id:"ist1",name:"Boris",date:"2027-01-06",start:"06:00",end:"14:00",kind:"ist"}],
+    "2027-01-05");
+  assert.strictEqual(list.length,2,"Offene Liste chronologisch");
+  const coll=L.takeoverCollisions(rawOpen[0],"Boris",
+    [{id:"x",name:"boris",date:"2027-01-06",start:"12:00",end:"20:00",kind:"ist"},
+     {id:"y",name:"Amina",date:"2027-01-06",start:"14:00",end:"22:00",kind:"ist"}]);
+  assert.strictEqual(coll.length,1,"Nur eigene Kollision warnt");
+  assert(L.isOpenEntry(rawOpen[0]),"OFFEN-Eintrag erkannt");
+  assert.strictEqual(L.openEntryNote(rawOpen[0]),"","Marker-Notiz unsichtbar");
+  for (const key of ["openShiftsTitle","openShift","takeShift","takeDone",
+    "impMissingOpen","help21","cl220","whatsNew220","planDemoOpen"])
+    for (const lang of I18N.LANGS) {
+      const text=I18N.DICT[lang.code][key];
+      assert(text,lang.code+" "+key+" fehlt");
+      if (key==="cl220"||key==="whatsNew220")
+        assert(text.split("\n").filter(Boolean).length<=5,lang.code+" "+key+" max 5");
+    }
+  const app220=require("fs").readFileSync(__dirname+"/app.js","utf8");
+  assert(app220.includes('const APP_VERSION = "2.2.0"'),"Version 2.2.0");
+  assert(app220.includes("data-take-open")&&app220.includes("showTakeOpenShift"),
+    "Übernehmen-Knopf vorhanden");
+  assert(app220.includes("classifyOpenShifts"),"Re-Import-Abgleich verdrahtet");
+  console.log("Offene-Schichten-Tests 2.2.0 bestanden ✔");
 })();

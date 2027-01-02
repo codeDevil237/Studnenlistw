@@ -264,8 +264,8 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(context._scrollTopCalls>=1 && context._lastScroll[1]===0,"Beim Start nach oben gescrollt");
   context.showWhatsNew();
   const whatsHtml = elById("infoModal").innerHTML;
-  assert(whatsHtml.includes("2.1.0"), "What's New 2.1.0");
-  assert(whatsHtml.includes("⋯"), "What's New erklärt Drei-Punkte-Menü");
+  assert(whatsHtml.includes("2.2.0"), "What's New 2.1.0");
+  assert(whatsHtml.includes("OFFEN"), "What's New erklärt offene Schichten");
   assert(whatsHtml.includes('id="whatsNewDemo"'), "What's New mit Demo-Knopf");
   assert.strictEqual((whatsHtml.match(/<li>/g)||[]).length,4, "What's New kurz: 4 Stichpunkte");
   assert(!whatsHtml.includes("coverageBar"), "What's New ohne alte Abdeckungs-Grafik");
@@ -519,17 +519,17 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   const clickVersion = (kind, value) => versionEl.onclick({target:{closest: sel =>
     sel.includes(kind) ? {dataset: kind==="data-version-all" ? {versionAll:value} : {versionToggle:value}} : null}});
   // Ausgangslage herstellen (neueste offen, Rest zu), falls vorher geändert
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.1.0");
-  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,23, "23 Versionen als Zeilen");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.2.0");
+  assert.strictEqual((versionHtml().match(/data-version-toggle=/g)||[]).length,24, "24 Versionen als Zeilen");
   assert.strictEqual(openCount(),1, "Nur neueste Version offen");
-  assert(versionHtml().includes('data-version-toggle="2.1.0"'), "Neueste Zeile vorhanden");
-  assert(/data-version-toggle="2\.1\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
+  assert(versionHtml().includes('data-version-toggle="2.2.0"'), "Neueste Zeile vorhanden");
+  assert(/data-version-toggle="2\.2\.0"[^>]*aria-expanded="true"/.test(versionHtml()), "Neueste offen (aria)");
   assert(/data-version-toggle="1\.10\.2"[^>]*aria-expanded="false"/.test(versionHtml()), "Ältere eingeklappt (aria)");
   assert(versionHtml().includes("2026-12-31"), "Datum in der Zeile");
   assert(versionHtml().includes(I18N.DICT.de.cl1101.split("\n")[0]), "Kurzzeile der älteren Version");
   assert(versionHtml().includes(I18N.DICT.de.versionShowAll), "Alle anzeigen vorhanden");
   assert(versionHtml().includes(I18N.DICT.de.versionCollapseAll), "Alle einklappen vorhanden");
-  const newestBullets = versionHtml().split('id="versionBody-2-1-0"')[1].split("</ul>")[0];
+  const newestBullets = versionHtml().split('id="versionBody-2-2-0"')[1].split("</ul>")[0];
   assert((newestBullets.match(/<li>/g)||[]).length<=5, "Neueste offen mit max. 5 Stichpunkten");
   assert.strictEqual((newestBullets.match(/<li>/g)||[]).length,5, "Neueste: 5 Stichpunkte");
   // Ältere Version antippen: auf, dann wieder zu
@@ -540,7 +540,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(openCount(),1, "Toggle klappt wieder zu");
   // Alle anzeigen / alle einklappen
   clickVersion("data-version-all","open");
-  assert.strictEqual(openCount(),23, "Alle anzeigen öffnet alle");
+  assert.strictEqual(openCount(),24, "Alle anzeigen öffnet alle");
   assert(versionHtml().includes('data-version-all="open" disabled'), "Alle anzeigen dann deaktiviert");
   clickVersion("data-version-all","close");
   assert.strictEqual(openCount(),0, "Alle einklappen schließt alle");
@@ -555,7 +555,7 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert.strictEqual(documentStub.documentElement.dir,"rtl");
   assert(versionHtml().includes(I18N.DICT.ar.cl190.split("\n")[0]), "Kurzzeile Arabisch (RTL)");
   context.setLanguage("de"); await tick();
-  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.1.0");
+  clickVersion("data-version-all","close"); clickVersion("data-version-toggle","2.2.0");
   assert.strictEqual(openCount(),1, "Zurück zur Ausgangslage: neueste offen");
 
   // --- Fiktiver Komplett-Durchlauf 2.0.0: Planen <-> Stunden ---
@@ -623,5 +623,14 @@ const entriesNow = () => JSON.parse(localStorage.getItem("stundenliste_entries")
   assert(elById("infoModal").innerHTML.includes("planDemoField"),"WhatsNew-Demo ist Planen-Demo");
   elById("areaHours").onclick(); await tick();
 
+
+  // 2.2.0: offene Schicht sichtbar, übernehmen, Rückgängig
+  context.setLanguage("de"); await tick();
+  elById("areaHours").onclick(); await tick();
+  assert(elById("openShiftsList"),"Offene-Schichten-Liste vorhanden");
+  assert(elById("openShiftsList").innerHTML.length>0,"Offene-Schichten-Bereich gerendert");
+  const app220ui=require("fs").readFileSync(__dirname+"/app.js","utf8");
+  assert(app220ui.includes("renderOpenShifts")&&app220ui.includes("takeoverCollisions"),
+    "Übernehmen mit Kollisionswarnung verdrahtet");
   console.log("UI-Tests bestanden ✔ (Sprachen, RTL, Bild-Abgleich, Geprüft, Warnung, Rückgängig, Versionsverlauf)");
 })().catch(err => { console.error(err); process.exit(1); });

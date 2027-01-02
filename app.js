@@ -45,13 +45,13 @@ let currentRegisterList = [];
 let openPersonMenu = "";
 let editingId = null;
 let pendingConfirm = "";
-const APP_VERSION = "2.1.0";
+const APP_VERSION = "2.2.0";
 // Version & Verlauf (1.14.2): je Version [Nummer, Datum, i18n-Schlüssel].
 // Der Text ist eine kurze Stichpunktliste (Zeilen mit \n getrennt,
 // max. 5, erste Zeile = Kurzzeile für die eingeklappte Zeile).
 // Ausführliche Historie bleibt in VERSIONEN.md.
 const CHANGELOG = [
-  ["2.1.0","2027-01-01","cl210"],["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
+  ["2.2.0","2027-01-02","cl220"],["2.1.0","2027-01-01","cl210"],["2.0.0","2027-01-01","cl200"],["1.14.2","2027-01-01","cl1142"],["1.14.1","2027-01-01","cl1141"],["1.14.0","2027-01-01","cl1140"],["1.13.0","2027-01-01","cl1130"],["1.12.0","2026-12-31","cl1120"],["1.11.0","2026-12-31","cl1110"],["1.10.2","2026-12-27","cl1102"],["1.10.1","2026-12-27","cl1101"],["1.10.0","2026-12-20","cl1100"],
   ["1.9.0","2026-12-20","cl190"],["1.8.0","2026-12-20","cl180"],["1.7.0","2026-12-20","cl170"],
   ["1.6.1","2026-12-20","cl161"],["1.6.0","2026-12-20","cl160"],["1.5.0","2026-12-20","cl150"],
   ["1.4.1","2026-12-20","cl141"],["1.4.0","2026-12-20","cl140"],["1.3.0","2026-12-20","cl130"],
@@ -453,8 +453,12 @@ function openPersonRegister(){
 }
 async function load(){
   const r = L.overviewRange(month);
+  // Offene Schichten der nächsten Wochen mitladen (2.2.0), auch
+  // wenn sie im Folgemonat liegen; Übersicht filtert wie bisher.
+  const openUntil=L.fmtDate(L.parseDate(today())+62*86400000);
+  const loadEnd=r.loadEnd>openUntil?r.loadEnd:openUntil;
   if (shared){
-    const rows = await rpc("list_entries",{p_code:groupCode(),p_from:r.loadStart,p_to:r.loadEnd});
+    const rows = await rpc("list_entries",{p_code:groupCode(),p_from:r.loadStart,p_to:loadEnd});
     entries = (rows||[]).map(fromDb);
     try{ const cols = await rpc("list_colors",{p_code:groupCode()})||[];
       for (const c of cols){
@@ -468,7 +472,7 @@ async function load(){
       savePersonRegister();
     }catch{}
   } else {
-    entries = localAll().filter(e => e.date >= r.loadStart && e.date < r.loadEnd);
+    entries = localAll().filter(e => e.date >= r.loadStart && e.date < loadEnd);
   }
   for (const name of [...new Set(entries.filter(e=>(e.kind||"ist")==="ist" && !e.demo).map(e=>e.name))])
     await registerPerson(name);
@@ -536,7 +540,12 @@ function shiftLabel(e){
   return e.start+"–"+e.end+(iv.overnight?" "+t("plusOneDay"):"");
 }
 function noteChip(e){
-  return e.note ? `<span class="areaChip">📍 ${esc(e.note)}</span>` : "";
+  const note=L.openEntryNote ? L.openEntryNote(e) : e.note;
+  return note ? `<span class="areaChip">📍 ${esc(note)}</span>` : "";
+}
+const OPEN_COLOR="#16a34a";
+function shiftTypeLabel(e){
+  return {frueh:"🌅 "+t("earlyShift"),spaet:"🌇 "+t("lateShift"),nacht:"🌙 "+t("nightShift")}[L.shiftType(e)];
 }
 function overlapLabel(pair){
   return pair.startDate===pair.endDate
@@ -663,6 +672,7 @@ document.addEventListener("click",ev=>{
 });
 
 function render(){
+  renderOpenShifts();
   const ov = overview();
   $("monthTitle").textContent = monthLabel(ov.focus);
   const hintEl=$("overviewHint");
@@ -1033,6 +1043,7 @@ let importCheck = [];
 let importErrors = [];
 let importMissingName = [];
 let importOpenShifts = [];
+let importMissingOpen = [];
 let importAssumedName = "";
 let importKindSel = "ist";
 let importImageUrl = "";
@@ -1174,8 +1185,12 @@ function renderImportPreview(selection){
   const counts={unchanged:0,corrected:0,new:0};
   importCandidates.forEach(c=>counts[c.status]++);
   const collisions=importCollisionInfo(selection);
-  const head=c=>`<span class="entryHead"><span class="dot" style="background:${L.colorFor(c.name,customColors)}"></span><strong>${esc(c.name)}</strong>${noteChip(c)}</span>
+  const head=c=>c.open
+    ? `<span class="entryHead"><span class="dot" style="background:${OPEN_COLOR}"></span><strong>🟢 ${esc(t("openShift"))}</strong>${noteChip(c)}</span>
+    <span class="impWhen">${esc(fmtShortDay(c.date))} · ${esc(shiftTypeLabel(c))}</span>`
+    : `<span class="entryHead"><span class="dot" style="background:${L.colorFor(c.name,customColors)}"></span><strong>${esc(c.name)}</strong>${noteChip(c)}</span>
     <span class="impWhen">${esc(fmtShortDay(c.date))}</span>`;
+  const candColor=c=>c.open?OPEN_COLOR:L.colorFor(c.name,customColors);
   const collisionHtml=i=>{
     const pairs=collisions.byIndex.get(i)||[];
     if (!pairs.length) return "";
@@ -1185,17 +1200,17 @@ function renderImportPreview(selection){
   const checkedHtml=i=>importImageUrl?`<label class="impCheckedToggle"><input type="checkbox" data-imp-checked="${i}" ${importChecked.has(i)?"checked":""}> <span>✓ ${esc(t("imgChecked"))}</span></label>`:"";
   const itemHtml=(c,i)=>{
     const conf=(collisions.byIndex.get(i)||[]).length>0;
-    if (c.status==="unchanged") return `<div class="impItem impUnchanged" style="--person:${L.colorFor(c.name,customColors)}">
+    if (c.status==="unchanged") return `<div class="impItem impUnchanged" style="--person:${candColor(c)}">
       <div class="impMain">${head(c)}
       <span class="impTime">${clockRange(shiftLabel(c))}</span>
       <span class="impNote">${esc(t("impUnchangedNote"))}</span></div>${checkedHtml(i)}</div>`;
-    if (c.status==="corrected") return `<div class="impItem impCorrected ${conf?"conflict":""}" style="--person:${L.colorFor(c.name,customColors)}">
+    if (c.status==="corrected") return `<div class="impItem impCorrected ${conf?"conflict":""}" style="--person:${candColor(c)}">
       <label class="impRow"><input type="checkbox" class="impCheck" data-imp="${i}" ${selection.chosen.has(i)?"checked":""}>
       <span class="impMain">${head(c)}
       <span class="impChange"><span class="impOld">${esc(t("impOld",{range:c.oldStart+"–"+c.oldEnd}))}</span><span class="impArrow" aria-hidden="true">→</span><span class="impNew">${esc(t("impNew",{range:c.start+"–"+c.end}))}</span></span>
       <span class="impNote">${esc(t("impCorrectedNote"))}</span>
       ${collisionHtml(i)}</span></label>${checkedHtml(i)}</div>`;
-    return `<div class="impItem impNew ${conf?"conflict":""}" style="--person:${L.colorFor(c.name,customColors)}">
+    return `<div class="impItem impNew ${conf?"conflict":""}" style="--person:${candColor(c)}">
       <label class="impRow"><input type="checkbox" class="impCheck" data-imp="${i}" ${selection.chosen.has(i)?"checked":""}>
       <span class="impMain">${head(c)}
       <span class="impTime">${esc(clockRange(shiftLabel(c)))}</span>
@@ -1245,8 +1260,8 @@ function renderImportPreview(selection){
     $("impPreview").innerHTML += `<p class="warn" role="alert">${esc(t("impNameMissing"))}</p>`;
   if (importErrors.length)
     $("impPreview").innerHTML += `<p class="warn">${esc(t("impNotRecognized",{list:importErrors.join(" | ")}))}</p>`;
-  if (importOpenShifts.length && (importCandidates.length||importMissing.length))
-    $("impPreview").innerHTML += `<p class="warn">${esc(t("impOpenShifts",{list:importOpenShifts.join(" | ")}))}</p>`;
+  if (importMissingOpen.length)
+    $("impPreview").innerHTML += `<p class="warn">${esc(t("impMissingOpen",{list:importMissingOpen.map(e=>fmtShortDay(e.date)+" "+e.start+"–"+e.end).join(" | ")}))}</p>`;
   const nSelected=selection.chosen.size+selection.missing.size;
   $("impDoBtn").hidden=!(importCandidates.length||importMissing.length);
   $("impDoBtn").disabled=!nSelected;
@@ -1258,23 +1273,30 @@ function renderImportPreview(selection){
 async function showImportPreview(){
   const year = +$("impYear").value || new Date().getFullYear();
   const fallbackName = $("impName").value.trim() || $("fName").value.trim() || localStorage.getItem("stundenliste_name") || "";
-  const {entries:found, errors, missingName, openShifts} = L.parseImport($("impText").value, year, fallbackName);
+  const {entries:found, errors, missingName, openShifts, openEntries} = L.parseImport($("impText").value, year, fallbackName);
   importKindSel=$("impKind").value;
   importErrors=errors;
   importMissingName=missingName||[];
   importOpenShifts=openShifts||[];
   importAssumedName=(found.find(e=>e.nameAssumed)||{}).name||"";
   const raw = found.map(e => ({...e, id:uid(), demo:false, kind:importKindSel}));
+  // Offene Schichten aus dem Chef-Plan (2.2.0): eigene Kandidaten,
+  // OFFEN wird nie als Person angelegt.
+  const rawOpen=(openEntries||[]).map(e=>({...e,id:uid(),demo:false,kind:"plan",
+    name:L.OPEN_SHIFT_NAME,note:e.note||L.OPEN_SHIFT_NOTE}));
   importCheck = entries;
-  if (raw.length){
-    const ds = raw.map(c=>c.date).sort();
+  if (raw.length || rawOpen.length){
+    const ds = [...raw,...rawOpen].map(c=>c.date).sort();
     const from = L.fmtDate(L.parseDate(ds[0]) - 2*86400000), to = L.fmtDate(L.parseDate(ds[ds.length-1]) + 2*86400000);
     try{ importCheck = shared ? (await rpc("list_entries",{p_code:groupCode(),p_from:from,p_to:to})||[]).map(fromDb)
                         : localAll().filter(e=>e.date>=from && e.date<to); }catch{}
   }
   importChecked = new Set();
-  importCandidates = L.classifyImport(raw, importCheck);
+  importCandidates = [...L.classifyImport(raw, importCheck),
+                      ...L.classifyOpenShifts(rawOpen, importCheck)]
+    .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   importMissing = L.importMissingEntries(raw, importCheck);
+  importMissingOpen = L.missingOpenShifts(rawOpen, importCheck, [...raw,...rawOpen].map(c=>c.date));
   renderImportPreview();
   // Name fehlt komplett: direkt ins Namensfeld führen, statt den
   // Nutzer mit „nicht erkannt“ allein zu lassen.
@@ -1313,7 +1335,7 @@ $("impPreview").addEventListener("click",ev=>{
   const btn=ev.target.closest && ev.target.closest("[data-imp-action]");
   if (!btn) return;
   if (btn.dataset.impAction==="cancel"){
-    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importAssumedName=""; clearImportImage();
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importMissingOpen=[]; importAssumedName=""; clearImportImage();
     $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
     $("impStatus").textContent=t("impCancelled");
     return;
@@ -1342,7 +1364,7 @@ $("impDoBtn").onclick = async () => {
     tp("impConfirmNew",fresh.length),
     tp("impConfirmDeletions",deletions.length)];
   if (corrected.length) lines.push("", t("impCorrectedList"),
-    ...corrected.map(c=>`${c.name} ${fmtShortDay(c.date)}: ${t("impOld",{range:c.oldStart+"–"+c.oldEnd})} → ${t("impNew",{range:c.start+"–"+c.end})}`));
+    ...corrected.map(c=>`${c.open?t("openShift"):c.name} ${fmtShortDay(c.date)}: ${t("impOld",{range:c.oldStart+"–"+c.oldEnd})} → ${t("impNew",{range:c.start+"–"+c.end})}`));
   if (deletions.length) lines.push("", t("impWillDelete"),
     ...deletions.map(e=>`${e.name} ${fmtShortDay(e.date)} ${clockRange(shiftLabel(e))}`));
   lines.push("", t("impConfirmUndoHint"), "", t("impConfirmNow"));
@@ -1374,10 +1396,10 @@ $("impDoBtn").onclick = async () => {
     return;
   }
   if ((chosen[0]||deletions[0]||importCandidates[0])?.kind!=="plan")
-    for (const name of [...new Set(importCandidates.map(c=>c.name))]) await registerPerson(name);
+    for (const name of [...new Set(importCandidates.filter(c=>!c.open).map(c=>c.name))]) await registerPerson(name);
   const firstDate=(chosen[0]||deletions[0]).date;
   month = firstDate.slice(0,7);
-  importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importAssumedName=""; clearImportImage();
+  importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importMissingOpen=[]; importAssumedName=""; clearImportImage();
   $("impText").value=""; $("impPreview").innerHTML=""; $("impDoBtn").hidden=true;
   $("impStatus").textContent=t("impDone",{c:corrected.length,n:fresh.length,d:deletions.length});
   await load();
@@ -1391,7 +1413,7 @@ $("impImage").addEventListener("change", async ev => {
   importImageUrl = URL.createObjectURL(file);
   importViewMode = "split";
   if (!window.Tesseract){
-    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importAssumedName="";
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importMissingOpen=[]; importAssumedName="";
     renderImportPreview();
     $("impStatus").textContent = t("ocrUnavailable");
     ev.target.value = "";
@@ -1422,7 +1444,7 @@ $("impImage").addEventListener("change", async ev => {
     await showImportPreview();
     if (!importCandidates.length && !importMissingName.length) $("impStatus").textContent = t("ocrNoTimes");
   }catch(err){
-    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importAssumedName="";
+    importCandidates=[]; importMissing=[]; importErrors=[]; importMissingName=[]; importOpenShifts=[]; importMissingOpen=[]; importAssumedName="";
     renderImportPreview();
     $("impStatus").textContent = t("ocrFailed");
   }
@@ -1654,6 +1676,77 @@ document.addEventListener("click",ev=>{
   if (btn) showPersonCorrection(btn.dataset.correctPerson);
 });
 
+
+// ---------- Offene Schichten (2.2.0) ----------
+function openShiftRowHTML(e){
+  return `<div class="openShiftRow" style="--person:${OPEN_COLOR}">
+    <div class="openShiftMain">
+      <strong>🟢 ${esc(t("openShift"))} · ${esc(shiftTypeLabel(e))}</strong>
+      <span>${esc(fmtDay(e.date))}</span>
+      <span class="openShiftTime">${clockRange(shiftLabel(e))}</span>
+      ${noteChip(e)}
+    </div>
+    <button type="button" class="primary openTakeBtn" data-take-open="${esc(e.id)}">${esc(t("takeShift"))}</button>
+  </div>`;
+}
+function renderOpenShifts(){
+  const list=L.openShiftList(entries,today());
+  for (const id of ["openShiftsList","planOpenShiftsList"]){
+    const el=$(id); if(!el) continue;
+    el.innerHTML=list.length?list.map(openShiftRowHTML).join("")
+      :`<p class="empty">${esc(t("noOpenShifts"))}</p>`;
+  }
+  for (const id of ["openShiftsCount","planOpenShiftsCount"]){
+    const el=$(id); if(el) el.textContent=list.length?" ("+list.length+")":"";
+  }
+}
+function showTakeOpenShift(id){
+  const e=entries.find(x=>x.id===id && L.isOpenEntry(x)); if(!e) return;
+  const preset=($("planName")&&$("planName").value.trim())
+    ||$("fName").value.trim()||localStorage.getItem("stundenliste_name")||"";
+  showInfoModal(`<h2>🟢 ${esc(t("takeShiftTitle"))}</h2>
+    <p><strong>${esc(fmtDay(e.date))}</strong><br>${esc(shiftTypeLabel(e))} · ${clockRange(shiftLabel(e))}</p>
+    <label><span>${esc(t("yourName"))}</span>
+      <input id="takeName" maxlength="40" autocomplete="name" value="${esc(preset)}"></label>
+    <div id="takeWarn" class="warn" hidden></div>
+    <div class="row wrap">
+      <button type="button" class="primary" id="takeYes">${esc(t("takeShift"))}</button>
+      <button type="button" data-close-info>${esc(t("cancel"))}</button>
+    </div>`);
+  const nameEl=$("takeName"), warn=$("takeWarn");
+  const check=()=>{
+    const name=L.cleanPersonName(nameEl.value);
+    const coll=name?L.takeoverCollisions(e,name,entries):[];
+    warn.hidden=!coll.length;
+    if(coll.length) warn.textContent=t("takeCollision",{list:coll.map(c=>fmtShortDay(c.date)+" "+c.start+"–"+c.end).join(" | ")});
+    return {name,coll};
+  };
+  nameEl.oninput=check; check();
+  if(nameEl.focus) nameEl.focus();
+  $("takeYes").onclick=async()=>{
+    const {name,coll}=check();
+    if(!name){ alert(t("takeNameMissing")); nameEl.focus(); return; }
+    if(L.normName(name)===L.normName(L.OPEN_SHIFT_NAME)){ alert(t("takeNameMissing")); return; }
+    if(coll.length && !confirm(t("takeCollisionConfirm"))) return;
+    const now=new Date().toISOString();
+    const taken={id:uid(),name,date:e.date,start:e.start,end:e.end,
+      note:L.openEntryNote(e),demo:false,kind:"ist",createdAt:now,updatedAt:now};
+    try{
+      await persist(taken);
+      await removeEntry(e.id);
+      try{ localStorage.setItem("stundenliste_name",name); }catch{}
+      closeInfoModal();
+      await load();
+      showUndoToast(t("takeDone",{name,date:fmtShortDay(e.date),range:e.start+"–"+e.end}),
+        {restore:[{...e}],deleteIds:[taken.id]});
+    }catch(err){ alert(err.message); }
+  };
+}
+document.addEventListener("click",ev=>{
+  const btn=ev.target.closest && ev.target.closest("[data-take-open]");
+  if(btn) showTakeOpenShift(btn.dataset.takeOpen);
+});
+
 // ---------- Version, Hilfe, „Das ist neu“ ----------
 function exampleConflictCard(){
   const a={id:"demo-a",name:"Alex",date:today(),start:"12:00",end:"18:00",note:"LH",kind:"ist"};
@@ -1710,7 +1803,7 @@ function showCollisionHelp(){
     <ul class="helpList">
       <li>${t("help1")}</li><li>${t("help2")}</li><li>${t("help3")}</li>
       <li>${t("help4")}</li><li>${t("help5")}</li><li>${t("help6")}</li>
-      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help20")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
+      <li>${t("help7")}</li><li>${t("help15")}</li><li>${t("help16")}</li><li>${t("help17")}</li><li>${t("help18")}</li><li>${t("help19")}</li><li>${t("help20")}</li><li>${t("help21")}</li><li>${t("help10")}</li><li>${t("help11")}</li><li>${t("help12")}</li><li>${t("help13")}</li><li>${t("help14")}</li><li>${t("help8")}</li><li>${t("help9")}</li>
     </ul>
     <button type="button" class="primary modalOk" data-close-info>${esc(t("understood"))}</button>`);
 }
@@ -1719,7 +1812,7 @@ function showWhatsNew(){
   showInfoModal(`<div class="whatsNewBadge">${esc(t("whatsNewBadge"))}</div>
     <h2>${esc(t("appTitle"))} ${APP_VERSION}</h2>
     <ul class="helpList">
-      ${changelogBullets("whatsNew210").map(b=>`<li>${esc(b)}</li>`).join("")}
+      ${changelogBullets("whatsNew220").map(b=>`<li>${esc(b)}</li>`).join("")}
     </ul>
     <div class="row wrap">
       <button type="button" id="whatsNewDemo">${esc(t("demoIntro"))}</button>
@@ -1870,4 +1963,4 @@ async function start(){
 }
 start();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=42").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js?v=43").catch(()=>{});
