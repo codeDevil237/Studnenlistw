@@ -1,3 +1,4 @@
+:root{color-scheme:only light}
 *{box-sizing:border-box}
 body{font-family:system-ui,-apple-system,sans-serif;margin:0 auto;max-width:760px;padding:16px;background:#f6f7f9;color:#111827}
 h1{margin:4px 0}h2{margin:6px 0 12px}h3{margin:16px 0 8px}
@@ -666,10 +667,14 @@ body{padding-bottom:120px}
 .chefPlanCard .primary{min-height:52px}
 
 /* 2.4.0: Chef-Plan im Wochenraster */
-.planChip.chefChip{background:#fff;color:#111827;font-weight:900;outline:2px solid #111827;outline-offset:-2px}
+/* 2.4.1: Chef-Plan immer weiß/schwarz, auch wenn der Browser
+   einen Dunkelmodus erzwingen will (Bobbys Brave-Screenshots). */
+.planChip.chefChip{background:#ffffff!important;color:#000000!important;font-weight:900;outline:2px solid #111827;outline-offset:-2px;forced-color-adjust:none}
+.planChip.chefChip .times{color:#000000!important;font-weight:800}
 .chefDot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;border:2px solid #111827;vertical-align:-2px}
 .planChip.takenChip{outline:3px dashed #111827;outline-offset:-3px}
-.chefBadge{font-size:.72rem;font-weight:800;background:rgba(255,255,255,.75);color:#111827;border-radius:999px;padding:1px 7px;vertical-align:middle}
+.chefBadge{font-size:.72rem;font-weight:800;background:#111827;color:#ffffff;border-radius:999px;padding:1px 7px;vertical-align:middle;forced-color-adjust:none}
+.takenChip .chefBadge{background:rgba(0,0,0,.55);color:#ffffff}
 .planChip.chefOpen{background:#16a34a;color:#fff;cursor:pointer;min-height:48px}
 
 .ownDelete{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;border-radius:50%;background:rgba(0,0,0,.25);font-weight:900;cursor:pointer;vertical-align:middle}

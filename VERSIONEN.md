@@ -8,6 +8,20 @@ Versionsnummer + Verlauf stehen seit 1.3.0 auch in der App.
 Seit 1.10.2 zeigt die App nur kurze Stichpunkte (max. 5 je Version);
 die ausführliche Historie bleibt hier in dieser Datei erhalten.
 
+## 2.4.1 — 2027-01-02 (Prüf-Link ?v=47)
+- Chef-Plan-Karten jetzt wirklich weiß
+- Schwarze dicke Schrift, gut lesbar
+- Farbiger Punkt + Rand = Person
+- Browser-Dunkelmodus dreht Farben nicht mehr um
+- Patch, nur Darstellungs-Fix: Die Karten waren im Code weiß,
+  Bobbys Browser (Brave) erzwang aber einen Dunkelmodus und
+  drehte Weiß zu Schwarz. App meldet jetzt „nur hell“
+  (color-scheme), Chef-Plan-Karten sind hart weiß/schwarz
+  abgesichert, „Chef-Plan“ als schwarzes Schild lesbar.
+  Grün OFFEN, Personenfarbe und „nachträglich übernommen“
+  unverändert. Hilfe/Demo/„Das ist neu“ in 7 Sprachen.
+  Keine echten Daten verändert.
+
 ## 2.4.0 — 2027-01-02 (Prüf-Link ?v=46)
 - Chef-Plan jetzt im Wochenraster
 - Echte Zeiten, Namen + Farben

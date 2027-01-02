@@ -386,7 +386,7 @@ function render(){
        if(c.taken)return '<span class="planChip takenChip" style="background:'+esc(color)+';color:'+WP.textOn(color)+'">'+
          esc(c.name)+' <span class="chefBadge">'+esc(t('takenBadge'))+'</span>'+warn+
          '<span class="times">'+times+'</span></span>';
-       return '<span class="planChip chefChip" style="border-left:10px solid '+esc(color)+'">'+
+       return '<span class="planChip chefChip" style="background:#ffffff;color:#000000;border-left:10px solid '+esc(color)+'">'+
          '<span class="chefDot" style="background:'+esc(color)+'"></span>'+esc(c.name)+
          ' <span class="chefBadge">'+esc(t('chefPlanBadge'))+'</span>'+warn+
          '<span class="times">'+times+'</span></span>';
